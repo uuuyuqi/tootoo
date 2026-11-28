@@ -2590,13 +2590,20 @@
     100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.15); }
   }
 
-  /* Full Clockwise Perimeter Patrol from Avatar (Avatar frame stays untouched, bunny leaves it empty!) */
+  /* The patrol can leave the viewport without creating a scrollbar. */
+  .patrol-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+    pointer-events: none;
+    overflow: hidden;
+  }
   .bunny-wrap.is-away .bunny-svg {
     opacity: 0 !important;
     animation: none !important;
   }
   .patrol-bunny {
-    position: fixed;
+    position: absolute;
     top: 0;
     left: 0;
     width: 34px;
@@ -2626,7 +2633,7 @@
     50%      { transform: translateY(-9px) rotate(6deg); }
   }
   .patrol-print {
-    position: fixed;
+    position: absolute;
     font-size: 10px;
     pointer-events: none;
     z-index: 996;
@@ -9558,7 +9565,7 @@ function renderBunnyState(tokens) {
   const keepSiphon = wrap.classList.contains("siphoning");
   const keepIsSiphon = wrap.classList.contains("is-siphoning");
   const keepNibble = wrap.classList.contains("nibble");
-  const keepAway = (typeof patrolRunning !== "undefined" && patrolRunning) || wrap.classList.contains("is-away");
+  const keepAway = wrap.classList.contains("is-away");
   wrap.className = "bunny-wrap"
     + (vis.stage ? " " + vis.stage : "")
     + (keepFxClick ? " fx-click" : "")
@@ -12806,7 +12813,7 @@ document.addEventListener("mousemove", (e) => {
   setTimeout(() => dot.remove(), 680);
 });
 
-// ---- Full Clockwise Perimeter Patrol from Avatar (Avatar stays blank while away!) + Surprise Capsule ----
+// ---- Off-screen bunny patrol + surprise capsule ----
 function spawnPatrolCapsule() {
   if (minimalMode) return;
   document.querySelectorAll(".patrol-capsule").forEach(n => n.remove());
@@ -12853,145 +12860,123 @@ function spawnPatrolCapsule() {
   });
 }
 
+// The three visible crossings alternate sides, with a pause beyond the edge.
+function makeBunnyPatrolRoute(width, height, homeX, homeY) {
+  const left = -46, right = width + 46;
+  const middle = Math.round(height * 0.44), lower = Math.round(height * 0.87);
+  return [
+    [homeX, right, homeY, 500],
+    [right, left, middle, 500],
+    [left, right, lower, 550],
+    [left, homeX, homeY, 0], // A short hop home after the last off-screen stretch.
+  ].map(([from, to, y, pause]) => ({
+    from, to, y, pause, duration: Math.max(1, Math.abs(to - from)) / 270 * 1000,
+  }));
+}
+
 let patrolRunning = false;
 let patrolRaf = null;
 function cancelBunnyPatrol() {
-  if (patrolRaf) {
+  if (patrolRaf !== null) {
     cancelAnimationFrame(patrolRaf);
     patrolRaf = null;
   }
   patrolRunning = false;
-  document.querySelectorAll(".patrol-bunny").forEach(n => n.remove());
+  document.querySelector(".patrol-layer")?.remove();
   document.getElementById("patrolBtn")?.classList.remove("patrolling");
   document.getElementById("bunnyMascot")?.classList.remove("is-away");
 }
+
+function finishBunnyPatrol(bunny, reducedMotion) {
+  cancelBunnyPatrol();
+  if (bunny && !reducedMotion) {
+    bunny.classList.remove("nibble");
+    void bunny.offsetWidth;
+    bunny.classList.add("nibble");
+    setTimeout(() => bunny.classList.remove("nibble"), 420);
+  }
+  playSfx("token");
+
+  let isFirst = true;
+  try { isFirst = localStorage.getItem("tootoo_patrol_egg_seen") !== "1"; } catch {}
+  const bKey = "tootoo_gacha_bonus_" + getTodayKey();
+  let todayBonus = 0;
+  try { todayBonus = Math.max(0, Number(localStorage.getItem(bKey) || 0) || 0); } catch {}
+  if (isFirst || (todayBonus < 3 && Math.random() < 0.18)) {
+    if (isFirst && !debugState.active) {
+      try { localStorage.setItem("tootoo_patrol_egg_seen", "1"); } catch {}
+    }
+    spawnPatrolCapsule();
+  }
+}
+
 function summonBunnyPatrol() {
   if (patrolRunning) return;
   patrolRunning = true;
   document.getElementById("patrolBtn")?.classList.add("patrolling");
   const bunny = document.getElementById("bunnyMascot");
-  const tier = getBunnyTier(getEffectiveTodayTokens());
-
-  // Compute exact avatar center so TooToo hops straight out of the avatar frame
-  const br = bunny ? bunny.getBoundingClientRect() : { left: 20, top: 16, width: 38, height: 38 };
-  const startX = br.left + br.width / 2;
-  const startY = Math.max(22, Math.min(window.innerHeight - 24, br.top + br.height / 2));
-
-  // Leave the avatar empty while TooToo is out patrolling
-  if (bunny) bunny.classList.add("is-away");
-
+  const br = bunny?.getBoundingClientRect() || { left: 20, top: 16, width: 38, height: 38 };
+  const homeX = br.left + br.width / 2, homeY = br.top + br.height / 2;
+  const route = makeBunnyPatrolRoute(window.innerWidth, window.innerHeight, homeX, homeY);
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const layer = document.createElement("div");
+  layer.className = "patrol-layer";
+  layer.setAttribute("aria-hidden", "true");
   const runner = document.createElement("div");
   runner.className = "patrol-bunny";
-  const innateSvgPatrol = (typeof getActiveTierInnateSvg === "function") ? getActiveTierInnateSvg(tier.level, "pt") : "";
-  const wearSvgPatrol = (typeof getAvatarWearOverlaySvg === "function") ? getAvatarWearOverlaySvg("pt") : "";
-  runner.innerHTML = `<div class="pb-flip"><div class="pb-inner"><svg viewBox="0 0 36 36" fill="none" style="width:100%;height:100%">${getTierVisual(tier).svg}${innateSvgPatrol}${wearSvgPatrol}</svg></div></div>`;
-  runner.style.transform = `translate3d(${startX.toFixed(1)}px, ${startY.toFixed(1)}px, 0)`;
-  document.body.appendChild(runner);
+  if (!reducedMotion) {
+    const tier = getBunnyTier(getEffectiveTodayTokens());
+    const innateSvg = getActiveTierInnateSvg(tier.level, "pt");
+    const wearSvg = getAvatarWearOverlaySvg("pt");
+    runner.innerHTML = `<div class="pb-flip"><div class="pb-inner"><svg viewBox="0 0 36 36" fill="none" style="width:100%;height:100%">${getTierVisual(tier).svg}${innateSvg}${wearSvg}</svg></div></div>`;
+    runner.style.transform = `translate3d(${homeX}px, ${homeY}px, 0)`;
+    layer.appendChild(runner);
+    document.body.appendChild(layer);
+    bunny?.classList.add("is-away");
+  }
   playSfx("token");
 
-  const glyphs = ["🐾", "🥕", "🐾", "✦", "🐾"];
-  let glyphIdx = 0;
-  let lastPrintDist = 0;
-  let prevX = startX;
-  let prevY = startY;
-  const t0 = performance.now();
-
-  // Clockwise 4-leg perimeter patrol: Top (L->R) -> Right (T->B) -> Bottom (R->L) -> Left (B->Avatar)
-  const speedPxPerSec = 275; // crisp, playful speed adapting naturally to popover or full window
-
-  function dropPrint(px, py) {
-    const p = document.createElement("span");
-    p.className = "patrol-print";
-    p.textContent = glyphs[glyphIdx++ % glyphs.length];
-    p.style.left = px.toFixed(1) + "px";
-    p.style.top = py.toFixed(1) + "px";
-    document.body.appendChild(p);
-    setTimeout(() => p.remove(), 1400);
-  }
-
+  const started = performance.now();
+  let printLeg = -1, lastPrintX = null;
   function step(now) {
-    const W = window.innerWidth;
-    const H = window.innerHeight;
-    const hr = bunny ? bunny.getBoundingClientRect() : br;
-    const homeX = hr.left + hr.width / 2;
-    const homeY = Math.max(22, Math.min(H - 24, hr.top + hr.height / 2));
-    const rightX = Math.max(startX + 60, W - 24);
-    const botY = Math.max(startY + 80, H - 22);
-    const leftX = Math.max(22, Math.min(homeX, 34));
-
-    const l1 = Math.max(1, rightX - startX);
-    const l2 = Math.max(1, botY - startY);
-    const l3 = Math.max(1, rightX - leftX);
-    const l4 = Math.max(1, Math.hypot(homeX - leftX, botY - homeY));
-    const total = l1 + l2 + l3 + l4;
-    const dist = ((now - t0) / 1000) * speedPxPerSec;
-
-    if (dist >= total) {
-      runner.remove();
-      patrolRunning = false;
-      patrolRaf = null;
-      document.getElementById("patrolBtn")?.classList.remove("patrolling");
-
-      if (bunny) {
-        bunny.classList.remove("is-away");
-        bunny.classList.remove("nibble");
-        void bunny.offsetWidth;
-        bunny.classList.add("nibble");
-        setTimeout(() => bunny.classList.remove("nibble"), 420);
+    let elapsed = Math.max(0, now - started);
+    for (const [index, leg] of route.entries()) {
+      if (elapsed >= leg.duration + leg.pause) {
+        elapsed -= leg.duration + leg.pause;
+        continue;
       }
-      playSfx("token");
-
-      let isFirst = true;
-      try { isFirst = localStorage.getItem("tootoo_patrol_egg_seen") !== "1"; } catch {}
-      const bKey = "tootoo_gacha_bonus_" + getTodayKey();
-      let todayBonus = 0;
-      try { todayBonus = Math.max(0, Number(localStorage.getItem(bKey) || 0) || 0); } catch {}
-      const foundEgg = isFirst || (todayBonus < 3 && Math.random() < 0.18);
-
-      if (foundEgg) {
-        if (isFirst && !debugState.active) {
-          try { localStorage.setItem("tootoo_patrol_egg_seen", "1"); } catch {}
+      if (!reducedMotion) {
+        runner.hidden = elapsed >= leg.duration;
+        if (!runner.hidden) {
+          // Re-anchor the final stretch to the avatar if the dashboard has scrolled.
+          const home = index === route.length - 1 ? bunny?.getBoundingClientRect() : null;
+          const endX = home ? home.left + home.width / 2 : leg.to;
+          const x = leg.from + (endX - leg.from) * elapsed / leg.duration;
+          const y = home ? home.top + home.height / 2 : leg.y;
+          runner.classList.toggle("facing-left", endX < leg.from);
+          runner.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+          if (printLeg !== index) {
+            printLeg = index;
+            lastPrintX = null;
+          }
+          if (index < 3 && x > 42 && x < window.innerWidth - 32 &&
+              (lastPrintX === null || Math.abs(x - lastPrintX) >= 105)) {
+            lastPrintX = x;
+            const print = document.createElement("span");
+            print.className = "patrol-print";
+            print.textContent = "🐾";
+            print.style.left = x.toFixed(1) + "px";
+            print.style.top = (y + 6).toFixed(1) + "px";
+            print.addEventListener("animationend", () => print.remove(), { once: true });
+            layer.appendChild(print);
+          }
         }
-        spawnPatrolCapsule();
       }
+      patrolRaf = requestAnimationFrame(step);
       return;
     }
-
-    let x = startX, y = startY, facingLeft = false;
-    if (dist < l1) {
-      const f = dist / l1;
-      x = startX + (rightX - startX) * f;
-      y = startY;
-      facingLeft = false;
-    } else if (dist < l1 + l2) {
-      const f = (dist - l1) / l2;
-      x = rightX;
-      y = startY + (botY - startY) * f;
-      facingLeft = false;
-    } else if (dist < l1 + l2 + l3) {
-      const f = (dist - l1 - l2) / l3;
-      x = rightX - (rightX - leftX) * f;
-      y = botY;
-      facingLeft = true;
-    } else {
-      const f = (dist - l1 - l2 - l3) / l4;
-      x = leftX + (homeX - leftX) * f;
-      y = botY + (homeY - botY) * f;
-      facingLeft = false;
-    }
-
-    runner.classList.toggle("facing-left", facingLeft);
-    runner.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
-
-    lastPrintDist += Math.hypot(x - prevX, y - prevY);
-    prevX = x;
-    prevY = y;
-    if (lastPrintDist >= 105 && dist > 35 && dist < total - 35) {
-      lastPrintDist = 0;
-      dropPrint(x, y + 6);
-    }
-
-    patrolRaf = requestAnimationFrame(step);
+    patrolRaf = null;
+    finishBunnyPatrol(bunny, reducedMotion);
   }
 
   patrolRaf = requestAnimationFrame(step);
