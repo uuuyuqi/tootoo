@@ -5924,7 +5924,7 @@
     box-shadow: var(--shadow);
   }
 
-  /* Same title, value, chart and caption rows even when a slot is empty. */
+  /* Align the two numeric cards without reserving room for a chart. */
   .hero-grid > .card {
     --hero-head-height: 20px;
     --hero-value-size: 30px;
@@ -5954,6 +5954,11 @@
   }
   .hero-grid :is(.stack-bar, .gauge-track) { grid-row: 3; }
   .hero-grid .hero-sub { grid-row: 4; }
+  .hero-grid > .card:is([data-kpi="tokens"], [data-kpi="cost"]) {
+    grid-template-rows: var(--hero-head-height) calc(var(--hero-value-size) * 1.08) auto;
+    row-gap: 6px;
+  }
+  .hero-grid > .card:is([data-kpi="tokens"], [data-kpi="cost"]) .hero-sub { grid-row: 3; }
 
   .card-head {
     display: flex;
@@ -7603,7 +7608,6 @@
         <span class="kicker k-teal">总用量</span>
       </div>
       <div class="hero-val" id="kpiTokens">—</div>
-      <div class="stack-bar" id="tokenStack"></div>
       <div class="hero-sub token-summary">
         <span id="kpiInOut">输入— · 输出—</span>
         <span id="kpiCache">命中率—</span>
@@ -11310,18 +11314,6 @@ function renderHero(d) {
   cache.textContent = `命中率${k.cache_hit}%`;
   cache.title = `缓存命中 ${fmtNum(k.cr)} Token`;
 
-  const tot = Math.max(k.tokens, 1);
-  const segs = [
-    { v: k.cr, c: "var(--teal)" },
-    { v: k.in, c: "var(--blue)" },
-    { v: k.out, c: "var(--accent)" },
-    { v: k.reason, c: "var(--amber)" },
-  ];
-  document.getElementById("tokenStack").innerHTML = segs
-    .filter(s => s.v > 0)
-    .map(s => `<div style="width:${(s.v / tot * 100).toFixed(2)}%;background:${s.c}"></div>`)
-    .join("");
-
   animateMetric("kpiTps", k.tps, v => v.toFixed(1));
   document.getElementById("kpiPerfSamples").textContent = `${k.perf_samples} 次采样`;
   const gaugePct = k.tps != null ? Math.min(100, Math.round((k.tps / 160) * 100)) : 0;
@@ -13043,14 +13035,6 @@ document.querySelectorAll(".hero-grid .card[data-kpi]").forEach(card => {
       }
       setTimeout(() => flood.remove(), 1950);
 
-      // Gentle stack bar wave + real live sync (no fake numbers)
-      const stack = document.getElementById("tokenStack");
-      if (stack) {
-        stack.classList.remove("wave-pop");
-        void stack.offsetWidth;
-        stack.classList.add("wave-pop");
-        setTimeout(() => stack.classList.remove("wave-pop"), 700);
-      }
       fetchTelemetry(true);
     } else if (kind === "cost") {
       playSfx("gold");

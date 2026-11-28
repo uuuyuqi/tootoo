@@ -27,10 +27,15 @@ test('total usage shows one cache hit rate alongside input and output', () => {
   assert.equal(elements.get('kpiCache').textContent, '命中率0%');
 });
 
-test('hero cards share title, value, chart and caption rows without a cost-only offset', () => {
+test('numeric cards have three rows with no chart, performance cards retain their charts', () => {
   const grid = html.match(/<section class="hero-grid">[\s\S]+?<\/section>/)[0];
   assert.equal((grid.match(/class="hero-sub\b/g) || []).length, 4);
   assert.doesNotMatch(grid, /class="hero-sub"\s+style=/);
+  const [numeric, performance] = grid.split('<div class="card" data-kpi="tps"');
+  assert.doesNotMatch(numeric, /stack-bar|gauge-track|costSpark/);
+  assert.match(performance, /id="tpsGauge"/);
+  assert.match(performance, /id="ttftStack"/);
+  assert.match(html, /\.hero-grid > \.card:is\(\[data-kpi="tokens"\], \[data-kpi="cost"\]\) \.hero-sub \{ grid-row: 3; \}/);
   assert.match(html, /\.hero-grid \.card-head \{ grid-row: 1; \}/);
   assert.match(html, /\.hero-grid \.hero-val \{\s+grid-row: 2;/);
   assert.match(html, /\.hero-grid :is\(\.stack-bar, \.gauge-track\) \{ grid-row: 3; \}/);
