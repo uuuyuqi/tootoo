@@ -30,7 +30,7 @@ test('CLI exact weekly groups remain separate, including 0%, and diagnostics are
 });
 
 test('official AGY rows show plain-text periods; missing reset leaves no fake date', () => {
-  const renderer = html.slice(html.indexOf('function renderAgents('), html.indexOf('let qcfgState = '));
+  const renderer = html.slice(html.indexOf('function renderQuotaDisclosure('), html.indexOf('let qcfgState = '));
   const rows = [{key:'antigravity:cg_7d',label:'Claude and GPT models · Weekly', used_percent:0},
     {key:'antigravity:gemini_5h',label:'Gemini Models · 5h', used_percent:10, resets_at:123}];
   for (const [tool,source,aligned] of [
@@ -190,7 +190,7 @@ test('explicit Codex loading is visible in Codex and auto mode, but never displa
 });
 
 test('both tool cards show only explicit cold loading and retain valid buckets', () => {
-  const renderer = html.slice(html.indexOf('function renderAgents('), html.indexOf('let qcfgState = '));
+  const renderer = html.slice(html.indexOf('function renderQuotaDisclosure('), html.indexOf('let qcfgState = '));
   for (const tool of ['codex','antigravity']) {
     const node = {querySelectorAll: () => []};
     const fixture = {tool, label:tool, tokens:1};
@@ -276,7 +276,7 @@ test('Gemini weekly header uses short name while keeping the same bucket and a p
 });
 
 test('official AGY pairs each model without hiding unmatched windows or inventing resets', () => {
-  const renderer = html.slice(html.indexOf('function renderAgents('), html.indexOf('let qcfgState = '));
+  const renderer = html.slice(html.indexOf('function renderQuotaDisclosure('), html.indexOf('let qcfgState = '));
   const node = {querySelectorAll: () => []};
   const ctx = vm.createContext({
     state:{tool:'all'}, document:{getElementById:()=>node}, localStorage:{getItem:()=>null},

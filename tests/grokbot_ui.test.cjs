@@ -7,7 +7,7 @@ const html = fs.readFileSync(path.join(__dirname,'../ui/index.html'),'utf8');
 const slice=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b));
 const top=slice('function pickCodexQuotaBucket(', 'const numAnimState');
 const tools=slice('function renderToolChips(', 'function pickCodexQuotaBucket(');
-const renderer=slice('function renderGrokBotAgent(', 'let qcfgState = ');
+const renderer=slice('function renderQuotaDisclosure(', 'let qcfgState = ');
 const chips=slice('let menuBarFields = ', 'const state = {');
 const now=Date.now()/1000;
 function quota(age=2000,p=100,reset=now+2000) {
@@ -68,7 +68,7 @@ test('Grok Bot activity stays distinct from token and cost telemetry, including 
   assert.match(card(),/Grok Bot[\s\S]*会话<\/span><strong[^>]*>2 个[\s\S]*交互<\/span><strong[^>]*>5 问 \/ 4 答[\s\S]*回复中位<\/span><strong[^>]*>3.12s/);
   assert.match(card(),/class="quota-rst"[^>]*>2h<\/span>[\s\S]*剩<\/span> <span class="quota-pct-value">0%[\s\S]*本地缓存 · 读取 [^<]* · 已用 100.0%[\s\S]*拒绝发送/);
   assert.match(card(),/Grok Bot Plan · Premium/);
-  assert.match(card(),/不计入总 Token \/ 费用 \/ 模型排行/);
+  assert.doesNotMatch(card(),/云端推理不落盘/);
   assert.doesNotMatch(card(),/stat-lbl">(?:费用|Token|模型)|暂无本地会话数据/);
   data.grokbot=null;
   f.ctx.renderAgents(data);

@@ -5,7 +5,7 @@ const { test } = require("node:test");
 const vm = require("node:vm");
 
 const html = readFileSync(join(__dirname, "../ui/index.html"), "utf8");
-const source = html.slice(html.indexOf("function formatFactoryCredits"), html.indexOf("let lastSeenCallTs"));
+const source = html.slice(html.indexOf("function renderQuotaDisclosure("), html.indexOf("let lastSeenCallTs"));
 
 function harness(quota, credits = 92300) {
   const elements = new Map(), writes = [];
@@ -35,6 +35,7 @@ function harness(quota, credits = 92300) {
   const tool = { tool: "droid", label: "Factory Droid", tokens: 20, cache_hit: 0, credits, quota };
   const d = { tools: [tool], kpi: { tokens: 20 } };
   const scope = vm.createContext({
+    localStorage: { getItem: () => null },
     document: doc, state: { data: d, tool: "all" }, d,
     esc: s => String(s).replaceAll("<", "&lt;"), fmtNum: String, fmtCostRich: String, splitNumUnit: String,
     fetch: async (path, req) => {

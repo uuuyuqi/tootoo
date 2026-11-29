@@ -5637,8 +5637,7 @@
   .chip:active,
   .pop-tabs button:active,
   .sort-tabs button:active,
-  .mb-cfg-chips button:active,
-  .quota-fold-btn:active {
+  .mb-cfg-chips button:active {
     transform: scale(0.95);
   }
 
@@ -6441,30 +6440,51 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .agent-top > .agent-vol { flex: none; }
-  .quota-fold-btn {
-    display: inline-grid;
-    place-items: center;
+  .agent-top > .agent-vol {
     flex: none;
-    width: 23px;
-    height: 23px;
+    display: grid;
+    grid-template-columns: max-content 35px;
+    gap: 7px;
+  }
+  .agent-vol-num { text-align: right; white-space: nowrap; }
+  .agent-share-pill { box-sizing: border-box; width: 100%; padding-inline: 4px; text-align: center; white-space: nowrap; }
+  .quota-fold-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    min-height: 20px;
+    margin-top: 2px;
     padding: 0;
-    margin-left: 2px;
-    border: 1px solid transparent;
-    border-radius: 6px;
-    background: transparent;
-    color: var(--muted);
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    text-align: left;
+    color: var(--ink-soft);
+    font: 600 10px/1 var(--font-sans);
     cursor: pointer;
   }
-  .quota-fold-btn[aria-expanded="true"] {
-    background: color-mix(in srgb, var(--teal) 9%, transparent);
-    color: var(--teal);
+  .quota-fold-btn:hover { background: color-mix(in srgb, var(--teal) 6%, transparent); }
+  .quota-fold-btn:focus-visible { outline: 1px solid var(--teal); outline-offset: 2px; }
+  .quota-fold-accessible-name { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .quota-fold-arrow { flex: 0 0 9px; color: var(--muted); }
+  .quota-fold-btn[aria-expanded="true"] .quota-fold-arrow { transform: rotate(90deg); }
+  .quota-fold-rule { flex: 1; height: 1px; background: color-mix(in srgb, var(--border) 65%, transparent); }
+  .quota-fold-summary {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
-  .quota-fold-btn:hover,
-  .quota-fold-btn:focus-visible {
-    border-color: var(--border-strong);
-  }
-  .quota-fold-btn svg { display: block; }
+  .quota-fold-summary strong { color: var(--ink); font: 750 11px var(--font-mono); }
+  .quota-fold-meter { width: 28px; height: 3px; border-radius: 3px; overflow: hidden; background: var(--surface-2); }
+  .quota-fold-meter > span { display: block; height: 100%; border-radius: inherit; }
+  .quota-fold-btn[aria-expanded="true"] .quota-fold-summary,
+  .quota-fold-btn[aria-expanded="false"] .quota-fold-rule { display: none; }
+  .quota-fold-btn + .quota-row { margin-top: 2px; padding-top: 0; border-top: 0; }
   .quota-row[hidden] { display: none; }
 
   .quota-list {
@@ -11739,6 +11759,27 @@ function fmtResetTime(tsSec) {
   return `${Math.max(1, m)}m`;
 }
 
+function renderQuotaDisclosure(tool, label, period, remaining, resetAt, detail, shortWindow = false, heading = "额度") {
+  const folded = localStorage.getItem(`tootoo_qfold_${tool}`) === "1";
+  const color = remaining <= 15 ? "var(--bad)" : remaining <= 30 ? "var(--warn)" : shortWindow ? "var(--quota-short)" : "var(--teal)";
+  return `<button type="button" class="quota-fold-btn" data-qfold-btn="${esc(tool)}"
+      aria-expanded="${!folded}"><svg class="quota-fold-arrow" width="9" height="9" viewBox="0 0 9 9" fill="none" aria-hidden="true"><path d="M3 2l2.5 2.5L3 7" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span><span class="quota-fold-accessible-name">${esc(label)} </span>${heading}</span><span class="quota-fold-rule" aria-hidden="true"></span>
+      <span class="quota-fold-summary"><span>${esc(period)}</span><strong>${remaining}%</strong>
+        <span class="quota-fold-meter" aria-hidden="true"><span style="width:${remaining}%;background:${color}"></span></span>
+        ${resetAt ? `<span title="额度重置时间">· ${esc(resetAt)}</span>` : ""}</span>
+    </button><div class="quota-row"${folded ? " hidden" : ""}>${detail}</div>`;
+}
+
+function quotaDisclosureMinutes(bucket) {
+  const minutes = Number(bucket.window_minutes) || Number(bucket.window_hours) * 60;
+  if (minutes > 0) return minutes;
+  const key = bucket.key || bucket.id || "";
+  if (/_5h$/.test(key)) return 300;
+  if (/_7d$/.test(key)) return 10080;
+  return 0;
+}
+
 function renderGrokBotAgent(g, q) {
   const bucket = pickGrokBotWeeklyQuota(q);
   const expired = grokBotQuotaExpired(q);
@@ -11767,15 +11808,13 @@ function renderGrokBotAgent(g, q) {
     <div class="agent-stats">${val("会话",Number.isFinite(g?.sessions) && g.sessions >= 0 ? count(g.sessions)+" 个" : "—")}
       ${val("交互", Number.isFinite(g?.user_messages) && Number.isFinite(g?.bot_replies) ? `${count(g.user_messages)} 问 / ${count(g.bot_replies)} 答` : "—")}
       ${val("回复中位",latency)}</div>
-    <div class="quota-row">
+    ${bucket ? renderQuotaDisclosure("grokbot", "Grok Bot", "周 剩", Number(rem.toFixed(1)), resetAt, `
       <div class="quota-item"><span class="quota-lbl">Grok Bot 周</span>
-        ${bucket ? `<div class="quota-window"><div class="quota-reading">${resetAt ? `<span class="quota-rst" title="额度重置时间">${esc(resetAt)}</span>` : ""}<span class="quota-pct"><span class="quota-pct-label">剩</span> <span class="quota-pct-value">${Number(rem.toFixed(1))}%</span></span></div><div class="quota-track" aria-hidden="true"><div class="quota-fill" style="width:${rem}%;background:${color}"></div></div></div>`
-          : `<span class="grokbot-meta">${expired ? "缓存已过期 · 等待刷新" : "暂无可用周额度"}</span>`}
+        <div class="quota-window"><div class="quota-reading">${resetAt ? `<span class="quota-rst" title="额度重置时间">${esc(resetAt)}</span>` : ""}<span class="quota-pct"><span class="quota-pct-label">剩</span> <span class="quota-pct-value">${Number(rem.toFixed(1))}%</span></span></div><div class="quota-track" aria-hidden="true"><div class="quota-fill" style="width:${rem}%;background:${color}"></div></div></div>
       </div>
-      ${bucket ? `<div class="grokbot-meta">本地缓存${readAt ? " · 读取 " + esc(readAt) : ""} · 已用 ${bucket.used_percent.toFixed(1)}%</div>` : ""}
-      ${warn}
-    </div>
-    <div class="grokbot-meta">云端推理不落盘 Token 与底层模型名 · 不计入总 Token / 费用 / 模型排行</div>
+      <div class="grokbot-meta">本地缓存${readAt ? " · 读取 " + esc(readAt) : ""} · 已用 ${bucket.used_percent.toFixed(1)}%</div>`)
+      : `<div class="quota-row"><div class="quota-item"><span class="quota-lbl">Grok Bot 周</span><span class="grokbot-meta">${expired ? "缓存已过期 · 等待刷新" : "暂无可用周额度"}</span></div></div>`}
+    ${warn}
   </div>`;
 }
 
@@ -11800,13 +11839,15 @@ function renderDroidCredits(t) {
     const color = pct <= 15 ? "var(--bad)" : pct <= 30 ? "var(--warn)" : "var(--teal)";
     const left = Math.max(0, Math.min(100, 100 - q.used_percent));
     const title = `滚动 ${labels[q.window_hours]} · 用户设定的预算，不是 Factory 套餐额度`;
-    return `<div class="quota-item" title="${esc(title)}">
+    const detail = `<div class="quota-item" title="${esc(title)}">
       <span class="quota-lbl">预算（${labels[q.window_hours]}）</span>
       <div class="quota-window"><div class="quota-reading">
         <span class="quota-pct"><span class="quota-pct-label">剩</span> <span class="quota-pct-value">${pct}%</span></span>
         <span class="quota-detail" title="已用 ${esc(formatFactoryCredits(q.used_value))} / ${esc(formatFactoryCredits(q.limit_value))}"><span class="quota-sub">${esc(formatFactoryCredits(q.used_value))} / ${esc(formatFactoryCredits(q.limit_value))}</span></span>
       </div><div class="quota-track" role="progressbar" aria-label="预算剩余" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><div class="quota-fill" style="width:${left}%;background:${color}"></div></div></div>
     </div>`;
+    return renderQuotaDisclosure("droid", t.label, labels[q.window_hours] + " 剩", pct,
+      q.resets_at ? fmtResetTime(q.resets_at) : "", detail, q.window_hours === 5, "预算");
   })() : "";
   return `<div class="quota-row droid-credit-row">
     <div class="quota-head">
@@ -11848,7 +11889,6 @@ function renderAgents(d) {
         const costHtml = fmtCostRich(t.cost);
 
         let quotaHtml = "";
-        let quotaToggle = "";
         if (t.quota && (t.quota.primary || t.quota.secondary || (t.quota.buckets && t.quota.buckets.length))) {
           const isLocal = t.quota.source === "local";
           const quotaSourceLabel = t.tool !== "codex" ? "" : t.quota.source === "session_log"
@@ -11921,14 +11961,6 @@ function renderAgents(d) {
             : [t.quota.primary, t.quota.secondary].filter(x => x?.used_percent != null);
 
           if (rawBuckets.length > 0) {
-            const foldKey = `tootoo_qfold_${t.tool}`;
-            const isFolded = localStorage.getItem(foldKey) === "1";
-            quotaToggle = `<button type="button" class="quota-fold-btn" data-qfold-btn="${esc(t.tool)}"
-              aria-expanded="${!isFolded}" aria-label="${esc(t.label)} 额度" title="额度详情">
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" aria-hidden="true">
-                <path d="M2.5 11.5v-1a5.5 5.5 0 0 1 11 0v1M8 10.5l2-2.75"/>
-              </svg>
-            </button>`;
             const grouped = new Set();
             const pairs = isOfficialAgy ? [["Gemini", "gemini"], ["Claude / GPT", "cg"]].map(([name, key]) => {
               const week = rawBuckets.find(b => b.key === `antigravity:${key}_7d`);
@@ -11938,9 +11970,17 @@ function renderAgents(d) {
               return `<div class="quota-item quota-item--paired"><span class="quota-lbl">${name}</span>${makeQuota(week, "周", false, "周")}${makeQuota(five, "5h", false, "5h")}</div>`;
             }).join("") : "";
             const other = rawBuckets.filter(b => !grouped.has(b)).map((b, idx) => makeQuota(b, idx === 0 ? "主额度" : "次额度", idx === 0)).join("");
-            quotaHtml = `<div class="quota-row"${isFolded ? " hidden" : ""}>
-              <div class="quota-list">${pairs}${other}</div>
-            </div>`;
+            const short = rawBuckets.filter(b => quotaDisclosureMinutes(b) === 300);
+            const summary = (isOfficialAgy && short.find(b => (b.key || b.id || "").endsWith("gemini_5h"))) || short[0] || rawBuckets[0];
+            const minutes = quotaDisclosureMinutes(summary);
+            const shortWindow = minutes === 300;
+            const fallbackLabel = shortWindow ? "5h" : minutes === 10080 ? "周" : quotaLabel(summary, "");
+            const providerKey = summary.key || (summary.id ? "antigravity:" + summary.id : "");
+            const period = (isOfficialAgy && compactAgy.get(providerKey)) || fallbackLabel;
+            const remaining = Math.round(Math.max(0, Math.min(100, 100 - Number(summary.used_percent))));
+            quotaHtml = renderQuotaDisclosure(t.tool, t.label, period ? period + " 剩" : "剩", remaining,
+              summary.resets_at ? fmtResetTime(summary.resets_at) : "",
+              `<div class="quota-list">${pairs}${other}</div>`, shortWindow);
           }
         }
 
@@ -11959,10 +11999,8 @@ function renderAgents(d) {
             <span class="agent-vol">
               <span class="agent-vol-num">${splitNumUnit(fmtNum(t.tokens))}</span>
               <span class="agent-share-pill" style="color:${accent};background:color-mix(in srgb, ${accent} 12%, transparent);border-color:color-mix(in srgb, ${accent} 28%, transparent)">${share}%</span>
-              ${quotaToggle}
             </span>
           </div>
-          <div class="race-track" style="height:4.5px"><div class="race-bar" style="width:${Math.max(2, share)}%;background:${accent}"></div></div>
           <div class="agent-stats">
             <div class="stat-cell">
               <span class="stat-lbl">速度</span>
@@ -12004,7 +12042,7 @@ function renderAgents(d) {
           // Keep both popover & desktop card in sync.
           document.querySelectorAll(`.quota-fold-btn[data-qfold-btn="${CSS.escape(toolKey)}"]`).forEach(toggle => {
             toggle.setAttribute("aria-expanded", String(!nextCollapsed));
-            toggle.closest(".agent-item").querySelector(".quota-row").hidden = nextCollapsed;
+            toggle.nextElementSibling.hidden = nextCollapsed;
           });
           localStorage.setItem(`tootoo_qfold_${toolKey}`, nextCollapsed ? "1" : "0");
         });

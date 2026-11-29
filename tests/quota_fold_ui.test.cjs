@@ -5,7 +5,7 @@ const { join } = require("node:path");
 const vm = require("node:vm");
 
 const html = readFileSync(join(__dirname, "../ui/index.html"), "utf8");
-const renderer = html.slice(html.indexOf("function renderAgents("), html.indexOf("let qcfgState = "));
+const renderer = html.slice(html.indexOf("function renderQuotaDisclosure("), html.indexOf("let qcfgState = "));
 
 test("quota folds away entirely, keeps its heading control, and stays synced after refresh", () => {
   const prefs = new Map();
@@ -14,7 +14,7 @@ test("quota folds away entirely, keeps its heading control, and stays synced aft
     let expanded;
     const button = {
       dataset: { qfoldBtn: "codex" },
-      closest: () => ({ querySelector: () => row }),
+      nextElementSibling: row,
       getAttribute: () => expanded,
       setAttribute: (_, value) => { expanded = value; },
       addEventListener: (_, click) => { button.click = () => click({ stopPropagation() {} }); },
@@ -49,7 +49,9 @@ test("quota folds away entirely, keeps its heading control, and stays synced aft
     },
   }] });
   draw();
-  assert.match(views[0].markup, /agent-name">Codex CLI<\/span>\s*<span class="agent-vol">[^]*?agent-share-pill[^]*?100%<\/span>\s*<button[^]*?quota-fold-btn[^]*?<svg/);
+  assert.match(views[0].markup, /agent-share-pill[^]*?100%<\/span>\s*<\/span>/);
+  assert.match(views[0].markup, /agent-stats[^]*quota-fold-btn[^]*周 剩<\/span><strong>94%/);
+  assert.doesNotMatch(views[0].markup, /race-track/);
   assert.match(views[0].markup, /周额度[^]*本地日志[^]*6天13h[^]*quota-pct-label">剩<\/span> <span class="quota-pct-value">94%/);
   assert.match(html, /\.quota-row\[hidden\]\s*\{\s*display:\s*none/);
   views[1].button.click();
@@ -66,4 +68,35 @@ test("quota folds away entirely, keeps its heading control, and stays synced aft
   views[0].button.click();
   check(false);
   assert.equal(prefs.get("tootoo_qfold_codex"), "0");
+});
+
+test("compact quotas prioritize five hours, preserve model and period, and do not invent an ETA", () => {
+  const view = { querySelectorAll: () => [] };
+  const tools = [
+    { tool: "antigravity", label: "AGY", quota: { source: "cli", buckets: [
+      { key: "antigravity:gemini_7d", used_percent: 99 },
+      { key: "antigravity:cg_5h", used_percent: 89, resets_at: 789 },
+      { key: "antigravity:gemini_5h", used_percent: 3 },
+    ] } },
+    { tool: "codex", label: "Codex CLI", quota: {
+      primary: { window_minutes: 10080, used_percent: 18 },
+      secondary: { window_minutes: 300, used_percent: 4, resets_at: 456 },
+    } },
+    { tool: "claude", label: "Claude Code", quota: { primary: { window_minutes: 1440, used_percent: 15 } } },
+    { tool: "omp", label: "Oh My Pi" },
+  ].map(t => ({ tokens: 1, ...t }));
+  const ctx = vm.createContext({
+    state: { tool: "all" }, document: {getElementById: () => view},
+    localStorage: {getItem: () => "1"},
+    esc: String, fmtNum: String, fmtCostRich: String, splitNumUnit: String, fmtResetTime: String,
+  });
+  vm.runInContext(renderer, ctx);
+  const descriptions = () => Array.from(view.innerHTML.matchAll(/class="quota-fold-summary"><span>([^<]+)<\/span><strong>(\d+)%<\/strong>([^]*?)<\/button>/g), m => [m[1], m[2], m[3].match(/· (\d+)/)?.[1]]);
+  ctx.renderAgents({kpi:{tokens:4}, tools});
+  assert.deepEqual(descriptions(), [["Gemini 5h 剩", "97", undefined], ["5h 剩", "96", "456"], ["日额度 剩", "85", undefined]]);
+  assert.equal((view.innerHTML.match(/class="quota-row" hidden/g)||[]).length, 3);
+  assert.doesNotMatch(view.innerHTML.split('>Oh My Pi</span>')[1], /quota-fold-btn/);
+  tools[0].quota.buckets.pop();
+  ctx.renderAgents({kpi:{tokens:4}, tools});
+  assert.deepEqual(descriptions()[0], ["Claude / GPT 5h 剩", "11", "789"]);
 });
