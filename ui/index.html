@@ -24,6 +24,7 @@
     --teal: #0d8a72;
     --amber: #d97706;
     --blue: #2563eb;
+    --quota-short: #575fb4;
     --violet: #7c3aed;
     --grok-accent: #28282E;
     --good: #0d8a72;
@@ -54,6 +55,7 @@
     --teal: #18b898;
     --amber: #f59e0b;
     --blue: #4f8bff;
+    --quota-short: #8d95eb;
     --violet: #a78bfa;
     --grok-accent: #9A9AA2;
     --good: #18b898;
@@ -6357,36 +6359,18 @@
   .agent-stats {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 6px;
-    margin-top: 8px;
+    column-gap: 6px;
+    margin-top: 7px;
   }
 
   .stat-cell {
-    background: var(--surface);
-    border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
-    border-radius: 5px;
-    padding: 5.5px 7px 6px;
     display: flex;
-    flex-direction: column;
-    gap: 2px;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: center;
+    gap: 1px 5px;
     min-width: 0;
-  }
-
-  .stat-cell.is-good {
-    border-color: color-mix(in srgb, var(--good) 32%, var(--border));
-    background: color-mix(in srgb, var(--good) 4.5%, var(--surface));
-  }
-  .stat-cell.is-warn {
-    border-color: color-mix(in srgb, var(--warn) 36%, var(--border));
-    background: color-mix(in srgb, var(--warn) 5%, var(--surface));
-  }
-  .stat-cell.is-bad {
-    border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
-    background: color-mix(in srgb, var(--accent) 5.5%, var(--surface));
-  }
-  .stat-cell.is-cost {
-    border-color: color-mix(in srgb, var(--amber) 34%, var(--border));
-    background: color-mix(in srgb, var(--amber) 4.5%, var(--surface));
+    padding: 4px 0;
   }
 
   .stat-lbl {
@@ -6398,14 +6382,7 @@
     font-weight: 600;
     color: var(--muted);
     line-height: 1.2;
-  }
-
-  .stat-dot {
-    width: 4.5px;
-    height: 4.5px;
-    border-radius: 50%;
-    flex-shrink: 0;
-    opacity: 0.85;
+    white-space: nowrap;
   }
 
   .stat-val {
@@ -6441,9 +6418,9 @@
   .stat-val.tone-muted { color: var(--muted); font-weight: 600; }
 
   .quota-row {
-    margin-top: 8px;
-    padding-top: 7px;
-    border-top: 1px dashed var(--border);
+    margin-top: 5px;
+    padding-top: 5px;
+    border-top: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
     font-family: var(--font-mono);
     font-size: 10px;
     color: var(--muted);
@@ -6496,43 +6473,43 @@
     gap: 5px;
   }
 
-  /* A single readout line, with a full-width rail directly below it. */
   .quota-item {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 7.6em 5.2em;
+    grid-template-columns: minmax(0, 9.6em) minmax(0, 1fr);
     align-items: center;
-    gap: 3px 8px;
+    gap: 10px;
     min-width: 0;
   }
 
+  .quota-item--paired { grid-template-columns: minmax(0, 9.6em) repeat(2, minmax(0, 1fr)); }
+  .quota-item--paired + .quota-item--paired { padding-top: 2px; }
+
   .quota-lbl {
     color: var(--ink-soft);
-    font-weight: 600;
+    font-weight: 650;
     white-space: nowrap;
     min-width: 0;
   }
 
   .quota-item > .quota-lbl {
-    grid-area: 1 / 1;
     display: flex;
     align-items: center;
-    gap: 5px;
-    line-height: 1.3;
+    flex-wrap: wrap;
+    gap: 2px 5px;
+    line-height: 1.25;
   }
+  .quota-item--paired > .quota-lbl { font: 700 11px/1.25 var(--font-sans); color: var(--ink); }
   .quota-item .quota-badge { flex: none; }
-  .quota-item .quota-label-name {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
+  .quota-item .quota-label-name { min-width: 0; white-space: normal; }
+
+  .quota-window { display: grid; min-width: 0; gap: 3px; }
+  .quota-reading { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; min-width: 0; }
 
   .quota-track {
-    grid-area: 2 / 1 / 3 / -1;
     min-width: 0;
-    height: 4px;
+    height: 3.5px;
     border-radius: 999px;
     background: var(--surface-2);
-    border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
     overflow: hidden;
   }
 
@@ -6543,30 +6520,25 @@
   }
 
   .quota-pct {
-    grid-area: 1 / 3;
-    justify-self: end;
     font-weight: 800;
-    font-size: 10.5px;
+    font-size: 11px;
+    color: var(--ink);
     font-variant-numeric: tabular-nums;
+    line-height: 1.15;
     white-space: nowrap;
   }
 
-  .quota-item > .quota-pct {
-    display: grid;
-    grid-template-columns: max-content 5ch;
-    align-items: baseline;
-    justify-self: end;
-    column-gap: 2px;
-  }
   .quota-pct-label {
     font-size: 9.5px;
     font-weight: 600;
+    color: var(--muted);
   }
-  .quota-pct-value { text-align: right; }
+
+  .quota-reading > .quota-pct { order: -1; }
 
   .quota-rst,
   .quota-detail {
-    grid-area: 1 / 2;
+    margin-inline-start: auto;
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
     color: var(--muted);
@@ -6575,15 +6547,17 @@
     white-space: nowrap;
   }
 
-  .quota-detail {
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-    gap: 2px;
-    min-width: 0;
-  }
+  .quota-detail { display: flex; justify-content: flex-end; align-items: center; gap: 2px; min-width: 0; }
+  .quota-item > .grokbot-meta { text-align: right; }
 
-  .quota-item > .grokbot-meta { grid-area: 1 / 2 / 2 / -1; text-align: right; }
+  @media (max-width: 390px) {
+    .quota-item { grid-template-columns: minmax(0, 7.6em) minmax(0, 1fr); gap: 7px; }
+    .quota-item--paired { grid-template-columns: minmax(0, 7.6em) repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 335px) {
+    .quota-item--paired { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .quota-item--paired > .quota-lbl { grid-column: 1 / -1; }
+  }
 
   .quota-sub {
     overflow: hidden;
@@ -7219,8 +7193,6 @@
   body.popover-mode .tape-scroll { max-height: 290px; }
   body.popover-mode table.tape { font-size: 10px; }
   body.popover-mode table.tape .hide-pop { display: none; }
-  body.popover-mode .agent-stats { gap: 5px; }
-  body.popover-mode .stat-cell { padding: 5px 6px 5.5px; }
   body.popover-mode .stat-val { font-size: 12px; }
   body.popover-mode .agent-vol-num { font-size: 13px; }
 
@@ -11797,7 +11769,7 @@ function renderGrokBotAgent(g, q) {
       ${val("回复中位",latency)}</div>
     <div class="quota-row">
       <div class="quota-item"><span class="quota-lbl">Grok Bot 周</span>
-        ${bucket ? `<div class="quota-track"><div class="quota-fill" style="width:${rem}%;background:${color}"></div></div>${resetAt ? `<span class="quota-rst" title="额度重置时间">${esc(resetAt)}</span>` : ""}<span class="quota-pct" style="color:${color}"><span class="quota-pct-label">剩</span> <span class="quota-pct-value">${Number(rem.toFixed(1))}%</span></span>`
+        ${bucket ? `<div class="quota-window"><div class="quota-reading">${resetAt ? `<span class="quota-rst" title="额度重置时间">${esc(resetAt)}</span>` : ""}<span class="quota-pct"><span class="quota-pct-label">剩</span> <span class="quota-pct-value">${Number(rem.toFixed(1))}%</span></span></div><div class="quota-track" aria-hidden="true"><div class="quota-fill" style="width:${rem}%;background:${color}"></div></div></div>`
           : `<span class="grokbot-meta">${expired ? "缓存已过期 · 等待刷新" : "暂无可用周额度"}</span>`}
       </div>
       ${bucket ? `<div class="grokbot-meta">本地缓存${readAt ? " · 读取 " + esc(readAt) : ""} · 已用 ${bucket.used_percent.toFixed(1)}%</div>` : ""}
@@ -11830,9 +11802,10 @@ function renderDroidCredits(t) {
     const title = `滚动 ${labels[q.window_hours]} · 用户设定的预算，不是 Factory 套餐额度`;
     return `<div class="quota-item" title="${esc(title)}">
       <span class="quota-lbl">预算（${labels[q.window_hours]}）</span>
-      <div class="quota-track" role="progressbar" aria-label="预算剩余" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><div class="quota-fill" style="width:${left}%;background:${color}"></div></div>
-      <span class="quota-detail" title="已用 ${esc(formatFactoryCredits(q.used_value))} / ${esc(formatFactoryCredits(q.limit_value))}"><span class="quota-sub">${esc(formatFactoryCredits(q.used_value))} / ${esc(formatFactoryCredits(q.limit_value))}</span></span>
-      <span class="quota-pct" style="color:${color}"><span class="quota-pct-label">剩</span> <span class="quota-pct-value">${pct}%</span></span>
+      <div class="quota-window"><div class="quota-reading">
+        <span class="quota-pct"><span class="quota-pct-label">剩</span> <span class="quota-pct-value">${pct}%</span></span>
+        <span class="quota-detail" title="已用 ${esc(formatFactoryCredits(q.used_value))} / ${esc(formatFactoryCredits(q.limit_value))}"><span class="quota-sub">${esc(formatFactoryCredits(q.used_value))} / ${esc(formatFactoryCredits(q.limit_value))}</span></span>
+      </div><div class="quota-track" role="progressbar" aria-label="预算剩余" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><div class="quota-fill" style="width:${left}%;background:${color}"></div></div></div>
     </div>`;
   })() : "";
   return `<div class="quota-row droid-credit-row">
@@ -11861,21 +11834,17 @@ function renderAgents(d) {
 
         // Semantic tones for instant numeric scannability
         const tpsTone = t.tps == null ? "tone-muted" : t.tps >= 70 ? "tone-good" : t.tps < 25 ? "tone-warn" : "";
-        const tpsBox = t.tps == null ? "" : t.tps >= 70 ? "is-good" : t.tps < 25 ? "is-warn" : "";
         const tpsHtml = t.tps != null ? `${t.tps.toFixed(1)}<em class="u">/s</em>` : "—";
 
         const ttftTone = t.ttft_p50 == null ? "tone-muted" : t.ttft_p50 <= 2.0 ? "tone-good" : t.ttft_p50 >= 6.0 ? "tone-bad" : t.ttft_p50 >= 3.5 ? "tone-warn" : "";
-        const ttftBox = t.ttft_p50 == null ? "" : t.ttft_p50 <= 2.0 ? "is-good" : t.ttft_p50 >= 6.0 ? "is-bad" : t.ttft_p50 >= 3.5 ? "is-warn" : "";
         const ttftHtml = t.ttft_p50 != null ? `${t.ttft_p50.toFixed(2)}<em class="u">s</em>` : "—";
 
         const cacheVal = Number(t.cache_hit || 0);
         const cacheTone = cacheVal >= 90 ? "tone-good" : cacheVal >= 75 ? "tone-blue" : "tone-warn";
-        const cacheBox = cacheVal >= 90 ? "is-good" : cacheVal < 70 ? "is-warn" : "";
         const cacheHtml = `${t.cache_hit}<em class="u">%</em>`;
 
         const costVal = Number(t.cost || 0);
         const costTone = costVal >= 50 ? "tone-bad" : costVal >= 15 ? "tone-cost" : "";
-        const costBox = costVal >= 15 ? "is-cost" : "";
         const costHtml = fmtCostRich(t.cost);
 
         let quotaHtml = "";
@@ -11905,10 +11874,10 @@ function renderAgents(d) {
           const badgeHtml = isLocal
             ? `<span class="quota-badge">${t.quota.is_custom ? "自定义" : "本地估算"}</span>`
             : quotaSourceLabel ? `<span class="quota-badge">${esc(quotaSourceLabel)}</span>` : "";
-          const makeQuota = (obj, fallback, showSource) => {
+          const makeQuota = (obj, fallback, showSource, period = "") => {
             const usedPct = Math.max(0, Number(obj.used_percent || 0));
             const remPct = Math.max(0, Math.min(100, Math.round(100 - usedPct)));
-            const col = remPct <= 15 ? "var(--bad)" : remPct <= 30 ? "var(--warn)" : "var(--teal)";
+            const col = remPct <= 15 ? "var(--bad)" : remPct <= 30 ? "var(--warn)" : period === "5h" ? "var(--quota-short)" : "var(--teal)";
             const lbl = quotaLabel(obj, fallback);
             const rowLabel = (isOfficialAgy && compactAgy.get(obj.key)) || lbl;
             const qUnit = obj.unit || t.quota.unit || "tokens";
@@ -11934,11 +11903,16 @@ function renderAgents(d) {
             const editBtn = isLocal
               ? `<button class="quota-edit-btn" data-qtool="${esc(cfgKey)}" data-qlabel="${esc(t.label + " · " + lbl)}" data-qparent="${esc(t.tool)}" title="自定义 ${esc(lbl)} 上限与周期">⚙</button>`
               : "";
-            return `<div class="quota-item" title="${esc(tipTxt)}">
+            const windowHtml = `<div class="quota-window" title="${esc(tipTxt)}">
+              <div class="quota-reading">
+                ${isLocal && (obj.limit_value || editBtn) ? `<span class="quota-detail">${detailHtml}${editBtn}</span>` : detailHtml}
+                <span class="quota-pct"${period ? ` aria-label="${period}额度剩余 ${remPct}%"` : ""}><span class="quota-pct-label">${period || "剩"}</span> <span class="quota-pct-value">${remPct}%</span></span>
+              </div>
+              <div class="quota-track" aria-hidden="true"><div class="quota-fill" style="width:${remPct}%;background:${col}"></div></div>
+            </div>`;
+            return period ? windowHtml : `<div class="quota-item">
               <span class="quota-lbl"><span class="quota-label-name">${esc(rowLabel)}</span>${showSource ? badgeHtml : ""}</span>
-              <div class="quota-track"><div class="quota-fill" style="width:${remPct}%;background:${col}"></div></div>
-              ${isLocal && (obj.limit_value || editBtn) ? `<span class="quota-detail">${detailHtml}${editBtn}</span>` : detailHtml}
-              <span class="quota-pct" style="color:${col}"><span class="quota-pct-label">剩</span> <span class="quota-pct-value">${remPct}%</span></span>
+              ${windowHtml}
             </div>`;
           };
 
@@ -11955,8 +11929,17 @@ function renderAgents(d) {
                 <path d="M2.5 11.5v-1a5.5 5.5 0 0 1 11 0v1M8 10.5l2-2.75"/>
               </svg>
             </button>`;
+            const grouped = new Set();
+            const pairs = isOfficialAgy ? [["Gemini", "gemini"], ["Claude / GPT", "cg"]].map(([name, key]) => {
+              const week = rawBuckets.find(b => b.key === `antigravity:${key}_7d`);
+              const five = rawBuckets.find(b => b.key === `antigravity:${key}_5h`);
+              if (!week || !five) return "";
+              grouped.add(week); grouped.add(five);
+              return `<div class="quota-item quota-item--paired"><span class="quota-lbl">${name}</span>${makeQuota(week, "周", false, "周")}${makeQuota(five, "5h", false, "5h")}</div>`;
+            }).join("") : "";
+            const other = rawBuckets.filter(b => !grouped.has(b)).map((b, idx) => makeQuota(b, idx === 0 ? "主额度" : "次额度", idx === 0)).join("");
             quotaHtml = `<div class="quota-row"${isFolded ? " hidden" : ""}>
-              <div class="quota-list">${rawBuckets.map((b, idx) => makeQuota(b, idx === 0 ? "主额度" : "次额度", idx === 0)).join("")}</div>
+              <div class="quota-list">${pairs}${other}</div>
             </div>`;
           }
         }
@@ -11981,20 +11964,20 @@ function renderAgents(d) {
           </div>
           <div class="race-track" style="height:4.5px"><div class="race-bar" style="width:${Math.max(2, share)}%;background:${accent}"></div></div>
           <div class="agent-stats">
-            <div class="stat-cell ${tpsBox}">
-              <span class="stat-lbl"><i class="stat-dot" style="background:var(--teal)"></i>速度</span>
+            <div class="stat-cell">
+              <span class="stat-lbl">速度</span>
               <strong class="stat-val ${tpsTone}">${tpsHtml}</strong>
             </div>
-            <div class="stat-cell ${ttftBox}">
-              <span class="stat-lbl"><i class="stat-dot" style="background:var(--accent)"></i>首字</span>
+            <div class="stat-cell">
+              <span class="stat-lbl">首字</span>
               <strong class="stat-val ${ttftTone}">${ttftHtml}</strong>
             </div>
-            <div class="stat-cell ${cacheBox}">
-              <span class="stat-lbl"><i class="stat-dot" style="background:var(--blue)"></i>缓存</span>
+            <div class="stat-cell">
+              <span class="stat-lbl">缓存</span>
               <strong class="stat-val ${cacheTone}">${cacheHtml}</strong>
             </div>
-            <div class="stat-cell ${costBox}">
-              <span class="stat-lbl"><i class="stat-dot" style="background:var(--amber)"></i>费用</span>
+            <div class="stat-cell">
+              <span class="stat-lbl">费用</span>
               <strong class="stat-val ${costTone}">${costHtml}</strong>
             </div>
           </div>

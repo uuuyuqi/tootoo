@@ -183,8 +183,8 @@ final class LayoutHarness: NSObject, NSApplicationDelegate, WKNavigationDelegate
               const quota = { source:'cli', buckets: rows };
               state.data = { today_tokens:439.05e6, evo_peak_tokens:439.05e6,
                 kpi:{tokens:439.05e6}, quotas:{antigravity:quota},
-                tools:[{tool:'antigravity', label:'Antigravity (agy)', tokens:186.14e6, quota},
-                  {tool:'codex', label:'Codex CLI', tokens:132.63e6, quota:{source:'session_log', primary:{
+                tools:[{tool:'antigravity', label:'Antigravity (agy)', tokens:186.14e6, tps:91.4, ttft_p50:6.21, cache_hit:92.9, cost:88.17, quota},
+                  {tool:'codex', label:'Codex CLI', tokens:132.63e6, tps:10.5, ttft_p50:2.57, cache_hit:97.9, cost:64.50, quota:{source:'session_log', primary:{
                     window_minutes:10080, used_percent:6, resets_at:Math.floor(Date.now() / 1000) + 7200
                   }}}] };
               menuBarQuotaBar = 'gem7d';
@@ -219,21 +219,42 @@ final class LayoutHarness: NSObject, NSApplicationDelegate, WKNavigationDelegate
                   arrow.left < rabbit.right || arrow.right > pill.right + .5 ||
                   pill.right > quota.getBoundingClientRect().left + .5)
                 throw Error('Gemini/mood do not fit on one row: ' + JSON.stringify({arrow,rabbit,pill}));
-              const rows = [...document.querySelector('#agentListPop [data-qfold-btn="antigravity"]').closest('.agent-item').querySelectorAll('.quota-item')];
-              if (rows.length !== 4) throw Error('missing AGY rows');
-              const allRows = [...document.querySelectorAll('#agentListPop .quota-item')];
-              if (allRows.length !== 5) throw Error('missing Codex comparison row');
-              for (const [selector, edge] of [['.quota-track','left'],['.quota-track','right'],['.quota-pct-label','left'],['.quota-pct-value','right'],['.quota-rst','right']]) {
-                const positions = allRows.map(r => r.querySelector(selector)).filter(Boolean).map(el => el.getBoundingClientRect()[edge]);
-                if (Math.max(...positions) - Math.min(...positions) > .5)
-                  throw Error('AGY and Codex columns not aligned: ' + selector + ' ' + edge);
+              const metrics = [...document.querySelectorAll('#agentListPop .agent-stats')];
+              const expected = [['91.4/s','6.21s','92.9%','$88.17'],['10.5/s','2.57s','97.9%','$64.50']];
+              if (metrics.length !== 2 || metrics.some((strip, i) =>
+                  strip.getBoundingClientRect().height > 26 || strip.children.length !== 4 ||
+                  [...strip.children].some((cell, j) => {
+                    const [label, value] = cell.children;
+                    return value.textContent !== expected[i][j] ||
+                      label.getBoundingClientRect().right >= value.getBoundingClientRect().left ||
+                      Math.abs(label.getBoundingClientRect().top - value.getBoundingClientRect().top) > 4 ||
+                      cell.scrollWidth > cell.clientWidth;
+                  }))) throw Error('Tool metrics are not compact or do not fit on one line');
+              const rows = [...document.querySelectorAll('#agentListPop .quota-item--paired')];
+              if (rows.length !== 2 || rows.map(r => r.querySelector('.quota-lbl').textContent).join(',') !== 'Gemini,Claude / GPT')
+                throw Error('missing paired AGY model rows');
+              const windows = rows.map(r => [...r.querySelectorAll('.quota-window')]);
+              if (windows.some(pair => pair.length !== 2) ||
+                  windows.flat().map(w => w.querySelector('.quota-pct-label').textContent).join(',') !== '周,5h,周,5h' ||
+                  windows[1].some(w => w.querySelector('.quota-rst')))
+                throw Error('wrong periods or false resets in grouped quotas');
+              const single = document.querySelector('#agentListPop [data-qfold-btn="codex"]').closest('.agent-item').querySelector('.quota-window');
+              if (!single || !single.parentElement.textContent.includes('本地日志'))
+                throw Error('missing Codex single-window quota or provenance');
+              const rails = windows.map(pair => pair.map(w => w.querySelector('.quota-track').getBoundingClientRect()));
+              const oneRail = single.querySelector('.quota-track').getBoundingClientRect();
+              if (Math.abs(rails[0][0].left - oneRail.left) > .5 ||
+                  Math.abs(rails[0][1].right - oneRail.right) > .5 ||
+                  rails[0].some((r, i) => Math.abs(r.left - rails[1][i].left) > .5))
+                throw Error('paired and single quota tracks do not share the same alignment');
+              for (const w of [...windows.flat(), single]) {
+                const pct = w.querySelector('.quota-pct').getBoundingClientRect();
+                const reset = w.querySelector('.quota-rst')?.getBoundingClientRect();
+                const rail = w.querySelector('.quota-track').getBoundingClientRect();
+                if (rail.width < 60 || rail.top < pct.bottom || (reset && reset.left <= pct.right) ||
+                    w.scrollWidth > w.clientWidth + 1)
+                  throw Error('quota windows overlap or clip');
               }
-              const labels = rows.map(r => r.querySelector('.quota-label-name'));
-              if (labels.map(n => n.textContent).join(',') !== 'Gemini 周,Gemini 5h,Claude / GPT 周,Claude / GPT 5h' ||
-                  labels.some(n => n.scrollWidth > n.clientWidth + 1) ||
-                  rows.some(r => r.getBoundingClientRect().height > 23) ||
-                  rows[2].querySelector('.quota-rst') || rows[3].querySelector('.quota-rst'))
-                throw Error('label wrapping, clipping or false resets in AGY rows');
               return 'PASS: 452px Gemini title, rabbit arrow and aligned AGY quota rows';
             })()
             """)

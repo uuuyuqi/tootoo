@@ -274,3 +274,27 @@ test('Gemini weekly header uses short name while keeping the same bucket and a p
     assert.equal(divs.topQuota.title, tooltip);
   }
 });
+
+test('official AGY pairs each model without hiding unmatched windows or inventing resets', () => {
+  const renderer = html.slice(html.indexOf('function renderAgents('), html.indexOf('let qcfgState = '));
+  const node = {querySelectorAll: () => []};
+  const ctx = vm.createContext({
+    state:{tool:'all'}, document:{getElementById:()=>node}, localStorage:{getItem:()=>null},
+    esc:String, fmtCostRich:String, fmtNum:String, splitNumUnit:String, fmtResetTime:()=> '4天3h',
+  });
+  vm.runInContext(renderer, ctx);
+  const render = input => {
+    ctx.renderAgents({kpi:{tokens:1}, tools:[{tool:'antigravity',label:'AGY',tokens:1,quota:{source:'cli',
+      buckets:input.map(([key,used_percent,resets_at])=>({key:'antigravity:'+key,used_percent,resets_at}))}}]});
+    return node.innerHTML;
+  };
+  const grouped = render([['gemini_7d',29,10], ['gemini_5h',4], ['cg_7d',20], ['cg_5h',0], ['argon_7d',100]]);
+  assert.equal((grouped.match(/quota-item--paired/g)||[]).length,2);
+  assert.match(grouped, /Gemini<\/span>[\s\S]*周额度剩余 71%[\s\S]*5h额度剩余 96%/);
+  assert.match(grouped, /Claude \/ GPT<\/span>[\s\S]*周额度剩余 80%[\s\S]*5h额度剩余 100%/);
+  assert.equal((grouped.match(/class="quota-rst"/g)||[]).length,1);
+  assert.match(grouped, /Gemini 4 Argon 周[\s\S]*quota-pct-value">0%/);
+  const single = render([['cg_5h',0]]);
+  assert.doesNotMatch(single,/quota-item--paired|quota-rst/);
+  assert.match(single,/Claude \/ GPT 5h[\s\S]*quota-pct-value">100%/);
+});
