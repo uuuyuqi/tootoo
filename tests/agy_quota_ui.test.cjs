@@ -47,9 +47,9 @@ test('official AGY rows show plain-text periods; missing reset leaves no fake da
     assert.match(node.innerHTML, /class="quota-list"/);
     assert.doesNotMatch(node.innerHTML, /agy-quota-period/);
     assert.match(node.innerHTML,/Claude and GPT models · Weekly/); // original tooltip
-    assert.equal(node.innerHTML.includes('<span class="quota-label-name">Claude / GPT 周</span>'), aligned);
-    assert.equal(node.innerHTML.includes('<span class="quota-label-name">Gemini 5h</span>'), aligned);
-    assert.match(node.innerHTML,/剩<\/span> <span class="quota-pct-value">100%/);
+    assert.equal(node.innerHTML.includes('<span class="quota-label-name">Claude / GPT</span>'), aligned);
+    assert.equal(node.innerHTML.includes('<span class="quota-label-name">Gemini</span>'), aligned);
+    assert.match(node.innerHTML,/(?:周|剩)<\/span> <span class="quota-pct-value">100%/);
     assert.equal((node.innerHTML.match(/class="quota-rst"/g)||[]).length,1);
   }
 });
@@ -206,7 +206,7 @@ test('both tool cards show only explicit cold loading and retain valid buckets',
     assert.match(node.innerHTML,/额度<\/span><span[^>]+>读取中…/);
     fixture.quota = { buckets:[{used_percent:null}, {used_percent:100}] };
     ctx.renderAgents(data);
-    assert.match(node.innerHTML,/剩<\/span> <span class="quota-pct-value">0%/);
+    assert.match(node.innerHTML,/主<\/span> <span class="quota-pct-value">0%/);
     assert.doesNotMatch(node.innerHTML,/读取中…|剩<\/span> <span class="quota-pct-value">100%/);
     fixture.quota = { buckets:[{used_percent:null}] };
     status.state = 'unavailable';
@@ -289,12 +289,13 @@ test('official AGY pairs each model without hiding unmatched windows or inventin
     return node.innerHTML;
   };
   const grouped = render([['gemini_7d',29,10], ['gemini_5h',4], ['cg_7d',20], ['cg_5h',0], ['argon_7d',100]]);
-  assert.equal((grouped.match(/quota-item--paired/g)||[]).length,2);
-  assert.match(grouped, /Gemini<\/span>[\s\S]*周额度剩余 71%[\s\S]*5h额度剩余 96%/);
-  assert.match(grouped, /Claude \/ GPT<\/span>[\s\S]*周额度剩余 80%[\s\S]*5h额度剩余 100%/);
+  assert.equal((grouped.match(/quota-ledger/g)||[]).length,3);
+  assert.match(grouped, /Gemini<\/span>[\s\S]*5h额度剩余 96%[\s\S]*周额度剩余 71%/);
+  assert.match(grouped, /Claude \/ GPT<\/span>[\s\S]*5h额度剩余 100%[\s\S]*周额度剩余 80%/);
   assert.equal((grouped.match(/class="quota-rst"/g)||[]).length,1);
-  assert.match(grouped, /Gemini 4 Argon 周[\s\S]*quota-pct-value">0%/);
+  assert.match(grouped, /Gemini 4 Argon[\s\S]*quota-pct-value">0%/);
   const single = render([['cg_5h',0]]);
-  assert.doesNotMatch(single,/quota-item--paired|quota-rst/);
-  assert.match(single,/Claude \/ GPT 5h[\s\S]*quota-pct-value">100%/);
+  assert.doesNotMatch(single,/quota-rst/);
+  assert.equal((single.match(/class="quota-window"/g)||[]).length,1);
+  assert.match(single,/Claude \/ GPT[\s\S]*quota-pct-value">100%/);
 });

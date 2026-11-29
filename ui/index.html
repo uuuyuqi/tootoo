@@ -6332,18 +6332,20 @@
   }
 
   .agent-vol-num {
-    font-size: 13.5px;
-    font-weight: 800;
-    letter-spacing: -0.02em;
+    font-size: 20px;
+    line-height: 1.08;
+    font-weight: 840;
+    letter-spacing: -0.045em;
     color: var(--ink);
   }
 
   .agent-vol-num .u {
     font-style: normal;
-    font-size: 10.5px;
-    font-weight: 700;
-    color: var(--muted);
-    margin-left: 1px;
+    font-size: 12px;
+    font-weight: 650;
+    color: var(--ink-soft);
+    letter-spacing: 0;
+    margin-left: 2px;
   }
 
   .agent-share-pill {
@@ -6444,10 +6446,20 @@
     flex: none;
     display: grid;
     grid-template-columns: max-content 35px;
-    gap: 7px;
+    gap: 8px;
   }
   .agent-vol-num { text-align: right; white-space: nowrap; }
-  .agent-share-pill { box-sizing: border-box; width: 100%; padding-inline: 4px; text-align: center; white-space: nowrap; }
+  .agent-item.agent-usage { border-left-width: 1px; padding-inline: 13px; }
+  .agent-usage .agent-name { display: inline-flex; align-items: baseline; gap: 6px; min-width: 0; }
+  .agent-usage .agent-name::before {
+    content: "";
+    width: 6px; height: 6px; border-radius: 2px;
+    background: var(--tool-ink);
+    align-self: center; flex: none;
+  }
+  .agent-usage .agent-stats .stat-val { color: var(--ink-soft); }
+  .agent-usage .agent-stats .stat-val.tone-muted { color: var(--muted); }
+  .agent-share-pill { box-sizing: border-box; width: 100%; padding-inline: 4px; text-align: center; white-space: nowrap; font-weight: 650; }
   .quota-fold-btn {
     display: flex;
     align-items: center;
@@ -6501,8 +6513,18 @@
     min-width: 0;
   }
 
-  .quota-item--paired { grid-template-columns: minmax(0, 9.6em) repeat(2, minmax(0, 1fr)); }
-  .quota-item--paired + .quota-item--paired { padding-top: 2px; }
+  .quota-item.quota-ledger {
+    grid-template-columns: minmax(0, 9.6em) repeat(3, minmax(0, 1fr));
+    align-items: start;
+  }
+  .quota-ledger + .quota-ledger { padding-top: 3px; }
+  .quota-ledger .quota-window { gap: 4px; }
+  .quota-ledger .quota-rst {
+    margin-inline-start: 0;
+    text-align: start;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 
   .quota-lbl {
     color: var(--ink-soft);
@@ -6518,7 +6540,7 @@
     gap: 2px 5px;
     line-height: 1.25;
   }
-  .quota-item--paired > .quota-lbl { font: 700 11px/1.25 var(--font-sans); color: var(--ink); }
+  .quota-ledger > .quota-lbl { font: 700 11px/1.25 var(--font-sans); color: var(--ink); }
   .quota-item .quota-badge { flex: none; }
   .quota-item .quota-label-name { min-width: 0; white-space: normal; }
 
@@ -6572,11 +6594,11 @@
 
   @media (max-width: 390px) {
     .quota-item { grid-template-columns: minmax(0, 7.6em) minmax(0, 1fr); gap: 7px; }
-    .quota-item--paired { grid-template-columns: minmax(0, 7.6em) repeat(2, minmax(0, 1fr)); }
+    .quota-item.quota-ledger { grid-template-columns: minmax(0, 7em) repeat(3, minmax(0, 1fr)); gap: 5px 7px; }
   }
   @media (max-width: 335px) {
-    .quota-item--paired { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .quota-item--paired > .quota-lbl { grid-column: 1 / -1; }
+    .quota-item.quota-ledger { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .quota-ledger > .quota-lbl { grid-column: 1 / -1; }
   }
 
   .quota-sub {
@@ -6798,7 +6820,10 @@
   .agent-item[data-agent="grokbot"] { scroll-margin-top: 12px; }
   .agent-item[data-agent="grokbot"] .agent-stats { grid-template-columns: 1fr 1.65fr 1fr; }
   .agent-item[data-agent="grokbot"] .agent-top { flex-wrap: wrap; gap: 4px 8px; }
-  .grokbot-plan { font-size: 10px; max-width: 100%; overflow-wrap: anywhere; }
+  .grokbot-identity { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
+  .grokbot-identity .agent-name { flex: none; white-space: nowrap; }
+  .grokbot-plan { font-size: 10px; margin-left: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .agent-item[data-agent="grokbot"] .agent-top > .grokbot-meta { margin-left: auto; }
   .mb-cfg-chips button.on {
     background: var(--active-bg);
     border-color: var(--active-border);
@@ -7214,7 +7239,6 @@
   body.popover-mode table.tape { font-size: 10px; }
   body.popover-mode table.tape .hide-pop { display: none; }
   body.popover-mode .stat-val { font-size: 12px; }
-  body.popover-mode .agent-vol-num { font-size: 13px; }
 
   @media (max-width: 1100px) {
     .hero-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -11780,6 +11804,50 @@ function quotaDisclosureMinutes(bucket) {
   return 0;
 }
 
+function quotaLedgerPeriod(bucket, fallback = "") {
+  const minutes = quotaDisclosureMinutes(bucket);
+  if (/^(?:月|每月|月额度|monthly)$/i.test(String(bucket.window || bucket.label || ""))) return "月";
+  if (minutes === 10080) return "周";
+  if (minutes === 1440) return "日";
+  if (minutes >= 1440 && minutes % 1440 === 0) return `${minutes / 1440}天`;
+  if (minutes >= 60 && minutes % 60 === 0) return `${minutes / 60}h`;
+  return minutes > 0 ? `${minutes}分` : fallback;
+}
+
+function quotaLedgerWindow(period, remain, resetAt, shortWindow = false, label = "") {
+  const color = remain <= 15 ? "var(--bad)" : remain <= 30 ? "var(--warn)" : shortWindow ? "var(--quota-short)" : "var(--teal)";
+  return `<div class="quota-window"${label ? ` title="${esc(label)}"` : ""}>
+    <div class="quota-reading"><span class="quota-pct" aria-label="${esc(period)}额度剩余 ${remain}%"><span class="quota-pct-label">${esc(period)}</span> <span class="quota-pct-value">${remain}%</span></span></div>
+    <div class="quota-track" aria-hidden="true"><div class="quota-fill" style="width:${remain}%;background:${color}"></div></div>
+    ${resetAt ? `<span class="quota-rst" title="额度重置时间：${esc(resetAt)}">${esc(resetAt)}</span>` : ""}
+  </div>`;
+}
+
+function renderOfficialQuotaLedger(buckets, isAgy, label, badge) {
+  const groups = new Map();
+  for (const bucket of buckets) {
+    let row = label;
+    if (isAgy) {
+      const match = /^(?:antigravity:)?(gemini|cg|argon)(?:_|$)/.exec(bucket.key || bucket.id || "");
+      row = ({ gemini: "Gemini", cg: "Claude / GPT", argon: "Gemini 4 Argon" })[match?.[1]] ||
+        bucket.model_group || bucket.label || label;
+    }
+    if (!groups.has(row)) groups.set(row, []);
+    groups.get(row).push(bucket);
+  }
+  return Array.from(groups, ([row, items], idx) => {
+    const ordered = items.slice().sort((a, b) => (quotaDisclosureMinutes(a) || Infinity) - (quotaDisclosureMinutes(b) || Infinity));
+    const windows = ordered.map((bucket, index) => {
+      const period = quotaLedgerPeriod(bucket, index ? "次" : "主");
+      const remain = Math.round(Math.max(0, Math.min(100, 100 - Number(bucket.used_percent))));
+      return quotaLedgerWindow(period, remain, bucket.resets_at ? fmtResetTime(bucket.resets_at) : "", period === "5h", bucket.label || "");
+    });
+    const name = `<span class="quota-lbl"><span class="quota-label-name">${esc(row)}</span>${idx === 0 ? badge : ""}</span>`;
+    return Array.from({length: Math.ceil(windows.length / 3)}, (_, i) =>
+      `<div class="quota-item quota-ledger">${i ? '<span aria-hidden="true"></span>' : name}${windows.slice(i * 3, i * 3 + 3).join("")}</div>`).join("");
+  }).join("");
+}
+
 function renderGrokBotAgent(g, q) {
   const bucket = pickGrokBotWeeklyQuota(q);
   const expired = grokBotQuotaExpired(q);
@@ -11796,21 +11864,22 @@ function renderGrokBotAgent(g, q) {
   const readAt = bucket ? fmtDate(q.read_at) : "";
   const resetAt = bucket ? fmtResetTime(bucket.resets_at) : "";
   const rem = bucket ? Math.max(0, Math.min(100, 100-bucket.used_percent)) : null;
-  const color = rem <= 15 ? "var(--bad)" : rem <= 30 ? "var(--warn)" : "var(--good)";
   const plan = [q?.plan, q?.plan_tier].map(x => typeof x === "string" ? x.trim().slice(0, 48) : "").filter(Boolean).join(" · ");
   const warn = bucket && q.would_refuse_send === true ? '<div class="grokbot-warning">Grok Bot 可能暂时拒绝发送消息，请留意周额度。</div>' : "";
   const val = (label, value) => `<div class="stat-cell"><span class="stat-lbl">${label}</span><strong class="stat-val">${value}</strong></div>`;
-  return `<div class="agent-item" data-agent="grokbot" style="border-left-color:var(--grok-accent)">
-    <div class="agent-top"><span class="agent-name">Grok Bot</span>
-      ${plan && bucket ? `<span class="quota-badge grokbot-plan">${esc(plan)}</span>` : ""}
+  return `<div class="agent-item agent-usage" data-agent="grokbot" style="--tool-ink:var(--grok-accent)">
+    <div class="agent-top">
+      <div class="grokbot-identity"><span class="agent-name">Grok Bot</span>
+        ${plan && bucket ? `<span class="quota-badge grokbot-plan" title="${esc(plan)}">${esc(plan)}</span>` : ""}
+      </div>
       <span class="grokbot-meta">${last ? "最近活跃 " + esc(last) : "本地消息记录"}</span>
     </div>
     <div class="agent-stats">${val("会话",Number.isFinite(g?.sessions) && g.sessions >= 0 ? count(g.sessions)+" 个" : "—")}
       ${val("交互", Number.isFinite(g?.user_messages) && Number.isFinite(g?.bot_replies) ? `${count(g.user_messages)} 问 / ${count(g.bot_replies)} 答` : "—")}
       ${val("回复中位",latency)}</div>
     ${bucket ? renderQuotaDisclosure("grokbot", "Grok Bot", "周 剩", Number(rem.toFixed(1)), resetAt, `
-      <div class="quota-item"><span class="quota-lbl">Grok Bot 周</span>
-        <div class="quota-window"><div class="quota-reading">${resetAt ? `<span class="quota-rst" title="额度重置时间">${esc(resetAt)}</span>` : ""}<span class="quota-pct"><span class="quota-pct-label">剩</span> <span class="quota-pct-value">${Number(rem.toFixed(1))}%</span></span></div><div class="quota-track" aria-hidden="true"><div class="quota-fill" style="width:${rem}%;background:${color}"></div></div></div>
+      <div class="quota-item quota-ledger"><span class="quota-lbl">Grok Bot</span>
+        ${quotaLedgerWindow("周", Number(rem.toFixed(1)), resetAt)}
       </div>
       <div class="grokbot-meta">本地缓存${readAt ? " · 读取 " + esc(readAt) : ""} · 已用 ${bucket.used_percent.toFixed(1)}%</div>`)
       : `<div class="quota-row"><div class="quota-item"><span class="quota-lbl">Grok Bot 周</span><span class="grokbot-meta">${expired ? "缓存已过期 · 等待刷新" : "暂无可用周额度"}</span></div></div>`}
@@ -11914,10 +11983,10 @@ function renderAgents(d) {
           const badgeHtml = isLocal
             ? `<span class="quota-badge">${t.quota.is_custom ? "自定义" : "本地估算"}</span>`
             : quotaSourceLabel ? `<span class="quota-badge">${esc(quotaSourceLabel)}</span>` : "";
-          const makeQuota = (obj, fallback, showSource, period = "") => {
+          const makeQuota = (obj, fallback, showSource) => {
             const usedPct = Math.max(0, Number(obj.used_percent || 0));
             const remPct = Math.max(0, Math.min(100, Math.round(100 - usedPct)));
-            const col = remPct <= 15 ? "var(--bad)" : remPct <= 30 ? "var(--warn)" : period === "5h" ? "var(--quota-short)" : "var(--teal)";
+            const col = remPct <= 15 ? "var(--bad)" : remPct <= 30 ? "var(--warn)" : "var(--teal)";
             const lbl = quotaLabel(obj, fallback);
             const rowLabel = (isOfficialAgy && compactAgy.get(obj.key)) || lbl;
             const qUnit = obj.unit || t.quota.unit || "tokens";
@@ -11946,11 +12015,11 @@ function renderAgents(d) {
             const windowHtml = `<div class="quota-window" title="${esc(tipTxt)}">
               <div class="quota-reading">
                 ${isLocal && (obj.limit_value || editBtn) ? `<span class="quota-detail">${detailHtml}${editBtn}</span>` : detailHtml}
-                <span class="quota-pct"${period ? ` aria-label="${period}额度剩余 ${remPct}%"` : ""}><span class="quota-pct-label">${period || "剩"}</span> <span class="quota-pct-value">${remPct}%</span></span>
+                <span class="quota-pct"><span class="quota-pct-label">剩</span> <span class="quota-pct-value">${remPct}%</span></span>
               </div>
               <div class="quota-track" aria-hidden="true"><div class="quota-fill" style="width:${remPct}%;background:${col}"></div></div>
             </div>`;
-            return period ? windowHtml : `<div class="quota-item">
+            return `<div class="quota-item">
               <span class="quota-lbl"><span class="quota-label-name">${esc(rowLabel)}</span>${showSource ? badgeHtml : ""}</span>
               ${windowHtml}
             </div>`;
@@ -11961,26 +12030,20 @@ function renderAgents(d) {
             : [t.quota.primary, t.quota.secondary].filter(x => x?.used_percent != null);
 
           if (rawBuckets.length > 0) {
-            const grouped = new Set();
-            const pairs = isOfficialAgy ? [["Gemini", "gemini"], ["Claude / GPT", "cg"]].map(([name, key]) => {
-              const week = rawBuckets.find(b => b.key === `antigravity:${key}_7d`);
-              const five = rawBuckets.find(b => b.key === `antigravity:${key}_5h`);
-              if (!week || !five) return "";
-              grouped.add(week); grouped.add(five);
-              return `<div class="quota-item quota-item--paired"><span class="quota-lbl">${name}</span>${makeQuota(week, "周", false, "周")}${makeQuota(five, "5h", false, "5h")}</div>`;
-            }).join("") : "";
-            const other = rawBuckets.filter(b => !grouped.has(b)).map((b, idx) => makeQuota(b, idx === 0 ? "主额度" : "次额度", idx === 0)).join("");
+            const detail = isLocal
+              ? rawBuckets.map((bucket, idx) => makeQuota(bucket, idx === 0 ? "主额度" : "次额度", idx === 0)).join("")
+              : renderOfficialQuotaLedger(rawBuckets, isOfficialAgy, t.label, badgeHtml);
             const short = rawBuckets.filter(b => quotaDisclosureMinutes(b) === 300);
             const summary = (isOfficialAgy && short.find(b => (b.key || b.id || "").endsWith("gemini_5h"))) || short[0] || rawBuckets[0];
             const minutes = quotaDisclosureMinutes(summary);
             const shortWindow = minutes === 300;
-            const fallbackLabel = shortWindow ? "5h" : minutes === 10080 ? "周" : quotaLabel(summary, "");
+            const fallbackLabel = quotaLedgerPeriod(summary, quotaLabel(summary, ""));
             const providerKey = summary.key || (summary.id ? "antigravity:" + summary.id : "");
             const period = (isOfficialAgy && compactAgy.get(providerKey)) || fallbackLabel;
             const remaining = Math.round(Math.max(0, Math.min(100, 100 - Number(summary.used_percent))));
             quotaHtml = renderQuotaDisclosure(t.tool, t.label, period ? period + " 剩" : "剩", remaining,
               summary.resets_at ? fmtResetTime(summary.resets_at) : "",
-              `<div class="quota-list">${pairs}${other}</div>`, shortWindow);
+              `<div class="quota-list">${detail}</div>`, shortWindow);
           }
         }
 
@@ -11993,12 +12056,12 @@ function renderAgents(d) {
           </div></div>`;
         }
 
-        return `<div class="agent-item" style="border-left-color:${accent}">
+        return `<div class="agent-item agent-usage" style="--tool-ink:${accent}">
           <div class="agent-top">
             <span class="agent-name">${esc(t.label)}</span>
             <span class="agent-vol">
               <span class="agent-vol-num">${splitNumUnit(fmtNum(t.tokens))}</span>
-              <span class="agent-share-pill" style="color:${accent};background:color-mix(in srgb, ${accent} 12%, transparent);border-color:color-mix(in srgb, ${accent} 28%, transparent)">${share}%</span>
+              <span class="agent-share-pill" style="color:${accent};background:none;border-color:transparent">${share}%</span>
             </span>
           </div>
           <div class="agent-stats">

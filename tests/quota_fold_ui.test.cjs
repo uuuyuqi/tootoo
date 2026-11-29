@@ -52,7 +52,8 @@ test("quota folds away entirely, keeps its heading control, and stays synced aft
   assert.match(views[0].markup, /agent-share-pill[^]*?100%<\/span>\s*<\/span>/);
   assert.match(views[0].markup, /agent-stats[^]*quota-fold-btn[^]*周 剩<\/span><strong>94%/);
   assert.doesNotMatch(views[0].markup, /race-track/);
-  assert.match(views[0].markup, /周额度[^]*本地日志[^]*6天13h[^]*quota-pct-label">剩<\/span> <span class="quota-pct-value">94%/);
+  assert.match(views[0].markup, /class="quota-item quota-ledger"/);
+  assert.match(views[0].markup, /Codex CLI[^]*本地日志[^]*quota-pct-label">周<\/span> <span class="quota-pct-value">94%[^]*6天13h/);
   assert.match(html, /\.quota-row\[hidden\]\s*\{\s*display:\s*none/);
   views[1].button.click();
   const check = collapsed => {
@@ -93,10 +94,28 @@ test("compact quotas prioritize five hours, preserve model and period, and do no
   vm.runInContext(renderer, ctx);
   const descriptions = () => Array.from(view.innerHTML.matchAll(/class="quota-fold-summary"><span>([^<]+)<\/span><strong>(\d+)%<\/strong>([^]*?)<\/button>/g), m => [m[1], m[2], m[3].match(/· (\d+)/)?.[1]]);
   ctx.renderAgents({kpi:{tokens:4}, tools});
-  assert.deepEqual(descriptions(), [["Gemini 5h 剩", "97", undefined], ["5h 剩", "96", "456"], ["日额度 剩", "85", undefined]]);
+  assert.deepEqual(descriptions(), [["Gemini 5h 剩", "97", undefined], ["5h 剩", "96", "456"], ["日 剩", "85", undefined]]);
   assert.equal((view.innerHTML.match(/class="quota-row" hidden/g)||[]).length, 3);
   assert.doesNotMatch(view.innerHTML.split('>Oh My Pi</span>')[1], /quota-fold-btn/);
   tools[0].quota.buckets.pop();
   ctx.renderAgents({kpi:{tokens:4}, tools});
   assert.deepEqual(descriptions()[0], ["Claude / GPT 5h 剩", "11", "789"]);
+});
+
+test("official 5h, weekly and monthly quota windows stay in one row; lone windows use one cell", () => {
+  const ctx = vm.createContext({ esc: String, fmtResetTime: String });
+  vm.runInContext(renderer, ctx);
+  const rows = ctx.renderOfficialQuotaLedger([
+    { key: "antigravity:gemini_monthly", window: "monthly", used_percent: 35 },
+    { key: "antigravity:gemini_7d", used_percent: 21, resets_at: 789 },
+    { key: "antigravity:gemini_5h", used_percent: 4 },
+    { key: "antigravity:cg_7d", used_percent: 40 },
+  ], true, "AGY", "").split('<div class="quota-item quota-ledger">').slice(1);
+  assert.equal(rows.length, 2);
+  assert.deepEqual([...rows[0].matchAll(/class="quota-pct-label">([^<]+)/g)].map(m => m[1]), ["5h", "周", "月"]);
+  assert.equal((rows[0].match(/class="quota-rst"/g) || []).length, 1);
+  assert.equal((rows[1].match(/class="quota-window"/g) || []).length, 1);
+  assert.doesNotMatch(rows[1], /quota-rst/);
+  assert.equal(ctx.quotaLedgerPeriod({window_minutes:43200}), "30天");
+  assert.match(html, /\.quota-item\.quota-ledger\s*\{[^}]*repeat\(3,/);
 });

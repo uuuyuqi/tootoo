@@ -66,13 +66,13 @@ test('Grok Bot activity stays distinct from token and cost telemetry, including 
   f.ctx.renderAgents(data);
   const card=()=>f.nodes.agentList.innerHTML;
   assert.match(card(),/Grok Bot[\s\S]*会话<\/span><strong[^>]*>2 个[\s\S]*交互<\/span><strong[^>]*>5 问 \/ 4 答[\s\S]*回复中位<\/span><strong[^>]*>3.12s/);
-  assert.match(card(),/class="quota-rst"[^>]*>2h<\/span>[\s\S]*剩<\/span> <span class="quota-pct-value">0%[\s\S]*本地缓存 · 读取 [^<]* · 已用 100.0%[\s\S]*拒绝发送/);
-  assert.match(card(),/Grok Bot Plan · Premium/);
+  assert.match(card(),/周<\/span> <span class="quota-pct-value">0%[\s\S]*class="quota-rst"[^>]*>2h<\/span>[\s\S]*本地缓存 · 读取 [^<]* · 已用 100.0%[\s\S]*拒绝发送/);
+  assert.match(card(),/class="grokbot-identity"><span class="agent-name">Grok Bot<\/span>\s*<span class="quota-badge grokbot-plan"[^>]*>Grok Bot Plan · Premium<\/span>\s*<\/div>\s*<span class="grokbot-meta">/);
   assert.doesNotMatch(card(),/云端推理不落盘/);
   assert.doesNotMatch(card(),/stat-lbl">(?:费用|Token|模型)|暂无本地会话数据/);
   data.grokbot=null;
   f.ctx.renderAgents(data);
-  assert.match(card(),/剩<\/span> <span class="quota-pct-value">0%/); assert.match(card(),/回复中位<\/span><strong[^>]*>—/);
+  assert.match(card(),/周<\/span> <span class="quota-pct-value">0%/); assert.match(card(),/回复中位<\/span><strong[^>]*>—/);
   for (const [invalid,label] of [
     [quota(-1),/缓存已过期/],[quota(2000,0,now-10),/缓存已过期/],[quota(0),/缓存已过期/],
     [{...quota(),state:"expired",buckets:[]},/缓存已过期/],[quota(100,'0'),/暂无可用周额度/],
@@ -121,7 +121,7 @@ test('tool chips filter consistently in both layouts; Grok Bot is last in All', 
     f.ctx.renderAgents({...base, tools:[]});
     for (const html of lists()) {
       assert.match(html,/data-agent="grokbot"/);
-      assert.equal((html.match(/class="agent-item"/g)||[]).length,1);
+      assert.equal((html.match(/class="agent-item(?: [^"]*)?"/g)||[]).length,1);
     }
     assert.deepEqual(counts(),['1 个活跃','1 个活跃']);
     f.ctx.renderAgents({...base, tools:[], grokbot:null});
@@ -148,9 +148,9 @@ test('tool branding stays distinct from quota status in chips and cards', () => 
   for (const [tool, color] of Object.entries(colors)) {
     const tone = tool === 'grok' ? 'var(--grok-accent)' : color;
     assert.ok(chips.split(`data-tool="${tool}"`)[1].split('</button>')[0].includes(tone));
-    assert.ok(cards.includes(`class="agent-item" style="border-left-color:${tone}"`));
+    assert.ok(cards.includes(`class="agent-item agent-usage" style="--tool-ink:${tone}"`));
   }
   assert.ok(chips.split('data-tool="grokbot"')[1].includes('background:var(--grok-accent)'));
-  assert.ok(cards.includes('data-agent="grokbot" style="border-left-color:var(--grok-accent)"'));
+  assert.ok(cards.includes('data-agent="grokbot" style="--tool-ink:var(--grok-accent)"'));
   assert.ok(cards.includes('var(--bad)'));
 });
