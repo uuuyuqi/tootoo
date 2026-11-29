@@ -29,7 +29,7 @@ test('CLI exact weekly groups remain separate, including 0%, and diagnostics are
   }
 });
 
-test('only official AGY rows share grid columns; missing reset leaves no fake date', () => {
+test('official AGY rows show plain-text periods; missing reset leaves no fake date', () => {
   const renderer = html.slice(html.indexOf('function renderAgents('), html.indexOf('let qcfgState = '));
   const rows = [{key:'antigravity:cg_7d',label:'Claude and GPT models · Weekly', used_percent:0},
     {key:'antigravity:gemini_5h',label:'Gemini Models · 5h', used_percent:10, resets_at:123}];
@@ -44,11 +44,12 @@ test('only official AGY rows share grid columns; missing reset leaves no fake da
       document:{getElementById:()=>node},localStorage:{getItem:()=>null},
       esc:String,fmtCostRich:String,fmtNum:String,splitNumUnit:String,fmtResetTime:()=> '3h7m',
     });
-    assert.equal(node.innerHTML.includes('quota-list agy-quota-grid'),aligned);
+    assert.match(node.innerHTML, /class="quota-list"/);
+    assert.doesNotMatch(node.innerHTML, /agy-quota-period/);
     assert.match(node.innerHTML,/Claude and GPT models · Weekly/); // original tooltip
-    assert.equal(node.innerHTML.includes('<span class="agy-quota-name">Claude / GPT</span><span class="agy-quota-period">周</span>'), aligned);
-    assert.equal(node.innerHTML.includes('<span class="agy-quota-name">Gemini</span><span class="agy-quota-period">5h</span>'), aligned);
-    assert.match(node.innerHTML,/剩 100%/);
+    assert.equal(node.innerHTML.includes('<span class="quota-label-name">Claude / GPT 周</span>'), aligned);
+    assert.equal(node.innerHTML.includes('<span class="quota-label-name">Gemini 5h</span>'), aligned);
+    assert.match(node.innerHTML,/剩<\/span> <span class="quota-pct-value">100%/);
     assert.equal((node.innerHTML.match(/class="quota-rst"/g)||[]).length,1);
   }
 });
@@ -205,12 +206,12 @@ test('both tool cards show only explicit cold loading and retain valid buckets',
     assert.match(node.innerHTML,/额度<\/span><span[^>]+>读取中…/);
     fixture.quota = { buckets:[{used_percent:null}, {used_percent:100}] };
     ctx.renderAgents(data);
-    assert.match(node.innerHTML,/剩 0%/);
-    assert.doesNotMatch(node.innerHTML,/读取中…|剩 100%/);
+    assert.match(node.innerHTML,/剩<\/span> <span class="quota-pct-value">0%/);
+    assert.doesNotMatch(node.innerHTML,/读取中…|剩<\/span> <span class="quota-pct-value">100%/);
     fixture.quota = { buckets:[{used_percent:null}] };
     status.state = 'unavailable';
     ctx.renderAgents(data);
-    assert.doesNotMatch(node.innerHTML,/读取中…|剩 100%/);
+    assert.doesNotMatch(node.innerHTML,/读取中…|剩<\/span> <span class="quota-pct-value">100%/);
   }
 });
 

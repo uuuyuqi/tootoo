@@ -66,13 +66,13 @@ test('Grok Bot activity stays distinct from token and cost telemetry, including 
   f.ctx.renderAgents(data);
   const card=()=>f.nodes.agentList.innerHTML;
   assert.match(card(),/Grok Bot[\s\S]*会话<\/span><strong[^>]*>2 个[\s\S]*交互<\/span><strong[^>]*>5 问 \/ 4 答[\s\S]*回复中位<\/span><strong[^>]*>3.12s/);
-  assert.match(card(),/剩 0.0%[\s\S]*本地缓存 · 读取 [^<]*2h 后重置 · 已用 100.0%[\s\S]*拒绝发送/);
+  assert.match(card(),/class="quota-rst"[^>]*>2h<\/span>[\s\S]*剩<\/span> <span class="quota-pct-value">0%[\s\S]*本地缓存 · 读取 [^<]* · 已用 100.0%[\s\S]*拒绝发送/);
   assert.match(card(),/Grok Bot Plan · Premium/);
   assert.match(card(),/不计入总 Token \/ 费用 \/ 模型排行/);
   assert.doesNotMatch(card(),/stat-lbl">(?:费用|Token|模型)|暂无本地会话数据/);
   data.grokbot=null;
   f.ctx.renderAgents(data);
-  assert.match(card(),/剩 0.0%/); assert.match(card(),/回复中位<\/span><strong[^>]*>—/);
+  assert.match(card(),/剩<\/span> <span class="quota-pct-value">0%/); assert.match(card(),/回复中位<\/span><strong[^>]*>—/);
   for (const [invalid,label] of [
     [quota(-1),/缓存已过期/],[quota(2000,0,now-10),/缓存已过期/],[quota(0),/缓存已过期/],
     [{...quota(),state:"expired",buckets:[]},/缓存已过期/],[quota(100,'0'),/暂无可用周额度/],

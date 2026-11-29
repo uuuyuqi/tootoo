@@ -183,7 +183,10 @@ final class LayoutHarness: NSObject, NSApplicationDelegate, WKNavigationDelegate
               const quota = { source:'cli', buckets: rows };
               state.data = { today_tokens:439.05e6, evo_peak_tokens:439.05e6,
                 kpi:{tokens:439.05e6}, quotas:{antigravity:quota},
-                tools:[{tool:'antigravity', label:'Antigravity (agy)', tokens:186.14e6, quota}] };
+                tools:[{tool:'antigravity', label:'Antigravity (agy)', tokens:186.14e6, quota},
+                  {tool:'codex', label:'Codex CLI', tokens:132.63e6, quota:{source:'session_log', primary:{
+                    window_minutes:10080, used_percent:6, resets_at:Math.floor(Date.now() / 1000) + 7200
+                  }}}] };
               menuBarQuotaBar = 'gem7d';
               finishBoot();
               renderTopQuota(state.data);
@@ -216,16 +219,19 @@ final class LayoutHarness: NSObject, NSApplicationDelegate, WKNavigationDelegate
                   arrow.left < rabbit.right || arrow.right > pill.right + .5 ||
                   pill.right > quota.getBoundingClientRect().left + .5)
                 throw Error('Gemini/mood do not fit on one row: ' + JSON.stringify({arrow,rabbit,pill}));
-              const rows = [...document.querySelectorAll('#agentListPop .agy-quota-grid .quota-item')];
+              const rows = [...document.querySelector('#agentListPop [data-qfold-btn="antigravity"]').closest('.agent-item').querySelectorAll('.quota-item')];
               if (rows.length !== 4) throw Error('missing AGY rows');
-              const tracks = rows.map(r => r.querySelector('.quota-track').getBoundingClientRect().left);
-              const percents = rows.map(r => r.querySelector('.quota-pct').getBoundingClientRect().right);
-              if (Math.max(...tracks) - Math.min(...tracks) > .5 || Math.max(...percents) - Math.min(...percents) > .5)
-                throw Error('AGY columns not aligned');
-              const labels = rows.map(r => r.querySelector('.agy-quota-name'));
-              if (labels.map(n => n.textContent).join(',') !== 'Gemini,Gemini,Claude / GPT,Claude / GPT' ||
+              const allRows = [...document.querySelectorAll('#agentListPop .quota-item')];
+              if (allRows.length !== 5) throw Error('missing Codex comparison row');
+              for (const [selector, edge] of [['.quota-track','left'],['.quota-track','right'],['.quota-pct-label','left'],['.quota-pct-value','right'],['.quota-rst','right']]) {
+                const positions = allRows.map(r => r.querySelector(selector)).filter(Boolean).map(el => el.getBoundingClientRect()[edge]);
+                if (Math.max(...positions) - Math.min(...positions) > .5)
+                  throw Error('AGY and Codex columns not aligned: ' + selector + ' ' + edge);
+              }
+              const labels = rows.map(r => r.querySelector('.quota-label-name'));
+              if (labels.map(n => n.textContent).join(',') !== 'Gemini 周,Gemini 5h,Claude / GPT 周,Claude / GPT 5h' ||
                   labels.some(n => n.scrollWidth > n.clientWidth + 1) ||
-                  rows.some(r => r.getBoundingClientRect().height > 18) ||
+                  rows.some(r => r.getBoundingClientRect().height > 23) ||
                   rows[2].querySelector('.quota-rst') || rows[3].querySelector('.quota-rst'))
                 throw Error('label wrapping, clipping or false resets in AGY rows');
               return 'PASS: 452px Gemini title, rabbit arrow and aligned AGY quota rows';
@@ -266,7 +272,8 @@ final class LayoutHarness: NSObject, NSApplicationDelegate, WKNavigationDelegate
               const name = document.getElementById('tqName');
               if (!card || card.getBoundingClientRect().width <= 0 ||
                   card.querySelector('.grokbot-plan')?.textContent !== 'Fixture Plan' ||
-                  card.querySelector('.quota-pct')?.textContent !== '剩 37.0%' ||
+                  card.querySelector('.quota-pct-label')?.textContent !== '剩' ||
+                  card.querySelector('.quota-pct-value')?.textContent !== '37%' ||
                   name.textContent !== 'Grok Bot 周' || text.textContent !== '剩 37%')
                 throw Error('Grok Bot quota card and native pin failed to render');
               if (card.scrollWidth > card.clientWidth + 2 ||
