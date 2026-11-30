@@ -1457,12 +1457,16 @@ def parse_opencode_db(path: str) -> dict[str, Any]:
 
 # ---------- Claude Code JSONL Scanner ----------
 
-def parse_claude_file(path: str) -> dict[str, Any]:
+_QODER_PARSER_REV = 1
+
+
+def parse_claude_file(path: str, *, qoder: bool = False) -> dict[str, Any]:
     events: list[dict[str, Any]] = []
     when: dict[str, float] = {}
     via: dict[str, str] = {}
     raw_entries: list[dict[str, Any]] = []
     project: str | None = None
+    credits_by_req: dict[str, tuple[float, int | float]] = {}
 
     try:
         with open(path, "r", encoding="utf-8", errors="ignore") as f:
@@ -1490,6 +1494,14 @@ def parse_claude_file(path: str) -> dict[str, Any]:
                 usage = msg.get("usage")
                 if not isinstance(usage, dict) or ts is None:
                     continue
+                req_key = obj.get("requestId") or msg.get("id") or uid
+                if qoder and req_key:
+                    raw_credits = usage.get("credits")
+                    credits = _nonnegative_number(raw_credits)
+                    if credits > 0 or (type(raw_credits) in (int, float) and raw_credits == 0):
+                        previous = credits_by_req.get(str(req_key))
+                        if previous is None or ts >= previous[0]:
+                            credits_by_req[str(req_key)] = (ts, credits)
                 model = nice_model(msg.get("model"))
                 inp = int(usage.get("input_tokens", 0) or 0)
                 out = int(usage.get("output_tokens", 0) or 0)
@@ -1498,7 +1510,6 @@ def parse_claude_file(path: str) -> dict[str, Any]:
                 if not (inp or out or cr or cw):
                     continue
                 think_ms = obj.get("thinkingDurationMs")
-                req_key = obj.get("requestId") or msg.get("id") or uid
                 raw_entries.append({
                     "req_key": req_key,
                     "ts": ts,
@@ -1528,7 +1539,7 @@ def parse_claude_file(path: str) -> dict[str, Any]:
             cur = via.get(cur)
         return None
 
-    for grp in by_req.values():
+    for req_key, grp in by_req.items():
         last = grp[-1]
         end = max(x["ts"] for x in grp)
         first = None
@@ -1545,7 +1556,9 @@ def parse_claude_file(path: str) -> dict[str, Any]:
         elif start is not None and end > start:
             gen = round(end - start, 3)
 
+        credit = credits_by_req.pop(req_key, None)
         events.append({
+            **({"credits": credit[1]} if credit is not None else {}),
             "ts": end,
             "model": last["model"],
             "in": last["in"],
@@ -1558,7 +1571,15 @@ def parse_claude_file(path: str) -> dict[str, Any]:
             "cost": estimate_cost(last["model"], last["in"], last["out"], last["cr"], last["cw"]),
         })
 
+    # Some charged Qoder calls log credits but no Token counters.
+    for ts, credits in credits_by_req.values():
+        events.append({"ts": ts, "credits": credits, "model": "unknown",
+                       "in": 0, "out": 0, "cr": 0, "cw": 0})
     return {"events": events, "project": project}
+
+
+def parse_qoder_file(path: str) -> dict[str, Any]:
+    return {**parse_claude_file(path, qoder=True), "qoder_parser_rev": _QODER_PARSER_REV}
 
 
 # ---------- OMP (Oh My Pi) and Pi session logs ----------
@@ -2910,7 +2931,8 @@ def scan_all_events(force: bool = False, rebuild: bool = False) -> tuple[_Ranged
                 )
                 stale_droid = tool == "droid" and cached["data"].get("droid_parser_rev") != _DROID_PARSER_REV
                 stale_grok = tool == "grok" and cached["data"].get("grok_parser_rev") != _GROK_PARSER_REV
-                if not (stale_codex or stale_droid or stale_grok):
+                stale_qoder = tool == "qoder" and cached["data"].get("qoder_parser_rev") != _QODER_PARSER_REV
+                if not (stale_codex or stale_droid or stale_grok or stale_qoder):
                     continue
 
             if tool == "antigravity":
@@ -2924,7 +2946,7 @@ def scan_all_events(force: bool = False, rebuild: bool = False) -> tuple[_Ranged
             elif tool == "devin":
                 parsed = parse_devin_db(path)
             elif tool == "qoder":
-                parsed = parse_claude_file(path)
+                parsed = parse_qoder_file(path)
             elif tool == "copilot":
                 parsed = parse_copilot_file(path)
             elif tool == "droid":
@@ -3745,6 +3767,7 @@ def build_telemetry(
 
     droid_budget = _droid_credit_budget(events, now)
     droid_credits = 0
+    qoder_credits = None
     # Keep only the latest 40 rows; large selected ranges never materialize an
     # event-dictionary list or sort every event just to render the call tape.
     recent_heap = []
@@ -3755,6 +3778,10 @@ def build_telemetry(
             droid_credits += _nonnegative_number(ev.get("credits"))
             # A credits-only snapshot is not a metered Token request. Do not
             # change global requests, models, fees, or progression.
+            if not tot_tok:
+                continue
+        if tool == "qoder" and "credits" in ev:
+            qoder_credits = (qoder_credits or 0) + _nonnegative_number(ev["credits"])
             if not tot_tok:
                 continue
         tool_counts[tool] += 1
@@ -3939,6 +3966,8 @@ def build_telemetry(
     quota_only_tools = set()
     if quotas.get("grok"):
         quota_only_tools.add("grok")
+    if qoder_credits is not None:
+        quota_only_tools.add("qoder")
     if droid_credits > 0 or droid_budget is not None:
         quota_only_tools.add("droid")
     for tool in sorted(quota_only_tools):
@@ -3979,7 +4008,8 @@ def build_telemetry(
             "ttft_p50": p50,
             "perf_samples": p["n"] if p else 0,
             "quota": q_info,
-            **({"credits": droid_credits} if is_droid else {}),
+            **({"credits": droid_credits} if is_droid else
+               {"credits": qoder_credits} if tm["tool"] == "qoder" and qoder_credits is not None else {}),
         })
     tools_out.sort(key=lambda x: x["tokens"], reverse=True)
 

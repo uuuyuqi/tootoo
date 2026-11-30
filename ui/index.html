@@ -12087,7 +12087,7 @@ function renderGrokBotAgent(g, q) {
   </div>`;
 }
 
-function formatFactoryCredits(value) {
+function formatCredits(value) {
   if (!value) return "0";
   if (value < 0.001) return "<0.001";
   const scales = [[1e9, "B"], [1e6, "M"], [1e3, "K"]];
@@ -12108,17 +12108,24 @@ function renderDroidCredits(t) {
     const title = `滚动 ${labels[q.window_hours]} · 用户设定的预算，不是 Factory 套餐额度`;
     return renderQuotaBattery("droid",t.label,[{name:t.label,items:[
       {key:"budget",period:labels[q.window_hours],label:`预算（${labels[q.window_hours]}）`,
-        remain:pct,resetAt:`${formatFactoryCredits(q.used_value)} / ${formatFactoryCredits(q.limit_value)}`,
+        remain:pct,resetAt:`${formatCredits(q.used_value)} / ${formatCredits(q.limit_value)}`,
         metaTitle:"已用积分 / 自设上限"}
     ]}],"","预算",title);
   })() : "";
   return `<div class="quota-row droid-credit-row">
     <div class="quota-head">
-      <span class="quota-lbl" title="纯本地读取 ~/.factory/sessions，不读凭证">Factory 积分 · 已耗 ${esc(formatFactoryCredits(credits))}</span>
+      <span class="quota-lbl" title="纯本地读取 ~/.factory/sessions，不读凭证">Factory 积分 · 已耗 ${esc(formatCredits(credits))}</span>
       ${edit}
     </div>
     ${budget}
   </div>`;
+}
+
+function renderQoderCredits(t) {
+  if (!Number.isFinite(t.credits) || t.credits < 0) return "";
+  return `<div class="quota-row"><div class="quota-head">
+    <span class="quota-lbl" title="当前所选时段 · 来自本地 Qoder 会话日志，不是套餐余额">Qoder 积分 · 已耗 ${esc(formatCredits(t.credits))}</span>
+  </div></div>`;
 }
 
 function renderAgents(d) {
@@ -12239,6 +12246,7 @@ function renderAgents(d) {
         }
 
         if (t.tool === "droid") quotaHtml = renderDroidCredits(t);
+        if (t.tool === "qoder") quotaHtml = renderQoderCredits(t);
 
         if (!quotaHtml && (t.tool === "codex" || t.tool === "antigravity") &&
             d.quota_status?.[t.tool]?.state === "loading") {
@@ -12277,7 +12285,7 @@ function renderAgents(d) {
 
   const grokHtml = hasGrokBot ? renderGrokBotAgent(d.grokbot, d.quotas?.grokbot || d.grokbot?.quota) : "";
   for (const [el, pill, foldAll] of targets) {
-    if (pill) pill.textContent = `${tools.filter(t => t.tool !== "grok" || t.requests > 0).length + (hasGrokBot && d.grokbot?.sessions > 0 ? 1 : 0)} 个活跃`;
+    if (pill) pill.textContent = `${tools.filter(t => (t.tool !== "grok" && t.tool !== "qoder") || t.requests > 0).length + (hasGrokBot && d.grokbot?.sessions > 0 ? 1 : 0)} 个活跃`;
     if (el) {
       el.innerHTML = html + grokHtml;
       if (foldAll?.id?.startsWith("agentQuotaFoldAll")) {
