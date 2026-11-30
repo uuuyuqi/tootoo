@@ -6,141 +6,78 @@ const vm = require("node:vm");
 
 const html = readFileSync(join(__dirname, "../ui/index.html"), "utf8");
 const renderer = html.slice(html.indexOf("function renderQuotaDisclosure("), html.indexOf("let qcfgState = "));
+const kit=()=>{
+  const prefs=new Map(), lists=[{},{}].map(()=>({querySelectorAll:()=>[]}));
+  const ctx=vm.createContext({
+    state:{tool:"all"}, document:{getElementById:id=>id==="agentList" ? lists[0] : id==="agentListPop" ? lists[1] : null},
+    localStorage:{getItem:k=>prefs.get(k),setItem:(k,v)=>prefs.set(k,v)},
+    esc:s=>String(s).replaceAll('"','&quot;').replaceAll('<','&lt;'), fmtResetTime:String,
+    fmtNum:String, splitNumUnit:String, fmtCostRich:String
+  });
+  vm.runInContext(renderer,ctx);
+  return {ctx,prefs,lists};
+};
+const buckets=[
+  {window_minutes:43200,window:"monthly",used_percent:72},
+  {window_minutes:10080,used_percent:12,resets_at:123},
+  {window_minutes:300,used_percent:5},
+];
 
-test("quota folds away entirely, keeps its heading control, and stays synced after refresh", () => {
-  const prefs = new Map();
-  const views = Array.from({ length: 2 }, () => {
-    const row = {};
-    let expanded;
-    const button = {
-      dataset: { qfoldBtn: "codex" },
-      nextElementSibling: row,
-      getAttribute: () => expanded,
-      setAttribute: (_, value) => { expanded = value; },
-      addEventListener: (_, click) => { button.click = () => click({ stopPropagation() {} }); },
-    };
-    return {
-      button, row,
-      querySelectorAll: selector => selector === ".quota-fold-btn" ? [button] : [],
-      set innerHTML(markup) {
-        this.markup = markup;
-        expanded = markup.match(/aria-expanded="([^"]+)"/)[1];
-        row.hidden = /class="quota-row" hidden/.test(markup);
-      },
-    };
-  });
-  const ctx = vm.createContext({
-    state: { tool: "all" },
-    document: {
-      getElementById: id => id === "agentList" ? views[0] : id === "agentListPop" ? views[1] : null,
-      querySelectorAll: selector => {
-        assert.equal(selector, '.quota-fold-btn[data-qfold-btn="codex"]');
-        return views.map(view => view.button);
-      },
-    },
-    localStorage: { getItem: key => prefs.get(key), setItem: (key, val) => prefs.set(key, val) },
-    CSS: { escape: String },
-    esc: String, fmtNum: String, splitNumUnit: String, fmtCostRich: String, fmtResetTime: () => "6天13h",
-  });
-  vm.runInContext(renderer, ctx);
-  const draw = () => ctx.renderAgents({ kpi: { tokens: 5 }, tools: [{
-    tool: "codex", label: "Codex CLI", tokens: 5, quota: {
-      source: "session_log", primary: { window_minutes: 10080, used_percent: 6, resets_at: 123 },
-    },
-  }] });
-  draw();
-  assert.match(views[0].markup, /agent-share-pill[^]*?100%<\/span>\s*<\/span>/);
-  assert.match(views[0].markup, /agent-stats[^]*quota-fold-btn[^]*周 剩<\/span><strong>94%/);
-  assert.doesNotMatch(views[0].markup, /race-track/);
-  assert.match(views[0].markup, /class="quota-item quota-ledger quota-ledger--separate"/);
-  assert.match(views[0].markup, /Codex CLI[^]*本地日志[^]*aria-label="周额度剩余 94%"[^]*6天13h/);
-  assert.match(html, /\.quota-row\[hidden\]\s*\{\s*display:\s*none/);
-  views[1].button.click();
-  const check = collapsed => {
-    for (const view of views) {
-      assert.equal(view.row.hidden, collapsed);
-      assert.equal(view.button.getAttribute("aria-expanded"), String(!collapsed));
-    }
+test("single quota uses a one-line battery; multiple windows stay in one tray and retain exact periods",()=>{
+  const {ctx}=kit();
+  const draw=b=>ctx.renderQuotaBattery("codex","Codex",ctx.quotaBatteryPools(b,false,"Codex"),"本地日志");
+  const single=draw([buckets[1]]);
+  assert.match(single,/quota-battery-line">[\s\S]*周额度[\s\S]*--batt-count:14[\s\S]*周额度剩余 88%[\s\S]*123/);
+  assert.doesNotMatch(single,/data-qb-action="pin"|quota-batt-windows/);
+  const multi=draw(buckets);
+  assert.match(multi,/quota-batt-windows" style="--quota-lanes:3"/);
+  assert.deepEqual([...multi.matchAll(/aria-label="([^"]+额度剩余 \d+%)"/g)].map(x=>x[1]),["5h额度剩余 95%","周额度剩余 88%","月额度剩余 28%"]);
+  assert.equal([...multi.matchAll(/title="额度重置/g)].length,1);
+  assert.equal(ctx.quotaLedgerPeriod({window_minutes:43200}),"30天");
+});
+
+test("folded battery chooses lowest by default, supports pin, unpin and cycling across both surfaces",()=>{
+  const {ctx,prefs,lists}=kit();
+  const draw=()=>{
+    ctx.renderAgents({kpi:{tokens:5},tools:[{tool:"codex",label:"Codex",tokens:5,quota:{buckets,source:"session_log"}}]});
+    assert.equal(lists[0].innerHTML,lists[1].innerHTML);
+    return lists[0].innerHTML;
   };
-  check(true);
-  assert.equal(prefs.get("tootoo_qfold_codex"), "1");
-  draw();
-  check(true);
-  views[0].button.click();
-  check(false);
-  assert.equal(prefs.get("tootoo_qfold_codex"), "0");
+  const keys=["300","10080","43200"];
+  assert.match(draw(),/aria-expanded="true"/);
+  ctx.updateQuotaBatteryPreference("codex","toggle","",keys);
+  assert.equal(prefs.get("tootoo_qfold_codex"),"1");
+  assert.match(draw(),/月额度<\/button>[\s\S]*28%[\s\S]*\+2项[\s\S]*aria-expanded="false"/);
+  ctx.updateQuotaBatteryPreference("codex","cycle","",keys);
+  assert.match(draw(),/5h额度<\/button>[\s\S]*95%/);
+  ctx.updateQuotaBatteryPreference("codex","pin","10080",keys);
+  assert.match(draw(),/周额度<\/button>[\s\S]*88%[\s\S]*123/);
+  ctx.updateQuotaBatteryPreference("codex","pin","10080",keys);
+  assert.match(draw(),/月额度<\/button>[\s\S]*28%/);
+  prefs.set("tootoo_qpin_codex","missing");
+  assert.match(draw(),/月额度<\/button>[\s\S]*28%/);
 });
 
-test("compact quotas prioritize five hours, preserve model and period, and do not invent an ETA", () => {
-  const view = { querySelectorAll: () => [] };
-  const tools = [
-    { tool: "antigravity", label: "AGY", quota: { source: "cli", buckets: [
-      { key: "antigravity:gemini_7d", used_percent: 99 },
-      { key: "antigravity:cg_5h", used_percent: 89, resets_at: 789 },
-      { key: "antigravity:gemini_5h", used_percent: 3 },
-    ] } },
-    { tool: "codex", label: "Codex CLI", quota: {
-      primary: { window_minutes: 10080, used_percent: 18 },
-      secondary: { window_minutes: 300, used_percent: 4, resets_at: 456 },
-    } },
-    { tool: "claude", label: "Claude Code", quota: { primary: { window_minutes: 1440, used_percent: 15 } } },
-    { tool: "omp", label: "Oh My Pi" },
-  ].map(t => ({ tokens: 1, ...t }));
-  const ctx = vm.createContext({
-    state: { tool: "all" }, document: {getElementById: () => view},
-    localStorage: {getItem: () => "1"},
-    esc: String, fmtNum: String, fmtCostRich: String, splitNumUnit: String, fmtResetTime: String,
-  });
-  vm.runInContext(renderer, ctx);
-  const descriptions = () => Array.from(view.innerHTML.matchAll(/class="quota-fold-summary"><span>([^<]+)<\/span><strong>(\d+)%<\/strong>([^]*?)<\/button>/g), m => [m[1], m[2], m[3].match(/· (\d+)/)?.[1]]);
-  ctx.renderAgents({kpi:{tokens:4}, tools});
-  assert.deepEqual(descriptions(), [["Gemini 5h 剩", "97", undefined], ["5h 剩", "96", "456"], ["日 剩", "85", undefined]]);
-  assert.equal((view.innerHTML.match(/class="quota-row" hidden/g)||[]).length, 3);
-  assert.doesNotMatch(view.innerHTML.split('>Oh My Pi</span>')[1], /quota-fold-btn/);
-  tools[0].quota.buckets.pop();
-  ctx.renderAgents({kpi:{tokens:4}, tools});
-  assert.deepEqual(descriptions()[0], ["Claude / GPT 5h 剩", "11", "789"]);
-});
-
-test("official 5h, weekly and monthly quota windows stay in one row; lone windows use one cell", () => {
-  const ctx = vm.createContext({ esc: String, fmtResetTime: String });
-  vm.runInContext(renderer, ctx);
-  const rows = ctx.renderOfficialQuotaLedger([
-    { key: "antigravity:gemini_monthly", window: "monthly", used_percent: 35 },
-    { key: "antigravity:gemini_7d", used_percent: 21, resets_at: 789 },
-    { key: "antigravity:gemini_5h", used_percent: 4 },
-    { key: "antigravity:cg_7d", used_percent: 40 },
-  ], true, "AGY", "").split('<div class="quota-item quota-ledger">').slice(1);
-  assert.equal(rows.length, 2);
-  assert.equal((rows[0].match(/class="quota-ring-arc"/g) || []).length, 3);
-  assert.equal((rows[1].match(/class="quota-ring-arc"/g) || []).length, 1);
-  assert.deepEqual([...rows[0].matchAll(/class="quota-pct-label quota-ring-label">([^<]+)/g)].map(m => m[1]), ["5h", "周", "月"]);
-  assert.equal((rows[0].match(/class="quota-rst"/g) || []).length, 1);
-  assert.equal((rows[1].match(/class="quota-window quota-ring-cell"/g) || []).length, 1);
-  assert.doesNotMatch(rows[1], /quota-rst/);
-  assert.equal(ctx.quotaLedgerPeriod({window_minutes:43200}), "30天");
-  assert.match(html, /\.quota-ring-groups--agy\s*\{[^}]*repeat\(2,/);
-});
-
-test("single-provider cards put 5h, week and month in independent rings on the same row", () => {
-  const ctx = vm.createContext({ esc: String, fmtResetTime: () => "6天13h" });
-  vm.runInContext(renderer, ctx);
-  const render = (items, agy = false) => ctx.renderOfficialQuotaLedger(items, agy, agy ? "AGY" : "Codex");
-  const windows = [
-    { key: "gemini_monthly", window: "monthly", used_percent: 100 },
-    { key: "gemini_7d", window_minutes: 10080, used_percent: 16, resets_at: 1 },
-    { key: "gemini_5h", window_minutes: 300, used_percent: 0 },
-  ];
-  for (const agy of [false, true]) {
-    const detail = render(windows, agy);
-    assert.doesNotMatch(detail, /quota-ring-groups--agy/);
-    assert.match(detail, /--quota-lanes:3;--quota-narrow-lanes:2/);
-    assert.deepEqual([...detail.matchAll(/aria-label="([^"]+)"(?:[^]*?)class="quota-ring-center"[^>]*>([^<]+)</g)].map(m=>[m[1],m[2]]),
-      [["5h额度剩余 100%", "100%"], ["周额度剩余 84%", "84%"], ["月额度剩余 0%", "0%"]]);
-    assert.equal((detail.match(/class="quota-ring-track"/g) || []).length, 3);
-    assert.equal((detail.match(/class="quota-rst"/g) || []).length, 1);
-    const lone = render(windows.slice(1,2), agy);
-    assert.match(lone, /--quota-lanes:1;--quota-narrow-lanes:1/);
-    assert.equal((lone.match(/class="quota-ring-track"/g) || []).length, 1);
+test("loading, expired, and exhausted look distinct without inventing remaining percentages",()=>{
+  const {ctx}=kit();
+  for (const mode of ["loading","expired"]) {
+    const result=ctx.renderQuotaBatteryStatus("周额度",mode==="expired"?"缓存过期":"读取中…",mode);
+    assert.match(result,new RegExp("quota-batt-meter--"+mode));
+    assert.doesNotMatch(result,/0%/);
   }
+  assert.doesNotMatch(ctx.quotaBattery(0,8),/is-lit/);
+  assert.match(ctx.quotaBattery(1,8),/is-lit/);
+  assert.match(ctx.quotaBattery(100,8),/quota-batt-good/);
+});
+
+test("expanded timer and pin share a slot, including windows with no reset",()=>{
+  const {ctx,prefs}=kit();
+  prefs.set("tootoo_qpin_codex","10080");
+  const markup=ctx.renderQuotaBattery("codex","Codex",ctx.quotaBatteryPools(buckets,false,"Codex"));
+  assert.equal((markup.match(/class="quota-batt-reveal"/g)||[]).length,3);
+  assert.match(markup, /class="quota-batt-reveal"><span class="quota-batt-meta" title="额度重置：123">123<\/span><button[^>]*data-qb-key="10080"[^>]*aria-pressed="true"/);
+  assert.match(markup, /class="quota-batt-reveal"><span class="quota-batt-meta"><\/span><button/);
+  assert.match(html, /\.quota-batt-pin \{[^}]*opacity:0; pointer-events:none/);
+  assert.match(html, /\.quota-batt-window:hover[^}]*visibility:hidden/);
+  assert.match(html, /\.quota-batt-window:focus-within[^}]*opacity:1; pointer-events:auto/);
 });

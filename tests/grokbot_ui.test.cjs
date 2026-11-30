@@ -66,7 +66,7 @@ test('Grok Bot activity stays distinct from token and cost telemetry, including 
   f.ctx.renderAgents(data);
   const card=()=>f.nodes.agentList.innerHTML;
   assert.match(card(),/Grok Bot[\s\S]*会话<\/span><strong[^>]*>2 个[\s\S]*交互<\/span><strong[^>]*>5 问 \/ 4 答[\s\S]*回复中位<\/span><strong[^>]*>3.12s/);
-  assert.match(card(),/quota-ring-center[^>]*>0%<\/text>[\s\S]*aria-label="周额度剩余 0%"[\s\S]*class="quota-rst"[^>]*>2h<\/strong>[\s\S]*title="已用 100.0%">本地缓存 · 读取 [^<]* · 不计总 Token[\s\S]*拒绝发送/);
+  assert.match(card(),/已用 100\.0% · 本地缓存 · 读取 [^"]* · 不计总 Token[\s\S]*quota-batt-meter--empty[\s\S]*aria-label="周额度剩余 0%"[\s\S]*>2h<\/span>[\s\S]*拒绝发送/);
   assert.match(card(),/class="grokbot-identity"><span class="agent-name">Grok Bot<\/span>\s*<span class="quota-badge grokbot-plan"[^>]*>Grok Bot Plan · Premium<\/span>\s*<\/div>\s*<div class="grokbot-stats"/);
   assert.doesNotMatch(card(),/云端推理不落盘/);
   assert.doesNotMatch(card(),/stat-lbl">(?:费用|Token|模型)|暂无本地会话数据/);
@@ -74,8 +74,8 @@ test('Grok Bot activity stays distinct from token and cost telemetry, including 
   f.ctx.renderAgents(data);
   assert.match(card(),/aria-label="周额度剩余 0%"/); assert.match(card(),/回复中位<\/span><strong[^>]*>—/);
   for (const [invalid,label] of [
-    [quota(-1),/缓存已过期/],[quota(2000,0,now-10),/缓存已过期/],[quota(0),/缓存已过期/],
-    [{...quota(),state:"expired",buckets:[]},/缓存已过期/],[quota(100,'0'),/暂无可用周额度/],
+    [quota(-1),/缓存过期/],[quota(2000,0,now-10),/缓存过期/],[quota(0),/缓存过期/],
+    [{...quota(),state:"expired",buckets:[]},/缓存过期/],[quota(100,'0'),/暂无可用周额度/],
   ]) {
     data.quotas.grokbot=invalid;
     f.ctx.renderAgents(data);
@@ -152,5 +152,5 @@ test('tool branding stays distinct from quota status in chips and cards', () => 
   }
   assert.ok(chips.split('data-tool="grokbot"')[1].includes('background:var(--grok-accent)'));
   assert.ok(cards.includes('data-agent="grokbot" style="--tool-ink:var(--grok-accent)"'));
-  assert.ok(cards.includes('var(--bad)'));
+  assert.ok(cards.includes('quota-batt-bad'));
 });
