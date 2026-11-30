@@ -1932,22 +1932,80 @@ def parse_droid_settings(path: str) -> dict[str, Any]:
 
 # ---------- Grok CLI Scanner ----------
 
+_GROK_PARSER_REV = 1
+
+
+def _parse_grok_log_quota(ctx: dict[str, Any], ts: float) -> dict[str, Any] | None:
+    cfg = ctx.get("config")
+    if not isinstance(cfg, dict):
+        return None
+    period = cfg.get("currentPeriod")
+    has_period = isinstance(period, dict)
+    period = period if has_period else {}
+    # Protobuf JSON omits scalar defaults, including zero usage.
+    used = cfg.get("creditUsagePercent", 0.0 if has_period else None)
+    if type(used) not in (int, float):
+        return None
+    try:
+        if not math.isfinite(used):
+            return None
+    except OverflowError:
+        return None
+    end = parse_iso_ts(period.get("end")) or parse_iso_ts(cfg.get("billingPeriodEnd"))
+    if end is None or end <= 0:
+        return None
+    kind = period.get("type")
+    if kind == "USAGE_PERIOD_TYPE_WEEKLY":
+        ident, minutes, label = "weekly", 10080, "周额度"
+    elif kind == "USAGE_PERIOD_TYPE_MONTHLY":
+        ident, minutes, label = "monthly", 43200, "月额度"
+    else:
+        start = parse_iso_ts(period.get("start"))
+        minutes = round((end - start) / 60) if start is not None and end > start else None
+        ident, label = "current", "当前额度"
+    plan = ctx.get("subscriptionTier")
+    return {
+        "source": "session_log",
+        "ts": ts,
+        "plan": plan.strip() if isinstance(plan, str) else "",
+        "unified_billing": cfg.get("isUnifiedBillingUser") is True,
+        "buckets": [{
+            "id": ident,
+            "key": f"grok:{ident}",
+            "label": label,
+            "window_minutes": minutes,
+            "used_percent": float(max(0, min(100, used))),
+            "resets_at": end,
+        }],
+    }
+
+
 def parse_grok_log(path: str) -> dict[str, Any]:
     events: list[dict[str, Any]] = []
+    quota = None
     try:
         with open(path, "r", encoding="utf-8", errors="ignore") as f:
             for line in f:
-                if "shell.turn.inference_done" not in line:
+                if "shell.turn.inference_done" not in line and "billing: fetched credits config" not in line:
                     continue
                 try:
                     obj = json.loads(line)
                 except Exception:
+                    continue
+                if not isinstance(obj, dict):
                     continue
                 ctx = obj.get("ctx")
                 if not isinstance(ctx, dict):
                     continue
                 ts = parse_iso_ts(obj.get("ts"))
                 if ts is None:
+                    continue
+                if obj.get("msg") == "billing: fetched credits config":
+                    candidate = _parse_grok_log_quota(ctx, ts)
+                    if candidate is not None and (quota is None or ts > quota["ts"]):
+                        quota = candidate
+                    continue
+                if "shell.turn.inference_done" not in line:
                     continue
                 prompt = int(ctx.get("prompt_tokens") or 0)
                 cr = int(ctx.get("cached_prompt_tokens") or 0)
@@ -1987,7 +2045,7 @@ def parse_grok_log(path: str) -> dict[str, Any]:
                 })
     except OSError:
         pass
-    return {"events": events, "project": None}
+    return {"events": events, "project": None, "quota": quota, "grok_parser_rev": _GROK_PARSER_REV}
 
 
 # ---------- Hermes SQLite Scanner ----------
@@ -2851,7 +2909,8 @@ def scan_all_events(force: bool = False, rebuild: bool = False) -> tuple[_Ranged
                     or (isinstance(cached_quota, dict) and not _has_valid_quota(cached_quota))
                 )
                 stale_droid = tool == "droid" and cached["data"].get("droid_parser_rev") != _DROID_PARSER_REV
-                if not stale_codex and not stale_droid:
+                stale_grok = tool == "grok" and cached["data"].get("grok_parser_rev") != _GROK_PARSER_REV
+                if not (stale_codex or stale_droid or stale_grok):
                     continue
 
             if tool == "antigravity":
@@ -3876,12 +3935,18 @@ def build_telemetry(
         })
     models_out.sort(key=lambda x: x["tokens"], reverse=True)
 
-    # A budget can still be edited/cleared in a range with no Droid activity.
-    if ("droid" not in by_tool and tool_filter in ("all", "droid")
-            and (droid_credits > 0 or droid_budget is not None)):
-        meta = TOOL_META["droid"]
-        by_tool["droid"] = {
-            "tool": "droid", "label": meta["label"], "short": meta["short"], "accent": meta["accent"],
+    # Show the current quota/budget even when the selected range has no calls.
+    quota_only_tools = set()
+    if quotas.get("grok"):
+        quota_only_tools.add("grok")
+    if droid_credits > 0 or droid_budget is not None:
+        quota_only_tools.add("droid")
+    for tool in sorted(quota_only_tools):
+        if tool in by_tool or tool_filter not in ("all", tool):
+            continue
+        meta = TOOL_META[tool]
+        by_tool[tool] = {
+            "tool": tool, "label": meta["label"], "short": meta["short"], "accent": meta["accent"],
             "in": 0, "out": 0, "cr": 0, "cw": 0, "reason": 0,
             "cost": 0.0, "requests": 0, "sessions": set(), "perf": {},
         }
@@ -4026,7 +4091,7 @@ def build_telemetry(
             "tokens": tool_tokens_all[t],
         }
         for t in TOOL_META.keys()
-        if tool_counts[t] > 0 or (t == "droid" and (droid_credits > 0 or droid_budget is not None))
+        if tool_counts[t] > 0 or t in quota_only_tools
     ]
 
     return {

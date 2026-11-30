@@ -6535,6 +6535,8 @@
   }
   .quota-batt-chip.is-pinned { color:var(--blue); }
   .quota-batt-head { display:flex; align-items:center; justify-content:space-between; gap:7px; margin-bottom:4px; }
+  .quota-batt-single-label { display:flex; align-items:baseline; min-width:0; }
+  .quota-batt-single-label > .quota-batt-source { max-width:76px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .quota-batt-source { color:var(--muted); margin-inline-start:5px; font-size:10px; }
   .quota-batt-windows,.quota-batt-pools { display:grid; gap:6px 0; }
   .quota-batt-windows { grid-template-columns:repeat(var(--quota-lanes),minmax(0,1fr)); }
@@ -11263,6 +11265,34 @@ function pickGrokBotWeeklyQuota(q, now = Date.now()/1000) {
   }) || null;
 }
 
+function grokCliQuotaBucket(q) {
+  if (q?.source !== "session_log" || !Array.isArray(q.buckets)) return null;
+  return q.buckets.find(b => Number.isFinite(b?.used_percent) && b.used_percent >= 0 &&
+    b.used_percent <= 100 && Number.isFinite(b.resets_at) && b.resets_at > 0) || null;
+}
+
+function grokCliQuotaTitle(q, b) {
+  return [q.plan || "本地日志", q.plan ? "来源：本地日志" : "",
+    q.unified_billing && b.id === "weekly" ? "统一计费周池" : ""].filter(Boolean).join(" · ");
+}
+
+function pickAutoGrokQuota(cli, bot, now = Date.now()/1000) {
+  const bucket = grokCliQuotaBucket(cli);
+  const liveCli = bucket && bucket.resets_at > now ? bucket : null;
+  const liveBot = pickGrokBotWeeklyQuota(bot, now);
+  const shared = !!(liveCli && liveBot && cli.unified_billing && liveCli.id === "weekly" &&
+    Number.isFinite(liveBot.resets_at) && Math.floor(liveCli.resets_at) === Math.floor(liveBot.resets_at));
+  if (shared) {
+    // Two snapshots of one pool, not two balances. Prefer the fresher reading.
+    const latest = (cli.ts ?? 0) >= (bot.read_at ?? 0) ? liveCli : liveBot;
+    return [latest, "Grok 周", grokCliQuotaTitle(cli, liveCli)];
+  }
+  if (liveBot) return [liveBot, "Grok Bot 周"];
+  if (!liveCli) return null;
+  const name = liveCli.id === "weekly" ? "Grok CLI 周" : liveCli.id === "monthly" ? "Grok CLI 月" : "Grok CLI";
+  return [liveCli, name, grokCliQuotaTitle(cli, liveCli)];
+}
+
 let agyQuotaColdLoading = false;
 let agyQuotaLoadingGeneration = 0;
 let agyQuotaRetryTimer = null;
@@ -11326,10 +11356,12 @@ function renderTopQuota(d) {
   };
   const buckets = quotas.antigravity?.buckets || [];
   let selected = null;
-  for (const source of (mode === "auto" ? ["gem5h", "gem7d", "cg5h", "cg7d", "argon7d", "codex", "grokbot"] : [mode])) {
+  for (const source of (mode === "auto" ? ["gem5h", "gem7d", "cg5h", "cg7d", "argon7d", "codex", "grok-auto"] : [mode])) {
     if (source === "codex") {
       const b = pickCodexQuotaBucket(quotas.codex);
       if (b) selected = [b, Number(b.window_minutes) === 10080 ? "Codex 周" : "Codex"];
+    } else if (source === "grok-auto") {
+      selected = pickAutoGrokQuota(quotas.grok, quotas.grokbot || d.grokbot?.quota);
     } else if (source === "grokbot") {
       const b = pickGrokBotWeeklyQuota(quotas.grokbot || d.grokbot?.quota);
       if (b) selected = [b, "Grok Bot 周"];
@@ -11941,7 +11973,7 @@ function chooseQuotaBattery(pools, pinnedKey) {
     (item.remain===best.remain && item.priority<best.priority) ? item : best, null), pinned:!!pin};
 }
 
-function renderQuotaBattery(tool, label, pools, source = "", heading = "额度", tooltip = "") {
+function renderQuotaBattery(tool, label, pools, source = "", heading = "额度", tooltip = "", showSingleSource = false) {
   const folded = localStorage.getItem(`tootoo_qfold_${tool}`) === "1";
   const pinKey = localStorage.getItem(`tootoo_qpin_${tool}`);
   const {flat, chosen, pinned} = chooseQuotaBattery(pools, pinKey);
@@ -11956,13 +11988,16 @@ function renderQuotaBattery(tool, label, pools, source = "", heading = "额度",
   const pinIcon = '<svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16"><path d="m9 2 5 5m-1-1-3 3v3L4 6h3l3-3M7 9l-4 4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const pin = (it, name)=>chip(it,pinIcon,"pin",`钉选 ${name} ${it.period} 为折叠预览`);
   const labelHtml = it=>`<span class="quota-batt-label">${esc(it.period)}</span>`;
+  const singleLabel = it => showSingleSource && source
+    ? `<span class="quota-batt-single-label">${labelHtml(it)}<span class="quota-batt-source">${esc(source)}</span></span>`
+    : labelHtml(it);
   const details = [tooltip || (source ? "来源："+source : ""), !more ? single.title : ""].filter(Boolean).join(" · ");
   let body;
   if (folded) {
-    body = `<div class="quota-battery-line quota-battery-line--compact">${more ? chip(chosen,esc(chosen.caption),"cycle","切换折叠预览（含自动最低余量）") : labelHtml({...chosen,period:chosen.label || (tool==="antigravity" ? pools[0].name+" " : "")+chosen.caption})}
-      ${quotaBattery(chosen.remain,6)}${value(chosen)}<span class="quota-batt-meta quota-batt-more">${esc([chosen.resetAt,more ? "+"+more+"项" : source].filter(Boolean).join(" · "))}</span>${toggle}</div>`;
+    body = `<div class="quota-battery-line quota-battery-line--compact">${more ? chip(chosen,esc(chosen.caption),"cycle","切换折叠预览（含自动最低余量）") : singleLabel({...chosen,period:chosen.label || (tool==="antigravity" ? pools[0].name+" " : "")+chosen.caption})}
+      ${quotaBattery(chosen.remain,6)}${value(chosen)}<span class="quota-batt-meta quota-batt-more">${esc([chosen.resetAt,more ? "+"+more+"项" : showSingleSource ? "" : source].filter(Boolean).join(" · "))}</span>${toggle}</div>`;
   } else if (!more) {
-    body = `<div class="quota-battery-line">${labelHtml({...single,period:single.label || (tool==="antigravity" ? pools[0].name+" " : "")+single.period+"额度"})}${quotaBattery(single.remain,14)}${value(single)}${timer(single)}${toggle}</div>`;
+    body = `<div class="quota-battery-line">${singleLabel({...single,period:single.label || (tool==="antigravity" ? pools[0].name+" " : "")+single.period+"额度"})}${quotaBattery(single.remain,14)}${value(single)}${timer(single)}${toggle}</div>`;
   } else {
     const slot = (it, pool)=>`<span class="quota-batt-reveal">${timer(it)}${pin(it,pool.name)}</span>`;
     const head = `<div class="quota-batt-head"><span><strong class="quota-batt-label">${heading}</strong>${source ? `<span class="quota-batt-source">${esc(source)}</span>` : ""}</span>${toggle}</div>`;
@@ -11981,6 +12016,17 @@ function renderQuotaBattery(tool, label, pools, source = "", heading = "额度",
     }
   }
   return `<div class="quota-battery-tray" data-qb-foldable="${esc(tool)}" data-qb-keys="${esc(JSON.stringify(flat.map(it=>it.key)))}"${details ? ` title="${esc(details)}"` : ""}>${body}</div>`;
+}
+
+function renderGrokCliQuota(t, now = Date.now()/1000) {
+  const q = t.quota;
+  const b = grokCliQuotaBucket(q);
+  if (!b) return "";
+  if (b.resets_at <= now) return renderQuotaBatteryStatus(b.label, "缓存过期", "expired");
+  const period = b.id === "weekly" ? "周" : b.id === "monthly" ? "月" : "当前";
+  return renderQuotaBattery("grok", t.label, [{name:t.label, items:[{
+    key:b.key, period, label:b.label, remain:Math.round(100-b.used_percent), resetAt:fmtResetTime(b.resets_at),
+  }]}], q.plan || "本地日志", "额度", grokCliQuotaTitle(q,b), true);
 }
 
 function renderQuotaBatteryStatus(label, text, mode) {
@@ -12105,8 +12151,8 @@ function renderAgents(d) {
         const costTone = costVal > 0 ? "tone-cost" : "";
         const costHtml = fmtCostRich(t.cost);
 
-        let quotaHtml = "";
-        if (t.quota && (t.quota.primary || t.quota.secondary || (t.quota.buckets && t.quota.buckets.length))) {
+        let quotaHtml = t.tool === "grok" ? renderGrokCliQuota(t) : "";
+        if (t.tool !== "grok" && t.quota && (t.quota.primary || t.quota.secondary || (t.quota.buckets && t.quota.buckets.length))) {
           const isLocal = t.quota.source === "local";
           const quotaSourceLabel = t.tool !== "codex" ? "" : t.quota.source === "session_log"
             ? "本地日志" : t.quota.source === "app_server" ? "当前 CLI 账号" : "";
@@ -12231,7 +12277,7 @@ function renderAgents(d) {
 
   const grokHtml = hasGrokBot ? renderGrokBotAgent(d.grokbot, d.quotas?.grokbot || d.grokbot?.quota) : "";
   for (const [el, pill, foldAll] of targets) {
-    if (pill) pill.textContent = `${tools.length + (hasGrokBot && d.grokbot?.sessions > 0 ? 1 : 0)} 个活跃`;
+    if (pill) pill.textContent = `${tools.filter(t => t.tool !== "grok" || t.requests > 0).length + (hasGrokBot && d.grokbot?.sessions > 0 ? 1 : 0)} 个活跃`;
     if (el) {
       el.innerHTML = html + grokHtml;
       if (foldAll?.id?.startsWith("agentQuotaFoldAll")) {

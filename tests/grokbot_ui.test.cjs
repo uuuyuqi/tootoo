@@ -154,3 +154,55 @@ test('tool branding stays distinct from quota status in chips and cards', () => 
   assert.ok(cards.includes('data-agent="grokbot" style="--tool-ink:var(--grok-accent)"'));
   assert.ok(cards.includes('quota-batt-bad'));
 });
+
+function cliQuota(used=22, reset=now+1000, plan='SuperGrok') {
+  return {source:'session_log', ts:now-10, plan, unified_billing:true, buckets:[
+    {id:'weekly', key:'grok:weekly', label:'周额度', window_minutes:10080, resets_at:reset, used_percent:used},
+  ]};
+}
+
+test('Grok CLI renders official percentage and plan in the battery, not stale values', () => {
+  for (const isPopover of [false,true]) {
+    const f=fixture(isPopover);
+    const t={tool:'grok',label:'Grok CLI',tokens:30,requests:1,quota:cliQuota()};
+    const data={kpi:{tokens:30},tools:[t],quotas:{grok:t.quota}};
+    f.ctx.renderAgents(data);
+    const card=()=>f.nodes[isPopover ? 'agentListPop' : 'agentList'].innerHTML;
+    assert.match(card(),/统一计费周池[\s\S]*quota-batt-source">SuperGrok[\s\S]*aria-label="周额度剩余 78%"/);
+    f.ctx.renderTopQuota(data);
+    assert.equal(f.nodes.tqName.textContent,'Grok CLI 周');
+    t.quota=cliQuota(0,now+1000,'');
+    f.ctx.renderAgents(data);
+    assert.match(card(),/quota-batt-source">本地日志[\s\S]*aria-label="周额度剩余 100%"/);
+    t.quota=cliQuota(22,now-1);
+    f.ctx.renderAgents(data);
+    assert.match(card(),/周额度[\s\S]*quota-batt-meter--expired[\s\S]*缓存过期/);
+    assert.doesNotMatch(card(),/额度剩余 78%/);
+  }
+});
+
+test('auto top quota treats matching unified CLI and Bot readings as one pool', () => {
+  const f=fixture();
+  const reset=Math.floor(now+2000);
+  const bot=quota(2000,33,reset);
+  const cli=cliQuota(22,reset+0.123);
+  const data={quotas:{grok:cli,grokbot:bot}};
+  f.ctx.renderTopQuota(data);
+  assert.equal(f.nodes.tqName.textContent,'Grok 周');
+  assert.equal(f.nodes.tqPct.textContent,'剩 78%');
+  assert.match(f.nodes.topQuota.title,/统一计费周池/);
+  bot.read_at=now;
+  f.ctx.renderTopQuota(data);
+  assert.equal(f.nodes.tqName.textContent,'Grok 周');
+  assert.equal(f.nodes.tqPct.textContent,'剩 67%');
+  cli.buckets[0].resets_at=reset+1;
+  f.ctx.renderTopQuota(data);
+  assert.equal(f.nodes.tqName.textContent,'Grok Bot 周');
+  cli.buckets[0].resets_at=reset;
+  cli.unified_billing=false;
+  f.ctx.renderTopQuota(data);
+  assert.equal(f.nodes.tqName.textContent,'Grok Bot 周');
+  f.ctx.state.data=data;
+  f.window.__onMenuBarFields(['tokens'],'grokbot');
+  assert.equal(f.nodes.tqName.textContent,'Grok Bot 周');
+});
