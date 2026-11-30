@@ -52,8 +52,8 @@ test("quota folds away entirely, keeps its heading control, and stays synced aft
   assert.match(views[0].markup, /agent-share-pill[^]*?100%<\/span>\s*<\/span>/);
   assert.match(views[0].markup, /agent-stats[^]*quota-fold-btn[^]*周 剩<\/span><strong>94%/);
   assert.doesNotMatch(views[0].markup, /race-track/);
-  assert.match(views[0].markup, /class="quota-item quota-ledger"/);
-  assert.match(views[0].markup, /Codex CLI[^]*本地日志[^]*quota-pct-label">周<\/span> <span class="quota-pct-value">94%[^]*6天13h/);
+  assert.match(views[0].markup, /class="quota-item quota-ledger quota-ledger--separate"/);
+  assert.match(views[0].markup, /Codex CLI[^]*本地日志[^]*aria-label="周额度剩余 94%"[^]*6天13h/);
   assert.match(html, /\.quota-row\[hidden\]\s*\{\s*display:\s*none/);
   views[1].button.click();
   const check = collapsed => {
@@ -112,10 +112,35 @@ test("official 5h, weekly and monthly quota windows stay in one row; lone window
     { key: "antigravity:cg_7d", used_percent: 40 },
   ], true, "AGY", "").split('<div class="quota-item quota-ledger">').slice(1);
   assert.equal(rows.length, 2);
-  assert.deepEqual([...rows[0].matchAll(/class="quota-pct-label">([^<]+)/g)].map(m => m[1]), ["5h", "周", "月"]);
+  assert.equal((rows[0].match(/class="quota-ring-arc"/g) || []).length, 3);
+  assert.equal((rows[1].match(/class="quota-ring-arc"/g) || []).length, 1);
+  assert.deepEqual([...rows[0].matchAll(/class="quota-pct-label quota-ring-label">([^<]+)/g)].map(m => m[1]), ["5h", "周", "月"]);
   assert.equal((rows[0].match(/class="quota-rst"/g) || []).length, 1);
-  assert.equal((rows[1].match(/class="quota-window"/g) || []).length, 1);
+  assert.equal((rows[1].match(/class="quota-window quota-ring-cell"/g) || []).length, 1);
   assert.doesNotMatch(rows[1], /quota-rst/);
   assert.equal(ctx.quotaLedgerPeriod({window_minutes:43200}), "30天");
-  assert.match(html, /\.quota-item\.quota-ledger\s*\{[^}]*repeat\(3,/);
+  assert.match(html, /\.quota-ring-groups--agy\s*\{[^}]*repeat\(2,/);
+});
+
+test("single-provider cards put 5h, week and month in independent rings on the same row", () => {
+  const ctx = vm.createContext({ esc: String, fmtResetTime: () => "6天13h" });
+  vm.runInContext(renderer, ctx);
+  const render = (items, agy = false) => ctx.renderOfficialQuotaLedger(items, agy, agy ? "AGY" : "Codex");
+  const windows = [
+    { key: "gemini_monthly", window: "monthly", used_percent: 100 },
+    { key: "gemini_7d", window_minutes: 10080, used_percent: 16, resets_at: 1 },
+    { key: "gemini_5h", window_minutes: 300, used_percent: 0 },
+  ];
+  for (const agy of [false, true]) {
+    const detail = render(windows, agy);
+    assert.doesNotMatch(detail, /quota-ring-groups--agy/);
+    assert.match(detail, /--quota-lanes:3;--quota-narrow-lanes:2/);
+    assert.deepEqual([...detail.matchAll(/aria-label="([^"]+)"(?:[^]*?)class="quota-ring-center"[^>]*>([^<]+)</g)].map(m=>[m[1],m[2]]),
+      [["5h额度剩余 100%", "100%"], ["周额度剩余 84%", "84%"], ["月额度剩余 0%", "0%"]]);
+    assert.equal((detail.match(/class="quota-ring-track"/g) || []).length, 3);
+    assert.equal((detail.match(/class="quota-rst"/g) || []).length, 1);
+    const lone = render(windows.slice(1,2), agy);
+    assert.match(lone, /--quota-lanes:1;--quota-narrow-lanes:1/);
+    assert.equal((lone.match(/class="quota-ring-track"/g) || []).length, 1);
+  }
 });

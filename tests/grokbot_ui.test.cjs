@@ -66,13 +66,13 @@ test('Grok Bot activity stays distinct from token and cost telemetry, including 
   f.ctx.renderAgents(data);
   const card=()=>f.nodes.agentList.innerHTML;
   assert.match(card(),/Grok Bot[\s\S]*会话<\/span><strong[^>]*>2 个[\s\S]*交互<\/span><strong[^>]*>5 问 \/ 4 答[\s\S]*回复中位<\/span><strong[^>]*>3.12s/);
-  assert.match(card(),/周<\/span> <span class="quota-pct-value">0%[\s\S]*class="quota-rst"[^>]*>2h<\/span>[\s\S]*本地缓存 · 读取 [^<]* · 已用 100.0%[\s\S]*拒绝发送/);
-  assert.match(card(),/class="grokbot-identity"><span class="agent-name">Grok Bot<\/span>\s*<span class="quota-badge grokbot-plan"[^>]*>Grok Bot Plan · Premium<\/span>\s*<\/div>\s*<span class="grokbot-meta">/);
+  assert.match(card(),/quota-ring-center[^>]*>0%<\/text>[\s\S]*aria-label="周额度剩余 0%"[\s\S]*class="quota-rst"[^>]*>2h<\/strong>[\s\S]*title="已用 100.0%">本地缓存 · 读取 [^<]* · 不计总 Token[\s\S]*拒绝发送/);
+  assert.match(card(),/class="grokbot-identity"><span class="agent-name">Grok Bot<\/span>\s*<span class="quota-badge grokbot-plan"[^>]*>Grok Bot Plan · Premium<\/span>\s*<\/div>\s*<div class="grokbot-stats"/);
   assert.doesNotMatch(card(),/云端推理不落盘/);
   assert.doesNotMatch(card(),/stat-lbl">(?:费用|Token|模型)|暂无本地会话数据/);
   data.grokbot=null;
   f.ctx.renderAgents(data);
-  assert.match(card(),/周<\/span> <span class="quota-pct-value">0%/); assert.match(card(),/回复中位<\/span><strong[^>]*>—/);
+  assert.match(card(),/aria-label="周额度剩余 0%"/); assert.match(card(),/回复中位<\/span><strong[^>]*>—/);
   for (const [invalid,label] of [
     [quota(-1),/缓存已过期/],[quota(2000,0,now-10),/缓存已过期/],[quota(0),/缓存已过期/],
     [{...quota(),state:"expired",buckets:[]},/缓存已过期/],[quota(100,'0'),/暂无可用周额度/],
@@ -96,7 +96,7 @@ test('tool chips filter consistently in both layouts; Grok Bot is last in All', 
     const counts=()=>[f.nodes.agentCountPill.textContent,f.nodes.agentCountPillPop.textContent];
     f.ctx.renderToolChips(base);
     f.ctx.renderAgents({...base, tools});
-    for (const html of lists()) assert.match(html,/agent-name">antigravity[\s\S]*agent-name">droid[\s\S]*data-agent="grokbot"/);
+    for (const html of lists()) assert.match(html,/agent-name-text">antigravity[\s\S]*agent-name-text">droid[\s\S]*data-agent="grokbot"/);
     for (const t of tools) {
       f.click(t.tool);
       assert.deepEqual(f.actions.slice(-2),[['fetch',t.tool],['stream',t.tool]]);
@@ -107,8 +107,8 @@ test('tool chips filter consistently in both layouts; Grok Bot is last in All', 
         assert.doesNotMatch(html,/data-agent="grokbot"/);
         if (t.tool === 'pi' || t.tool === 'omp') {
           const other = tools.find(row => row.tool === (t.tool === 'pi' ? 'omp' : 'pi'));
-          assert.ok(html.includes(`agent-name">${t.label}</`));
-          assert.ok(!html.includes(`agent-name">${other.label}</`));
+          assert.ok(html.includes(`agent-name-text">${t.label}</`));
+          assert.ok(!html.includes(`agent-name-text">${other.label}</`));
         }
       }
       assert.deepEqual(counts(),['1 个活跃','1 个活跃']);

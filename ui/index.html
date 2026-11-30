@@ -6449,17 +6449,107 @@
     gap: 8px;
   }
   .agent-vol-num { text-align: right; white-space: nowrap; }
-  .agent-item.agent-usage { border-left-width: 1px; padding-inline: 13px; }
-  .agent-usage .agent-name { display: inline-flex; align-items: baseline; gap: 6px; min-width: 0; }
-  .agent-usage .agent-name::before {
-    content: "";
-    width: 6px; height: 6px; border-radius: 2px;
-    background: var(--tool-ink);
-    align-self: center; flex: none;
+  .agent-item.agent-usage {
+    position: relative; border-left-width: 1px; border-radius: 12px;
+    padding: 11px 12px; overflow: hidden;
   }
-  .agent-usage .agent-stats .stat-val { color: var(--ink-soft); }
-  .agent-usage .agent-stats .stat-val.tone-muted { color: var(--muted); }
-  .agent-share-pill { box-sizing: border-box; width: 100%; padding-inline: 4px; text-align: center; white-space: nowrap; font-weight: 650; }
+  .agent-usage::before {
+    content: ""; position: absolute; inset: 8px auto 8px 0; width: 3px;
+    border-radius: 0 3px 3px 0; background: var(--tool-ink);
+  }
+  .agent-identity { min-width: 0; display: flex; align-items: center; gap: 6px; }
+  .agent-usage .agent-name {
+    min-width: 0; display: flex; align-items: center; gap: 6px;
+    font-family: var(--font-mono);
+  }
+  .agent-name-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .agent-usage .agent-name::before {
+    content: ""; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--tool-ink); flex: none;
+  }
+  .agent-usage .quota-badge { margin-left: 0; white-space: nowrap; }
+  .agent-usage .agent-stats {
+    padding: 2px 6px; border: 1px solid var(--border); border-radius: 8px;
+    background: var(--surface); margin-top: 7px;
+  }
+  .agent-usage .stat-cell { gap: 1px 4px; }
+  .agent-usage .stat-lbl { font-size: 10px; }
+  .agent-label-full { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .agent-share-pill {
+    box-sizing: border-box; width: 100%; padding-inline: 4px; text-align: center;
+    white-space: nowrap; font-weight: 750; border-color: transparent;
+    background: color-mix(in srgb, var(--tool-ink) 13%, var(--surface));
+  }
+  .agent-usage .quota-fold-btn[aria-expanded="true"] .quota-fold-rule { visibility: hidden; }
+  .agent-usage .quota-fold-btn { min-height: 17px; }
+  .quota-ring-groups { display: grid; gap: 7px; }
+  .quota-ring-groups--agy { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .quota-item.quota-ledger {
+    display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center;
+    gap: 9px; padding: 8px 9px; border: 1px solid var(--border); border-radius: 9px;
+    background: var(--surface);
+  }
+  .quota-ring-groups--agy .quota-item.quota-ledger { gap: 7px; padding-inline: 7px; }
+  .quota-ring { display: block; width: 48px; height: 48px; }
+  .quota-ring-track { stroke: var(--border); }
+  .quota-ring-arc { stroke: var(--period-ink); }
+  .quota-ring-center { fill: var(--ink); font: 750 11px var(--font-mono); text-anchor: middle; }
+  .quota-ring-copy { min-width: 0; }
+  .quota-ring-title {
+    display: block; color: var(--ink); margin-bottom: 4px;
+    font: 750 12px/1.15 var(--font-mono); overflow-wrap: anywhere;
+  }
+  .quota-ring-values { display: grid; gap: 4px; }
+  .quota-item.quota-ledger.quota-ledger--separate {
+    display: block;
+  }
+  .quota-period-grid {
+    display: grid; grid-template-columns: repeat(var(--quota-lanes), minmax(0, 1fr));
+    gap: 5px 8px; align-items: start;
+  }
+  .quota-window.quota-period-cell {
+    display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center;
+    gap: 5px; min-width: 0;
+  }
+  .quota-period-cell .quota-ring { width: 40px; height: 40px; }
+  .quota-period-cell .quota-ring-center { font-size: 15px; }
+  .quota-period-caption { display: grid; align-content: center; gap: 2px; min-width: 0; }
+  .quota-period-caption .quota-pct-label { color: var(--ink); font-weight: 650; }
+  .quota-period-caption .quota-rst { margin: 0; text-align: start; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
+  .quota-ring-cell { display: grid; gap: 3px; justify-items: start; align-items: baseline; min-width: 0; }
+  .quota-ring-groups--agy .quota-ring-cell { grid-template-columns: minmax(15px, 1fr) max-content max-content; gap: 3px; }
+  .quota-ring-label { display: inline-flex; gap: 4px; align-items: center; }
+  .quota-ring-label::before {
+    content: ""; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--period-ink); flex: none;
+  }
+  .quota-ring-cell .quota-pct { font-size: 13px; }
+  .quota-ring-groups--agy .quota-ring-cell .quota-pct { font-size: 11px; }
+  .quota-ring-cell .quota-rst { margin: 0; text-align: start; line-height: 1.2; }
+  .quota-ring-detail .grokbot-meta { white-space: normal; }
+  .quota-ring-groups--agy .quota-rst { font-size: 9px; }
+  .quota-ring-value--healthy { color: var(--good); }
+  .quota-ring-value--low { color: var(--warn); }
+  .quota-ring-value--critical { color: var(--bad); }
+  .quota-ring-detail { text-align: right; font-family: var(--font-sans); line-height: 1.35; }
+  .quota-ring-detail strong { display: block; color: var(--ink); font-size: 11px; }
+  .quota-grok-panel .quota-ring-copy { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 9px; }
+  .quota-grok-panel .quota-pct { font-size: 14px; }
+  .quota-grok-panel .quota-pct-value::before { content: "剩 "; }
+  .quota-grok-panel .quota-rst::after { content: " 后重置"; }
+  .quota-grok-panel .quota-ring-label::before { background: currentColor; }
+  .quota-grok-panel .quota-ring-label { color: var(--period-ink); }
+  .agent-item[data-agent="grokbot"] .grokbot-stats { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 3px 8px; margin-left: auto; }
+  .grokbot-stats .stat-cell { padding: 0; }
+  .grokbot-stats .stat-val { font-size: 11px; }
+  @media (max-width: 409px) {
+    .quota-ring-groups--agy { grid-template-columns: minmax(0, 1fr); }
+    .quota-ring-groups--agy .quota-ring-cell { grid-template-columns: minmax(34px, 1fr) max-content minmax(46px, max-content); }
+  }
+  @media (max-width: 360px) {
+    .quota-period-grid { grid-template-columns: repeat(var(--quota-narrow-lanes), minmax(0, 1fr)); }
+    .agent-identity .quota-badge { display: none; }
+  }
   .quota-fold-btn {
     display: flex;
     align-items: center;
@@ -6513,19 +6603,6 @@
     min-width: 0;
   }
 
-  .quota-item.quota-ledger {
-    grid-template-columns: minmax(0, 9.6em) repeat(3, minmax(0, 1fr));
-    align-items: start;
-  }
-  .quota-ledger + .quota-ledger { padding-top: 3px; }
-  .quota-ledger .quota-window { gap: 4px; }
-  .quota-ledger .quota-rst {
-    margin-inline-start: 0;
-    text-align: start;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
   .quota-lbl {
     color: var(--ink-soft);
     font-weight: 650;
@@ -6540,7 +6617,6 @@
     gap: 2px 5px;
     line-height: 1.25;
   }
-  .quota-ledger > .quota-lbl { font: 700 11px/1.25 var(--font-sans); color: var(--ink); }
   .quota-item .quota-badge { flex: none; }
   .quota-item .quota-label-name { min-width: 0; white-space: normal; }
 
@@ -6594,11 +6670,6 @@
 
   @media (max-width: 390px) {
     .quota-item { grid-template-columns: minmax(0, 7.6em) minmax(0, 1fr); gap: 7px; }
-    .quota-item.quota-ledger { grid-template-columns: minmax(0, 7em) repeat(3, minmax(0, 1fr)); gap: 5px 7px; }
-  }
-  @media (max-width: 335px) {
-    .quota-item.quota-ledger { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .quota-ledger > .quota-lbl { grid-column: 1 / -1; }
   }
 
   .quota-sub {
@@ -11814,16 +11885,41 @@ function quotaLedgerPeriod(bucket, fallback = "") {
   return minutes > 0 ? `${minutes}分` : fallback;
 }
 
-function quotaLedgerWindow(period, remain, resetAt, shortWindow = false, label = "") {
-  const color = remain <= 15 ? "var(--bad)" : remain <= 30 ? "var(--warn)" : shortWindow ? "var(--quota-short)" : "var(--teal)";
-  return `<div class="quota-window"${label ? ` title="${esc(label)}"` : ""}>
-    <div class="quota-reading"><span class="quota-pct" aria-label="${esc(period)}额度剩余 ${remain}%"><span class="quota-pct-label">${esc(period)}</span> <span class="quota-pct-value">${remain}%</span></span></div>
-    <div class="quota-track" aria-hidden="true"><div class="quota-fill" style="width:${remain}%;background:${color}"></div></div>
+function quotaRingColor(period, remain) {
+  if (remain <= 15) return "var(--bad)";
+  if (remain <= 35) return "var(--warn)";
+  if (period === "周") return "var(--blue)";
+  if (period === "月" || /^\d+天$/.test(period)) return "var(--violet)";
+  return "var(--good)";
+}
+
+function quotaRingGauge(values, center = "") {
+  const arcs = values.map(({period, remain}, i) => {
+    const radius = 27 - i * 8;
+    return `<circle class="quota-ring-track" cx="32" cy="32" r="${radius}" fill="none" stroke-width="4.5"/>
+      ${remain > 0 ? `<circle class="quota-ring-arc" style="--period-ink:${quotaRingColor(period, remain)}" cx="32" cy="32" r="${radius}" fill="none" stroke-width="4.5" pathLength="100" stroke-dasharray="${remain} 100" stroke-linecap="round" transform="rotate(-90 32 32)"/>` : ""}`;
+  }).join("");
+  return `<svg class="quota-ring" viewBox="0 0 64 64" aria-hidden="true">${arcs}${center ? `<text class="quota-ring-center" x="32" y="36">${center}</text>` : ""}</svg>`;
+}
+
+function quotaLedgerWindow({period, remain, resetAt, label, colorPeriod = period}, agy = false) {
+  const tone = remain <= 15 ? "critical" : remain <= 35 ? "low" : "healthy";
+  return `<div class="quota-window quota-ring-cell" style="--period-ink:${quotaRingColor(colorPeriod, remain)}"${label ? ` title="${esc(label)}"` : ""}>
+    <span class="quota-pct-label quota-ring-label">${esc(period)}${agy ? "" : "额度"}</span>
+    <span class="quota-pct" aria-label="${esc(period)}额度剩余 ${remain}%"><span class="quota-pct-value quota-ring-value--${tone}">${remain}%</span></span>
     ${resetAt ? `<span class="quota-rst" title="额度重置时间：${esc(resetAt)}">${esc(resetAt)}</span>` : ""}
   </div>`;
 }
 
-function renderOfficialQuotaLedger(buckets, isAgy, label, badge) {
+function quotaSeparateWindow({period, remain, resetAt, label}) {
+  return `<div class="quota-window quota-period-cell" role="group" aria-label="${esc(period)}额度剩余 ${remain}%"${label ? ` title="${esc(label)}"` : ""}>
+    ${quotaRingGauge([{period, remain}], remain + "%")}
+    <div class="quota-period-caption"><span class="quota-pct-label">${esc(period)}</span>
+      ${resetAt ? `<span class="quota-rst" title="额度重置时间：${esc(resetAt)}">${esc(resetAt)}</span>` : ""}
+    </div></div>`;
+}
+
+function renderOfficialQuotaLedger(buckets, isAgy, label) {
   const groups = new Map();
   for (const bucket of buckets) {
     let row = label;
@@ -11835,17 +11931,30 @@ function renderOfficialQuotaLedger(buckets, isAgy, label, badge) {
     if (!groups.has(row)) groups.set(row, []);
     groups.get(row).push(bucket);
   }
-  return Array.from(groups, ([row, items], idx) => {
+  const grouped = isAgy && groups.size > 1;
+  const panels = Array.from(groups, ([row, items]) => {
     const ordered = items.slice().sort((a, b) => (quotaDisclosureMinutes(a) || Infinity) - (quotaDisclosureMinutes(b) || Infinity));
-    const windows = ordered.map((bucket, index) => {
-      const period = quotaLedgerPeriod(bucket, index ? "次" : "主");
-      const remain = Math.round(Math.max(0, Math.min(100, 100 - Number(bucket.used_percent))));
-      return quotaLedgerWindow(period, remain, bucket.resets_at ? fmtResetTime(bucket.resets_at) : "", period === "5h", bucket.label || "");
-    });
-    const name = `<span class="quota-lbl"><span class="quota-label-name">${esc(row)}</span>${idx === 0 ? badge : ""}</span>`;
-    return Array.from({length: Math.ceil(windows.length / 3)}, (_, i) =>
-      `<div class="quota-item quota-ledger">${i ? '<span aria-hidden="true"></span>' : name}${windows.slice(i * 3, i * 3 + 3).join("")}</div>`).join("");
+    const windows = ordered.map((bucket, index) => ({
+      period: quotaLedgerPeriod(bucket, index ? "次" : "主"),
+      remain: Math.round(Math.max(0, Math.min(100, 100 - Number(bucket.used_percent)))),
+      resetAt: bucket.resets_at ? fmtResetTime(bucket.resets_at) : "",
+      label: bucket.label,
+    }));
+    return Array.from({length: Math.ceil(windows.length / 3)}, (_, i) => {
+      const visible = windows.slice(i * 3, i * 3 + 3);
+      if (!grouped) {
+        return `<div class="quota-item quota-ledger quota-ledger--separate">
+          ${isAgy ? `<span class="quota-ring-title">${esc(row)}</span>` : ""}
+          <div class="quota-period-grid" style="--quota-lanes:${visible.length};--quota-narrow-lanes:${Math.min(2, visible.length)}">${visible.map(quotaSeparateWindow).join("")}</div>
+        </div>`;
+      }
+      return `<div class="quota-item quota-ledger">${quotaRingGauge(visible)}
+        <div class="quota-ring-copy"><span class="quota-ring-title">${esc(row)}</span>
+          <div class="quota-ring-values">${visible.map(v => quotaLedgerWindow(v, true)).join("")}</div>
+        </div></div>`;
+    }).join("");
   }).join("");
+  return `<div class="quota-ring-groups${grouped ? " quota-ring-groups--agy" : ""}">${panels}</div>`;
 }
 
 function renderGrokBotAgent(g, q) {
@@ -11872,16 +11981,23 @@ function renderGrokBotAgent(g, q) {
       <div class="grokbot-identity"><span class="agent-name">Grok Bot</span>
         ${plan && bucket ? `<span class="quota-badge grokbot-plan" title="${esc(plan)}">${esc(plan)}</span>` : ""}
       </div>
-      <span class="grokbot-meta">${last ? "最近活跃 " + esc(last) : "本地消息记录"}</span>
-    </div>
-    <div class="agent-stats">${val("会话",Number.isFinite(g?.sessions) && g.sessions >= 0 ? count(g.sessions)+" 个" : "—")}
-      ${val("交互", Number.isFinite(g?.user_messages) && Number.isFinite(g?.bot_replies) ? `${count(g.user_messages)} 问 / ${count(g.bot_replies)} 答` : "—")}
-      ${val("回复中位",latency)}</div>
-    ${bucket ? renderQuotaDisclosure("grokbot", "Grok Bot", "周 剩", Number(rem.toFixed(1)), resetAt, `
-      <div class="quota-item quota-ledger"><span class="quota-lbl">Grok Bot</span>
-        ${quotaLedgerWindow("周", Number(rem.toFixed(1)), resetAt)}
+      <div class="grokbot-stats" title="${last ? "最近活跃 " + esc(last) : "本地消息记录"}">
+        ${val("会话",Number.isFinite(g?.sessions) && g.sessions >= 0 ? count(g.sessions)+" 个" : "—")}
+        ${val("交互", Number.isFinite(g?.user_messages) && Number.isFinite(g?.bot_replies) ? `${count(g.user_messages)} 问 / ${count(g.bot_replies)} 答` : "—")}
+        ${val("回复中位",latency)}
       </div>
-      <div class="grokbot-meta">本地缓存${readAt ? " · 读取 " + esc(readAt) : ""} · 已用 ${bucket.used_percent.toFixed(1)}%</div>`)
+    </div>
+    ${bucket ? renderQuotaDisclosure("grokbot", "Grok Bot", "周 剩", Number(rem.toFixed(1)), resetAt, `
+      <div class="quota-item quota-ledger quota-grok-panel">
+        ${quotaRingGauge([{period:"5h",remain:rem}], Math.round(rem) + "%")}
+        <div class="quota-ring-copy">
+          ${quotaLedgerWindow({period:"周",remain:Number(rem.toFixed(1)),colorPeriod:"5h"})}
+          <div class="quota-ring-detail">
+            ${resetAt ? `<strong class="quota-rst" title="额度重置时间">${esc(resetAt)}</strong>` : ""}
+            <span class="grokbot-meta" title="已用 ${bucket.used_percent.toFixed(1)}%">本地缓存${readAt ? " · 读取 " + esc(readAt) : ""} · 不计总 Token</span>
+          </div>
+        </div>
+      </div>`)
       : `<div class="quota-row"><div class="quota-item"><span class="quota-lbl">Grok Bot 周</span><span class="grokbot-meta">${expired ? "缓存已过期 · 等待刷新" : "暂无可用周额度"}</span></div></div>`}
     ${warn}
   </div>`;
@@ -11954,10 +12070,11 @@ function renderAgents(d) {
         const cacheHtml = `${t.cache_hit}<em class="u">%</em>`;
 
         const costVal = Number(t.cost || 0);
-        const costTone = costVal >= 50 ? "tone-bad" : costVal >= 15 ? "tone-cost" : "";
+        const costTone = costVal > 0 ? "tone-cost" : "";
         const costHtml = fmtCostRich(t.cost);
 
         let quotaHtml = "";
+        let sourceBadge = "";
         if (t.quota && (t.quota.primary || t.quota.secondary || (t.quota.buckets && t.quota.buckets.length))) {
           const isLocal = t.quota.source === "local";
           const quotaSourceLabel = t.tool !== "codex" ? "" : t.quota.source === "session_log"
@@ -11983,6 +12100,8 @@ function renderAgents(d) {
           const badgeHtml = isLocal
             ? `<span class="quota-badge">${t.quota.is_custom ? "自定义" : "本地估算"}</span>`
             : quotaSourceLabel ? `<span class="quota-badge">${esc(quotaSourceLabel)}</span>` : "";
+          const sourceName = isOfficialAgy && /^cli(?:_|$)/.test(t.quota.source || "") ? "AGY CLI" : quotaSourceLabel;
+          if (sourceName) sourceBadge = `<span class="quota-badge">${esc(sourceName)}</span>`;
           const makeQuota = (obj, fallback, showSource) => {
             const usedPct = Math.max(0, Number(obj.used_percent || 0));
             const remPct = Math.max(0, Math.min(100, Math.round(100 - usedPct)));
@@ -12032,7 +12151,7 @@ function renderAgents(d) {
           if (rawBuckets.length > 0) {
             const detail = isLocal
               ? rawBuckets.map((bucket, idx) => makeQuota(bucket, idx === 0 ? "主额度" : "次额度", idx === 0)).join("")
-              : renderOfficialQuotaLedger(rawBuckets, isOfficialAgy, t.label, badgeHtml);
+              : renderOfficialQuotaLedger(rawBuckets, isOfficialAgy, t.label);
             const short = rawBuckets.filter(b => quotaDisclosureMinutes(b) === 300);
             const summary = (isOfficialAgy && short.find(b => (b.key || b.id || "").endsWith("gemini_5h"))) || short[0] || rawBuckets[0];
             const minutes = quotaDisclosureMinutes(summary);
@@ -12058,27 +12177,27 @@ function renderAgents(d) {
 
         return `<div class="agent-item agent-usage" style="--tool-ink:${accent}">
           <div class="agent-top">
-            <span class="agent-name">${esc(t.label)}</span>
+            <div class="agent-identity"><span class="agent-name"><span class="agent-name-text">${esc(t.label)}</span></span>${sourceBadge}</div>
             <span class="agent-vol">
               <span class="agent-vol-num">${splitNumUnit(fmtNum(t.tokens))}</span>
-              <span class="agent-share-pill" style="color:${accent};background:none;border-color:transparent">${share}%</span>
+              <span class="agent-share-pill" style="color:${accent}">${share}%</span>
             </span>
           </div>
           <div class="agent-stats">
             <div class="stat-cell">
-              <span class="stat-lbl">速度</span>
+              <span class="stat-lbl" title="速度"><span aria-hidden="true">速</span><span class="agent-label-full">速度</span></span>
               <strong class="stat-val ${tpsTone}">${tpsHtml}</strong>
             </div>
             <div class="stat-cell">
-              <span class="stat-lbl">首字</span>
+              <span class="stat-lbl" title="首字"><span aria-hidden="true">首</span><span class="agent-label-full">首字</span></span>
               <strong class="stat-val ${ttftTone}">${ttftHtml}</strong>
             </div>
             <div class="stat-cell">
-              <span class="stat-lbl">缓存</span>
+              <span class="stat-lbl" title="缓存"><span aria-hidden="true">缓</span><span class="agent-label-full">缓存</span></span>
               <strong class="stat-val ${cacheTone}">${cacheHtml}</strong>
             </div>
             <div class="stat-cell">
-              <span class="stat-lbl">费用</span>
+              <span class="stat-lbl" title="费用"><span aria-hidden="true">费</span><span class="agent-label-full">费用</span></span>
               <strong class="stat-val ${costTone}">${costHtml}</strong>
             </div>
           </div>
