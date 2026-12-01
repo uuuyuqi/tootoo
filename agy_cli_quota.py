@@ -20,6 +20,7 @@ import quota_runtime
 
 _TTL = 180
 _FAILURE_TTL = 60
+_OAUTH_RETRY_TTL = 15 * 60
 _TIMEOUT_BACKOFF = (60, 120, 240, 480, 900)
 _FORCE_DEBOUNCE = 2.0
 _MAX_AGE = 24 * 60 * 60
@@ -184,9 +185,22 @@ _INTERACTIVE_AUTH = re.compile(
 )
 
 
+_SIGNED_OUT = re.compile(rb"\b(?:not signed in|not logged in|logged out)\b", re.I)
+
+
+def _auth_reason(raw):
+    # A login prompt from the background process does not prove the user
+    # signed out of their normal session.
+    if _SIGNED_OUT.search(raw):
+        return "cli_auth"
+    if _INTERACTIVE_AUTH.search(raw) or _AUTH_REQUIRED.search(raw):
+        return "cli_oauth"
+    return None
+
+
 def _explicit_auth_failure(raw):
     # A silent-auth attempt alone does not invalidate the previous sample.
-    return _AUTH_REQUIRED.search(raw) is not None or _INTERACTIVE_AUTH.search(raw) is not None
+    return _auth_reason(raw) is not None
 
 
 def _exec(exe, args, cwd, env, timeout, cap, cancelled=None):
@@ -213,7 +227,7 @@ def _exec(exe, args, cwd, env, timeout, cap, cancelled=None):
                     if (status := proc.poll()) is not None:
                         if status == 0:
                             return bytes(data), None
-                        return None, "cli_auth" if _explicit_auth_failure(diagnostics) else "cli_exit"
+                        return None, _auth_reason(diagnostics) or "cli_exit"
                     time.sleep(min(.05, remain))
                     continue
                 for ready, _ in sel.select(min(.1, remain)):
@@ -229,15 +243,16 @@ def _exec(exe, args, cwd, env, timeout, cap, cancelled=None):
                         diagnostics.extend(block)
                         del diagnostics[:-16384]
                         if _INTERACTIVE_AUTH.search(diagnostics):
-                            return None, "cli_auth"
+                            return None, _auth_reason(diagnostics)
                         continue
                     data.extend(block)
                     if len(data) > cap:
                         return None, "cli_output_limit"
-                    if usage and not data.lstrip()[:1] in (b"{", b"[") and _INTERACTIVE_AUTH.search(data):
-                        return None, "cli_auth"
-            if _explicit_auth_failure(diagnostics):
-                return None, "cli_auth"
+                    if usage and data.lstrip()[:1] not in (b"{", b"["):
+                        if reason := _auth_reason(data):
+                            return None, reason
+            if reason := _auth_reason(diagnostics):
+                return None, reason
         return None, "cli_timeout"
     except (OSError, ValueError):
         return None, "cli_execution"
@@ -431,7 +446,11 @@ def _collect(home, binary, key, cancelled):
                 else:
                     _timeout_streak = 0
                 if _cache_reason == "cli_auth":
-                    delay = float("inf")  # Only an explicit refresh can retry this scope.
+                    delay = float("inf")  # A definite sign-out needs an explicit refresh.
+                elif _cache_reason == "cli_oauth":
+                    # The probe suppresses the browser. Check occasionally
+                    # in case the user's normal login is now reusable.
+                    delay = _OAUTH_RETRY_TTL
                 _cache_until = time.monotonic() + delay
                 if quota:
                     # Normalize away arbitrary/possibly identifying CLI labels.
@@ -503,6 +522,11 @@ def fetch_agy_cli_quota(enabled: bool, *, force: bool = False):
             refreshing = True
         now = time.time()
         cached = _validated_snapshot(_only_quota(_cache_result), now) if _cache_result is not None else None
+        if cached is not None and _cache_reason == "cli_oauth":
+            # No known window end means we cannot tell whether this historical
+            # value still belongs to the current quota window.
+            buckets = [b for b in cached["buckets"] if b["resets_at"] is not None]
+            cached = {**cached, "buckets": buckets, "historical": True} if buckets else None
         if cached is not None:
             result = _result("cached", _cache_reason, cached)
             result["status"].update(

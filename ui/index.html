@@ -11234,6 +11234,7 @@ function agyQuotaDiagnostic(status) {
       cli_settings: "当前 CLI 设置不允许查询 /usage",
       cli_execution: "本地 AGY 命令没能完成", cli_timeout: "AGY 查询超时",
       cli_auth: "后台没能复用 AGY 登录态。若终端 /usage 正常，直接重试；否则在终端完成登录后再试。",
+      cli_oauth: "后台无法复用 AGY 登录态，请在终端确认 /usage 后重试。",
       cli_exit: "AGY 命令查询失败", cli_output_limit: "AGY 返回的数据过大",
       cli_shape: "CLI 返回中没有可识别的额度数据",
     };
@@ -11390,7 +11391,7 @@ function renderTopQuota(d) {
     const pct = document.getElementById("tqPct");
     const expiredGrok = mode === "grokbot" && grokBotQuotaExpired(quotas.grokbot || d.grokbot?.quota);
     const agyAuthUnavailable = !!keyMap[mode] && agyStatus?.selected_source === "cli" &&
-      agyStatus.reason === "cli_auth";
+      ["cli_auth", "cli_oauth"].includes(agyStatus.reason);
     pct.textContent = loading ? "读取中…" : expiredGrok ? "待刷新" : agyAuthUnavailable ? "额度不可用" : "暂无数据";
     pct.style.color = "var(--muted)";
     document.getElementById("tqFill").style.width = "0%";
@@ -11409,14 +11410,16 @@ function renderTopQuota(d) {
   const col = remPct <= 15 ? "var(--bad)" : remPct <= 30 ? "var(--warn)" : "var(--teal)";
   document.getElementById("tqName").textContent = name;
   const pctEl = document.getElementById("tqPct");
-  pctEl.textContent = `剩 ${remPct}%`;
+  const historicalAgy = bucket.key?.startsWith("antigravity:") && quotas.antigravity?.historical === true;
+  pctEl.textContent = historicalAgy ? `上次 ${remPct}%` : `剩 ${remPct}%`;
   pctEl.style.color = col;
   const fillEl = document.getElementById("tqFill");
   fillEl.style.width = remPct + "%";
   fillEl.style.background = col;
   const rst = resetsAt ? fmtResetTime(resetsAt) : "";
   document.getElementById("tqRst").textContent = rst;
-  if (quotaTitle) box.title = quotaTitle;
+  if (historicalAgy) box.title = [quotaTitle || name, "上次读取，非实时额度"].join(" · ");
+  else if (quotaTitle) box.title = quotaTitle;
   else box.removeAttribute("title");
   box.classList.add("show");
 }
@@ -11978,7 +11981,7 @@ function chooseQuotaBattery(pools, pinnedKey) {
     (item.remain===best.remain && item.priority<best.priority) ? item : best, null), pinned:!!pin};
 }
 
-function renderQuotaBattery(tool, label, pools, source = "", heading = "额度", tooltip = "") {
+function renderQuotaBattery(tool, label, pools, source = "", heading = "额度", tooltip = "", historical = false) {
   const folded = localStorage.getItem(`tootoo_qfold_${tool}`) === "1";
   const pinKey = localStorage.getItem(`tootoo_qpin_${tool}`);
   const {flat, chosen, pinned} = chooseQuotaBattery(pools, pinKey);
@@ -11988,6 +11991,7 @@ function renderQuotaBattery(tool, label, pools, source = "", heading = "额度",
   const toggleLabel = `${label} · ${folded ? "展开" : "收起"}${heading}`;
   const toggle = `<button type="button" class="quota-batt-control" data-qb-tool="${esc(tool)}" data-qb-action="toggle" aria-label="${esc(toggleLabel)}" title="${esc(toggleLabel)}" aria-expanded="${!folded}"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 12 12"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
   const value = it=>`<strong class="quota-batt-value quota-batt-${quotaBatteryTone(it.remain)}" aria-label="${esc(it.period)}额度剩余 ${it.remain}%">${it.remain}%</strong>`;
+  const historyLabel = historical ? "上次读取" : "";
   const timer = it=>`<span class="quota-batt-meta"${it.resetAt ? ` title="${esc(it.metaTitle || "额度重置："+it.resetAt)}"` : ""}>${esc(it.resetAt || "")}</span>`;
   const chip = (it, contents, action, title)=>`<button type="button" class="${action==="pin" ? "quota-batt-pin" : "quota-batt-chip"+(pinned ? " is-pinned" : "")}" data-qb-tool="${esc(tool)}" data-qb-action="${action}" data-qb-key="${esc(it.key)}" title="${esc(title)}" aria-label="${esc(title)}"${action==="pin" ? ` aria-pressed="${pinned && it.key===chosen.key}"` : ""}>${contents}</button>`;
   const pinIcon = '<svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16"><path d="m9 2 5 5m-1-1-3 3v3L4 6h3l3-3M7 9l-4 4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -12002,12 +12006,12 @@ function renderQuotaBattery(tool, label, pools, source = "", heading = "额度",
   let body;
   if (folded) {
     body = `<div class="quota-battery-line quota-battery-line--compact">${more ? chip(chosen,esc(chosen.caption),"cycle","切换折叠预览（含自动最低余量）") : singleLabel(singlePeriod(chosen))}
-      ${quotaBattery(chosen.remain,6)}${value(chosen)}<span class="quota-batt-meta quota-batt-more">${esc([chosen.resetAt,more ? "+"+more+"项" : ""].filter(Boolean).join(" · "))}</span>${toggle}</div>`;
+      ${quotaBattery(chosen.remain,6)}${value(chosen)}<span class="quota-batt-meta quota-batt-more">${esc([historyLabel || chosen.resetAt,more ? "+"+more+"项" : ""].filter(Boolean).join(" · "))}</span>${toggle}</div>`;
   } else if (!more) {
-    body = `<div class="quota-battery-line">${singleLabel(singlePeriod(single))}${quotaBattery(single.remain,14)}${value(single)}${timer(single)}${toggle}</div>`;
+    body = `<div class="quota-battery-line">${singleLabel(singlePeriod(single))}${quotaBattery(single.remain,14)}${value(single)}${historical ? `<span class="quota-batt-meta">${historyLabel}</span>` : timer(single)}${toggle}</div>`;
   } else {
     const slot = (it, pool)=>`<span class="quota-batt-reveal">${timer(it)}${pin(it,pool.name)}</span>`;
-    const head = `<div class="quota-batt-head"><span><strong class="quota-batt-label">${heading}</strong></span>${toggle}</div>`;
+    const head = `<div class="quota-batt-head"><span><strong class="quota-batt-label">${heading}</strong>${historical ? ` <span class="quota-batt-meta">${historyLabel}</span>` : ""}</span>${toggle}</div>`;
     const windowCell = (it,pool,stacked,segments)=>`<div class="quota-batt-window"${it.title ? ` title="${esc(it.title)}"` : ""}>${stacked
       ? `<div class="quota-batt-window-top">${labelHtml(it)}${slot(it,pool)}${value(it)}</div>${quotaBattery(it.remain,segments)}`
       : `${labelHtml(it)}${quotaBattery(it.remain,segments)}${value(it)}${slot(it,pool)}`}</div>`;
@@ -12243,7 +12247,9 @@ function renderAgents(d) {
               quotaHtml=renderQuotaDisclosure(t.tool,t.label,period ? period+" 剩" : "剩",remaining,
                 summary.resets_at ? fmtResetTime(summary.resets_at) : "",`<div class="quota-list">${detail}</div>`,quotaDisclosureMinutes(summary)===300);
             } else {
-              quotaHtml=renderQuotaBattery(t.tool,t.label,quotaBatteryPools(rawBuckets,isOfficialAgy,t.label),sourceName);
+              const historical = isOfficialAgy && t.quota.historical === true;
+              quotaHtml=renderQuotaBattery(t.tool,t.label,quotaBatteryPools(rawBuckets,isOfficialAgy,t.label),sourceName,
+                "额度",historical ? "上次官方读取，非实时额度" : "",historical);
             }
           }
         }
@@ -12257,7 +12263,7 @@ function renderAgents(d) {
         }
         const quotaStatus = d.quota_status?.[t.tool];
         if (!quotaHtml && t.tool === "antigravity" && quotaStatus?.selected_source === "cli" &&
-            quotaStatus.state === "unavailable" && quotaStatus.reason === "cli_auth") {
+            quotaStatus.state === "unavailable" && ["cli_auth", "cli_oauth"].includes(quotaStatus.reason)) {
           quotaHtml = `<div class="quota-battery-tray quota-auth-note" title="后台没有复用 AGY 登录态；若终端 /usage 正常，直接重试">
             <span>官方额度暂不可用 · 仅显示本机用量</span>
             <button type="button" class="quota-edit-btn" data-agy-quota-retry aria-label="重试读取 AGY 额度">重试</button>

@@ -327,3 +327,25 @@ test("AGY auth failure retains local use and offers only explicit retry, not a f
   await Promise.resolve();
   assert.equal(retry.disabled,false);
 });
+
+test("last official AGY sample is visibly historical in top bar and both card states", () => {
+  const quota = {source:"cli_cached", historical:true, buckets:[
+    {key:"antigravity:gemini_7d", label:"Gemini Models · Weekly", window_minutes:10080, used_percent:16},
+  ]};
+  const data = {quota_status:{antigravity:{state:"cached",selected_source:"cli",reason:"cli_oauth"}},
+    quotas:{antigravity:quota}, kpi:{tokens:1},
+    tools:[{tool:"antigravity",label:"Antigravity",tokens:1,cost:0,cache_hit:0,quota}]};
+  const code = html.slice(html.indexOf("function agyQuotaDiagnostic("), html.indexOf("const numAnimState"));
+  const els = Object.fromEntries(["topQuota","tqName","tqPct","tqFill","tqRst"].map(id=>[id,{style:{},classList:{add(){},remove(){}}}]));
+  vm.runInNewContext(code+"\nrenderTopQuota(data);", {data,menuBarQuotaBar:"gem7d",document:{getElementById:id=>els[id]}});
+  assert.equal(els.tqPct.textContent,"上次 84%");
+  assert.match(els.topQuota.title,/非实时额度/);
+  const cardCode=html.slice(html.indexOf("function renderQuotaDisclosure("),html.indexOf("let qcfgState = "));
+  for (const folded of [true,false]) {
+    const node={querySelectorAll:()=>[]};
+    vm.runInNewContext(cardCode+"\nrenderAgents(data);",{data,state:{tool:"all"},esc:String,fmtNum:String,
+      fmtCostRich:String,splitNumUnit:String,document:{getElementById:()=>node},localStorage:{getItem:k=>folded&&k.includes("qfold")?"1":null}});
+    assert.match(node.innerHTML,/quota-batt-meta[^"]*">上次读取</);
+    assert.match(node.innerHTML,/84%/);
+  }
+});

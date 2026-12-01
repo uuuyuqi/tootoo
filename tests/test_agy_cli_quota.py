@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 import json
 import os
 import sys
@@ -343,6 +344,40 @@ class AgyCliQuotaTest(unittest.TestCase):
             self.assertEqual(result["status"]["reason"], "cli_auth")
             self.assertFalse(cli._cache_path().exists())
 
+    def test_background_oauth_keeps_only_last_known_unexpired_windows(self):
+        raw = report()
+        now = time.time()
+        gemini = raw["command"]["data"]["groups"][1]["buckets"]
+        for item, ttl in zip(gemini, (300, 3600)):
+            item["reset_time"] = datetime.fromtimestamp(now + ttl, timezone.utc).isoformat()
+        encoded = json.dumps(raw).encode()
+        with patch.object(cli, "_find_agy", return_value=Path(sys.executable)), patch.object(
+                cli, "_exec", side_effect=[(b"1.5.21", None), (encoded, None),
+                                           (b"1.5.21", None), (None, "cli_oauth"),
+                                           (b"1.5.21", None), (encoded, None)]) as launch:
+            self.assertIsNotNone(self.read_until_settled()["quota"])
+            initial_generation = cli.agy_quota_generation()
+            cli.fetch_agy_cli_quota(True, force=True)
+            self.assertNotEqual(cli.wait_for_agy_quota_update(initial_generation, timeout=2), initial_generation)
+            result = cli.fetch_agy_cli_quota(True)
+            self.assertEqual(result["status"]["reason"], "cli_oauth")
+            self.assertEqual(result["status"]["cache_state"], "stale")
+            self.assertTrue(result["quota"]["historical"])
+            self.assertEqual({b["id"] for b in result["quota"]["buckets"]}, {"gemini_5h", "gemini_7d"})
+            self.assertTrue(cli._cache_path().exists())
+            with patch.object(cli.time, "time", return_value=now + 600):
+                quota = cli.fetch_agy_cli_quota(True)["quota"]
+                self.assertEqual([b["id"] for b in quota["buckets"]], ["gemini_7d"])
+            with patch.object(cli.time, "time", return_value=now + 3601):
+                self.assertIsNone(cli.fetch_agy_cli_quota(True)["quota"])
+            self.assertEqual(launch.call_count, 4)
+            self.assertAlmostEqual(cli._cache_until - time.monotonic(), 900, delta=2)
+            cli._cache_until = 0.0
+            generation = cli.agy_quota_generation()
+            cli.fetch_agy_cli_quota(True)
+            self.assertNotEqual(cli.wait_for_agy_quota_update(generation, timeout=2), generation)
+            self.assertNotIn("historical", cli.fetch_agy_cli_quota(True)["quota"])
+
     def test_streamed_login_prompt_stops_before_timeout(self):
         stub = self.home / "fake-agy"
         for fd, chunks in (
@@ -357,9 +392,10 @@ class AgyCliQuotaTest(unittest.TestCase):
             stub.chmod(0o700)
             start = time.monotonic()
             self.assertEqual(cli._exec(stub, ["-p", "/usage"], self.home, os.environ, 4, 4096),
-                             (None, "cli_auth"))
+                             (None, "cli_oauth"))
             self.assertLess(time.monotonic() - start, 2)
         self.assertFalse(cli._explicit_auth_failure(b"Print mode: not authenticated, trying silent auth"))
+        self.assertEqual(cli._auth_reason(b"You are not logged in"), "cli_auth")
 
     def test_auth_breaker_requires_force_and_success_clears_it(self):
         encoded = json.dumps(report()).encode()
