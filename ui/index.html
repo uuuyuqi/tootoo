@@ -6457,7 +6457,8 @@
     content: ""; position: absolute; inset: 8px auto 8px 0; width: 3px;
     border-radius: 0 3px 3px 0; background: var(--tool-ink);
   }
-  .agent-identity { min-width: 0; display: flex; align-items: center; gap: 6px; }
+  .agent-identity { min-width: 0; max-width: 100%; display: flex; align-items: center; gap: 6px; }
+  .agent-identity .agent-plan { min-width: 0; max-width: 48%; overflow: hidden; text-overflow: ellipsis; font-size: 10px; }
   .agent-usage .agent-name {
     min-width: 0; display: flex; align-items: center; gap: 6px;
     font-family: var(--font-mono);
@@ -6537,8 +6538,8 @@
   .quota-batt-chip.is-pinned { color:var(--blue); }
   .quota-batt-head { display:flex; align-items:center; justify-content:space-between; gap:7px; margin-bottom:4px; }
   .quota-batt-single-label { display:flex; align-items:baseline; min-width:0; }
-  .quota-batt-single-label > .quota-batt-source { max-width:76px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .quota-batt-source { color:var(--muted); margin-inline-start:5px; font-size:10px; }
+  .quota-batt-single-label > .quota-batt-group { max-width:76px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .quota-batt-group { color:var(--muted); margin-inline-start:5px; font-size:10px; }
   .quota-batt-windows,.quota-batt-pools { display:grid; gap:6px 0; }
   .quota-batt-windows { grid-template-columns:repeat(var(--quota-lanes),minmax(0,1fr)); }
   .quota-batt-windows > .quota-batt-window { padding:0 7px; min-width:0; }
@@ -6905,9 +6906,6 @@
   .agent-item[data-agent="grokbot"] { scroll-margin-top: 12px; }
   .agent-item[data-agent="grokbot"] .agent-stats { grid-template-columns: 1fr 1.65fr 1fr; }
   .agent-item[data-agent="grokbot"] .agent-top { flex-wrap: wrap; gap: 4px 8px; }
-  .grokbot-identity { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
-  .grokbot-identity .agent-name { flex: none; white-space: nowrap; }
-  .grokbot-plan { font-size: 10px; margin-left: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .agent-item[data-agent="grokbot"] .agent-top > .grokbot-meta { margin-left: auto; }
   .mb-cfg-chips button.on {
     background: var(--active-bg);
@@ -11980,7 +11978,7 @@ function chooseQuotaBattery(pools, pinnedKey) {
     (item.remain===best.remain && item.priority<best.priority) ? item : best, null), pinned:!!pin};
 }
 
-function renderQuotaBattery(tool, label, pools, source = "", heading = "额度", tooltip = "", showSingleSource = false) {
+function renderQuotaBattery(tool, label, pools, source = "", heading = "额度", tooltip = "") {
   const folded = localStorage.getItem(`tootoo_qfold_${tool}`) === "1";
   const pinKey = localStorage.getItem(`tootoo_qpin_${tool}`);
   const {flat, chosen, pinned} = chooseQuotaBattery(pools, pinKey);
@@ -11996,20 +11994,20 @@ function renderQuotaBattery(tool, label, pools, source = "", heading = "额度",
   const pin = (it, name)=>chip(it,pinIcon,"pin",`钉选 ${name} ${it.period} 为折叠预览`);
   const labelHtml = it=>`<span class="quota-batt-label">${esc(it.period)}</span>`;
   const singlePeriod = it => ({...it, period:it.label || it.period});
-  const inlineSource = tool==="antigravity" ? pools[0].name : showSingleSource ? source : "";
-  const singleLabel = it => inlineSource
-    ? `<span class="quota-batt-single-label">${labelHtml(it)}<span class="quota-batt-source">${esc(inlineSource)}</span></span>`
+  const inlineGroup = tool === "antigravity" ? pools[0].name : "";
+  const singleLabel = it => inlineGroup
+    ? `<span class="quota-batt-single-label">${labelHtml(it)}<span class="quota-batt-group">${esc(inlineGroup)}</span></span>`
     : labelHtml(it);
   const details = [tooltip || (source ? "来源："+source : ""), !more && tool==="antigravity" ? pools[0].name : "", !more ? single.title : ""].filter(Boolean).join(" · ");
   let body;
   if (folded) {
     body = `<div class="quota-battery-line quota-battery-line--compact">${more ? chip(chosen,esc(chosen.caption),"cycle","切换折叠预览（含自动最低余量）") : singleLabel(singlePeriod(chosen))}
-      ${quotaBattery(chosen.remain,6)}${value(chosen)}<span class="quota-batt-meta quota-batt-more">${esc([chosen.resetAt,more ? "+"+more+"项" : inlineSource ? "" : source].filter(Boolean).join(" · "))}</span>${toggle}</div>`;
+      ${quotaBattery(chosen.remain,6)}${value(chosen)}<span class="quota-batt-meta quota-batt-more">${esc([chosen.resetAt,more ? "+"+more+"项" : ""].filter(Boolean).join(" · "))}</span>${toggle}</div>`;
   } else if (!more) {
     body = `<div class="quota-battery-line">${singleLabel(singlePeriod(single))}${quotaBattery(single.remain,14)}${value(single)}${timer(single)}${toggle}</div>`;
   } else {
     const slot = (it, pool)=>`<span class="quota-batt-reveal">${timer(it)}${pin(it,pool.name)}</span>`;
-    const head = `<div class="quota-batt-head"><span><strong class="quota-batt-label">${heading}</strong>${source ? `<span class="quota-batt-source">${esc(source)}</span>` : ""}</span>${toggle}</div>`;
+    const head = `<div class="quota-batt-head"><span><strong class="quota-batt-label">${heading}</strong></span>${toggle}</div>`;
     const windowCell = (it,pool,stacked,segments)=>`<div class="quota-batt-window"${it.title ? ` title="${esc(it.title)}"` : ""}>${stacked
       ? `<div class="quota-batt-window-top">${labelHtml(it)}${slot(it,pool)}${value(it)}</div>${quotaBattery(it.remain,segments)}`
       : `${labelHtml(it)}${quotaBattery(it.remain,segments)}${value(it)}${slot(it,pool)}`}</div>`;
@@ -12035,7 +12033,7 @@ function renderGrokCliQuota(t, now = Date.now()/1000) {
   if (b.resets_at <= now) return renderQuotaBatteryStatus(period, "缓存过期", "expired");
   return renderQuotaBattery("grok", t.label, [{name:t.label, items:[{
     key:b.key, period, title:b.label, remain:Math.round(100-b.used_percent), resetAt:fmtResetTime(b.resets_at),
-  }]}], q.plan || "本地日志", "额度", grokCliQuotaTitle(q,b), true);
+  }]}], "本地日志", "额度", q.unified_billing && b.id === "weekly" ? "来源：本地日志 · 统一计费周池" : "来源：本地日志");
 }
 
 function renderQuotaBatteryStatus(label, text, mode) {
@@ -12057,6 +12055,20 @@ function updateQuotaBatteryPreference(tool, action, key, keys) {
   }
 }
 
+function renderAgentIdentity(label, quota, tool = "") {
+  const prettyCodexPlan = {free:"Free",go:"Go",plus:"Plus",pro:"Pro",prolite:"Pro Lite",pro_lite:"Pro Lite",
+    team:"Team",business:"Business",enterprise:"Enterprise",edu:"Edu",education:"Edu"};
+  const rawPlan = quota?.plan;
+  const displayPlan = tool === "codex" && typeof rawPlan === "string"
+    ? prettyCodexPlan[rawPlan.trim().toLowerCase()] || "" : rawPlan;
+  const plans = [...new Set([displayPlan, quota?.plan_tier]
+    .map(value => typeof value === "string" ? value.trim().slice(0, 48) : "")
+    .filter(value => value && value !== label))];
+  const plan = plans.join(" · ");
+  return `<div class="agent-identity"><span class="agent-name"><span class="agent-name-text">${esc(label)}</span></span>${plan
+    ? `<span class="quota-badge agent-plan" title="${esc(plan)}">${esc(plan)}</span>` : ""}</div>`;
+}
+
 function renderGrokBotAgent(g, q) {
   const bucket = pickGrokBotWeeklyQuota(q);
   const expired = grokBotQuotaExpired(q);
@@ -12073,14 +12085,11 @@ function renderGrokBotAgent(g, q) {
   const readAt = bucket ? fmtDate(q.read_at) : "";
   const resetAt = bucket ? fmtResetTime(bucket.resets_at) : "";
   const rem = bucket ? Math.max(0, Math.min(100, 100-bucket.used_percent)) : null;
-  const plan = [q?.plan, q?.plan_tier].map(x => typeof x === "string" ? x.trim().slice(0, 48) : "").filter(Boolean).join(" · ");
   const warn = bucket && q.would_refuse_send === true ? '<div class="grokbot-warning">Grok Bot 可能暂时拒绝发送消息，请留意周额度。</div>' : "";
   const val = (label, value) => `<div class="stat-cell"><span class="stat-lbl">${label}</span><strong class="stat-val">${value}</strong></div>`;
   return `<div class="agent-item agent-usage" data-agent="grokbot" style="--tool-ink:var(--grok-accent)">
     <div class="agent-top">
-      <div class="grokbot-identity"><span class="agent-name">Grok Bot</span>
-        ${plan && bucket ? `<span class="quota-badge grokbot-plan" title="${esc(plan)}">${esc(plan)}</span>` : ""}
-      </div>
+      ${renderAgentIdentity("Grok Bot", q)}
       <div class="grokbot-stats" title="${last ? "最近活跃 " + esc(last) : "本地消息记录"}">
         ${val("会话",Number.isFinite(g?.sessions) && g.sessions >= 0 ? count(g.sessions)+" 个" : "—")}
         ${val("交互", Number.isFinite(g?.user_messages) && Number.isFinite(g?.bot_replies) ? `${count(g.user_messages)} 问 / ${count(g.bot_replies)} 答` : "—")}
@@ -12257,7 +12266,7 @@ function renderAgents(d) {
 
         return `<div class="agent-item agent-usage" style="--tool-ink:${accent}">
           <div class="agent-top">
-            <div class="agent-identity"><span class="agent-name"><span class="agent-name-text">${esc(t.label)}</span></span></div>
+            ${renderAgentIdentity(t.label, t.quota, t.tool)}
             <span class="agent-vol">
               <span class="agent-vol-num">${splitNumUnit(fmtNum(t.tokens))}</span>
               <span class="agent-share-pill" style="color:${accent}">${share}%</span>

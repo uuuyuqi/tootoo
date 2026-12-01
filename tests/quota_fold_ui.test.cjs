@@ -99,3 +99,24 @@ test("all official harnesses share short period labels in both card states",()=>
   assert.ok(lists[0].innerHTML.includes('class="quota-label-name">周</span>'));
   assert.equal(lists[0].innerHTML,lists[1].innerHTML);
 });
+
+test("tool headers share the plan badge; sources stay out of the battery text", () => {
+  const {ctx,prefs,lists}=kit();
+  for (const folded of ["0","1"]) {
+    for (const tool of ["antigravity","codex"]) prefs.set(`tootoo_qfold_${tool}`,folded);
+    ctx.renderAgents({kpi:{tokens:4},tools:[
+      {tool:"antigravity",label:"Antigravity (agy)",tokens:3,quota:{source:"cli",buckets:[
+        {...buckets[1],key:"gemini_7d"},{...buckets[2],key:"cg_5h"}]}},
+      {tool:"codex",label:"Codex CLI",tokens:1,quota:{source:"app_server",plan:"pro",buckets:[buckets[1]]}},
+    ]});
+    const result=lists[0].innerHTML;
+    assert.equal(result,lists[1].innerHTML);
+    assert.equal((result.match(/class="quota-badge agent-plan"/g)||[]).length,1);
+    assert.match(result,/Codex CLI<\/span><\/span><span class="quota-badge agent-plan" title="Pro">Pro<\/span>/);
+    assert.match(result,/title="来源：当前 CLI 账号"/);
+    assert.match(result,/title="来源：AGY CLI"/);
+    assert.doesNotMatch(result,/>AGY CLI<|>当前 CLI 账号</);
+    assert.match(ctx.renderAgentIdentity("Antigravity (agy)",{plan:"Google AI Ultra"}),/>Google AI Ultra</);
+    assert.doesNotMatch(ctx.renderAgentIdentity("Grok Bot",{plan:"Grok Bot"}),/agent-plan/);
+  }
+});

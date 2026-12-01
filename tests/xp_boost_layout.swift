@@ -292,9 +292,9 @@ final class LayoutHarness: NSObject, NSApplicationDelegate, WKNavigationDelegate
               const text = document.getElementById('tqPct');
               const name = document.getElementById('tqName');
               if (!card || card.getBoundingClientRect().width <= 0 ||
-                  card.querySelector('.grokbot-plan')?.textContent !== 'Fixture Plan' ||
-                  card.querySelector('.quota-pct-label')?.textContent !== '剩' ||
-                  card.querySelector('.quota-pct-value')?.textContent !== '37%' ||
+                  card.querySelector('.agent-identity .agent-plan')?.textContent !== 'Fixture Plan' ||
+                  card.querySelector('.quota-batt-label')?.textContent !== '周' ||
+                  card.querySelector('.quota-batt-value')?.textContent !== '37%' ||
                   name.textContent !== 'Grok Bot 周' || text.textContent !== '剩 37%')
                 throw Error('Grok Bot quota card and native pin failed to render');
               if (card.scrollWidth > card.clientWidth + 2 ||

@@ -60,6 +60,11 @@ def _bucket(raw, now):
     return {"used_percent": used, "window_minutes": mins, "resets_at": reset}
 
 
+def _plan_type(value):
+    # Subscription enum from the existing rate-limit response, not account data.
+    return value if isinstance(value, str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,39}", value) else None
+
+
 def parse_rate_limits(result, now):
     if not isinstance(result, dict):
         return None
@@ -73,8 +78,10 @@ def parse_rate_limits(result, now):
     secondary = _bucket(limit.get("secondary"), now)
     if primary is None and secondary is None:
         return None
+    plan = _plan_type(limit.get("planType"))
     return {"limit_id": "codex", "primary": primary, "secondary": secondary, "ts": now,
-            "source": "app_server", "freshness": "live", "account_scope": "current_cli"}
+            "source": "app_server", "freshness": "live", "account_scope": "current_cli",
+            **({"plan": plan} if plan else {})}
 
 
 def _homebrew_admin_gid():
@@ -409,7 +416,9 @@ def _cache_file(key):
 
 
 def _stored(quota):
-    return {"fetched_at": quota["ts"], "primary": quota["primary"], "secondary": quota["secondary"]}
+    plan = _plan_type(quota.get("plan"))
+    return {"fetched_at": quota["ts"], "primary": quota["primary"], "secondary": quota["secondary"],
+            **({"plan": plan} if plan else {})}
 
 
 def _normalized_snapshot(record, now):
@@ -427,7 +436,9 @@ def _normalized_snapshot(record, now):
                        if isinstance(bucket, dict) else None)
     if not any(slots.values()):
         return None
-    return {"source": "app_server", "account_scope": "current_cli", "limit_id": "codex", "ts": ts, **slots}
+    plan = _plan_type(record.get("plan"))
+    return {"source": "app_server", "account_scope": "current_cli", "limit_id": "codex", "ts": ts,
+            **slots, **({"plan": plan} if plan else {})}
 
 
 def _load_snapshot(key):

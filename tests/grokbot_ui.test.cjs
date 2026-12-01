@@ -68,7 +68,7 @@ test('Grok Bot activity stays distinct from token and cost telemetry, including 
   assert.match(card(),/Grok Bot[\s\S]*会话<\/span><strong[^>]*>2 个[\s\S]*交互<\/span><strong[^>]*>5 问 \/ 4 答[\s\S]*回复中位<\/span><strong[^>]*>3.12s/);
   assert.match(card(),/class="quota-batt-label">周<\/span>/);
   assert.match(card(),/已用 100\.0% · 本地缓存 · 读取 [^"]* · 不计总 Token[\s\S]*quota-batt-meter--empty[\s\S]*aria-label="周额度剩余 0%"[\s\S]*>2h<\/span>[\s\S]*拒绝发送/);
-  assert.match(card(),/class="grokbot-identity"><span class="agent-name">Grok Bot<\/span>\s*<span class="quota-badge grokbot-plan"[^>]*>Grok Bot Plan · Premium<\/span>\s*<\/div>\s*<div class="grokbot-stats"/);
+  assert.match(card(),/class="agent-identity"><span class="agent-name"><span class="agent-name-text">Grok Bot<\/span><\/span><span class="quota-badge agent-plan"[^>]*>Grok Bot Plan · Premium<\/span>\s*<\/div>\s*<div class="grokbot-stats"/);
   assert.doesNotMatch(card(),/云端推理不落盘/);
   assert.doesNotMatch(card(),/stat-lbl">(?:费用|Token|模型)|暂无本地会话数据/);
   data.grokbot=null;
@@ -162,7 +162,7 @@ function cliQuota(used=22, reset=now+1000, plan='SuperGrok') {
   ]};
 }
 
-test('Grok CLI renders official percentage and plan in the battery, not stale values', () => {
+test('Grok CLI renders plan in the card header and official percentage in the battery', () => {
   for (const isPopover of [false,true]) {
     const f=fixture(isPopover);
     const t={tool:'grok',label:'Grok CLI',tokens:30,requests:1,quota:cliQuota()};
@@ -170,12 +170,16 @@ test('Grok CLI renders official percentage and plan in the battery, not stale va
     f.ctx.renderAgents(data);
     const card=()=>f.nodes[isPopover ? 'agentListPop' : 'agentList'].innerHTML;
     assert.match(card(),/class="quota-batt-label">周<\/span>/);
-    assert.match(card(),/统一计费周池[\s\S]*quota-batt-source">SuperGrok[\s\S]*aria-label="周额度剩余 78%"/);
+    assert.match(card(),/agent-name-text">Grok CLI<\/span><\/span><span class="quota-badge agent-plan"[^>]*>SuperGrok<\/span>/);
+    const battery = card().slice(card().indexOf('class="quota-battery-tray"'));
+    assert.match(battery,/统一计费周池[\s\S]*aria-label="周额度剩余 78%"/);
+    assert.doesNotMatch(battery,/SuperGrok|>本地日志</);
     f.ctx.renderTopQuota(data);
     assert.equal(f.nodes.tqName.textContent,'Grok CLI 周');
     t.quota=cliQuota(0,now+1000,'');
     f.ctx.renderAgents(data);
-    assert.match(card(),/quota-batt-source">本地日志[\s\S]*aria-label="周额度剩余 100%"/);
+    assert.match(card(),/来源：本地日志[\s\S]*aria-label="周额度剩余 100%"/);
+    assert.doesNotMatch(card(),/agent-plan|>本地日志</);
     t.quota=cliQuota(22,now-1);
     f.ctx.renderAgents(data);
     assert.match(card(),/class="quota-batt-label">周<[\s\S]*quota-batt-meter--expired[\s\S]*缓存过期/);

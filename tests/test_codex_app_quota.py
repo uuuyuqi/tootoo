@@ -241,6 +241,17 @@ send({"id":2,"result":{"rateLimits":{"limitId":"codex","primary":None,
             result = quota._probe(exe, cwd, {}, threading.Event(), .12)
         self.assertEqual(result["status"]["reason"], "cli_timeout")
 
+    def test_quota_plan_metadata_kept_on_same_snapshot_only(self):
+        limits = {"planType": "pro", "primary": {"usedPercent": 11, "windowDurationMins": 10080}}
+        raw = {"rateLimits": limits}
+        parsed = quota.parse_rate_limits(raw, 100)
+        self.assertEqual(parsed["plan"], "pro")
+        self.assertEqual(quota._normalized_snapshot(quota._stored(parsed), 101)["plan"], "pro")
+        limits["planType"] = "user@example.com"
+        self.assertNotIn("plan", quota.parse_rate_limits(raw, 100))
+        del limits["planType"]
+        self.assertNotIn("plan", quota.parse_rate_limits(raw, 100))
+
     def test_parse_no_conflation_zero_expiry_and_invalid_profile(self):
         def b(p, t):
             return {"usedPercent": p, "windowDurationMins": 10080, "resetsAt": t}
