@@ -20,6 +20,7 @@ import quota_runtime
 
 _TTL = 180
 _FAILURE_TTL = 60
+_TIMEOUT_BACKOFF = (60, 120, 240, 480, 900)
 _FORCE_DEBOUNCE = 2.0
 _MAX_AGE = 24 * 60 * 60
 _CACHE_NAME = "agy_cli_quota_cache.json"
@@ -41,6 +42,7 @@ _cache_result = None
 _cache_until = 0.0
 _last_force = None
 _cache_reason = None
+_timeout_streak = 0
 _pending = None
 
 
@@ -169,11 +171,22 @@ def _safe_settings(home):
         return False
 
 
+_AUTH_REQUIRED = re.compile(
+    rb"\b(?:authentication required|not authenticated(?!, trying silent auth)|"
+    rb"not signed in|not logged in|reauthentication required)\b", re.I,
+)
+_INTERACTIVE_AUTH = re.compile(
+    rb"(?:^|[\r\n])[ \t]*(?:authentication required\b|"
+    rb"waiting for authentication\b|(?:or, )?paste the authorization code\b|"
+    rb"https://accounts\.google\.com/o/oauth2/(?:v2/)?auth\?)"
+    rb"|\b(?:triggering interactive OAuth|starting (?:OAuth authentication|OAuth) flow)\b",
+    re.I,
+)
+
+
 def _explicit_auth_failure(raw):
-    # Only explicit absence/re-auth signals invalidate the account's previous
-    # sample. Normal network errors and a temporarily locked keychain do not.
-    return re.search(rb"\b(?:authentication required|not authenticated|not signed in|not logged in|reauthentication required)\b",
-                     raw.lower()) is not None
+    # A silent-auth attempt alone does not invalidate the previous sample.
+    return _AUTH_REQUIRED.search(raw) is not None or _INTERACTIVE_AUTH.search(raw) is not None
 
 
 def _exec(exe, args, cwd, env, timeout, cap, cancelled=None):
@@ -211,12 +224,18 @@ def _exec(exe, args, cwd, env, timeout, cap, cancelled=None):
                         sel.unregister(ready.fileobj)
                         continue
                     if ready.fileobj is proc.stderr:
-                        # Bounded, in-memory only. Never report/write stderr.
-                        diagnostics.extend(block[:max(0, 16384 - len(diagnostics))])
+                        # Keep the tail so a late prompt (or one split across
+                        # reads) is detected. Never return or log stderr.
+                        diagnostics.extend(block)
+                        del diagnostics[:-16384]
+                        if _INTERACTIVE_AUTH.search(diagnostics):
+                            return None, "cli_auth"
                         continue
                     data.extend(block)
                     if len(data) > cap:
                         return None, "cli_output_limit"
+                    if usage and not data.lstrip()[:1] in (b"{", b"[") and _INTERACTIVE_AUTH.search(data):
+                        return None, "cli_auth"
             if _explicit_auth_failure(diagnostics):
                 return None, "cli_auth"
         return None, "cli_timeout"
@@ -350,8 +369,9 @@ def _purge_snapshot():
 
 
 def _cancel(purge=False):
-    global _cache_key, _cache_result, _cache_until, _cache_reason, _last_force
+    global _cache_key, _cache_result, _cache_until, _cache_reason, _last_force, _timeout_streak
     _cache_key, _cache_result, _cache_until, _cache_reason, _last_force = None, None, 0, None, None
+    _timeout_streak = 0
     if _pending is not None:
         _pending[1].set()
     if purge:
@@ -368,7 +388,7 @@ def stop_agy_cli_quota():
 
 
 def _collect(home, binary, key, cancelled):
-    global _pending, _cache_result, _cache_until, _cache_reason
+    global _pending, _cache_result, _cache_until, _cache_reason, _timeout_streak
     result = _result("unavailable", "cli_execution")
     try:
         username = pwd.getpwuid(os.getuid()).pw_name
@@ -383,8 +403,16 @@ def _collect(home, binary, key, cancelled):
             elif not _safe_settings(home):
                 result = _result("unavailable", "cli_settings")
             elif _find_agy(home) == binary and _snapshot_key(home, binary) == key:
-                raw, reason = _exec(binary, ["-p", "/usage", "--output-format", "json"], cwd, env,
-                                    _USAGE_TIMEOUT, _MAX_RESPONSE, cancelled)
+                # AGY suppresses its browser opener in an SSH session. Guard
+                # the PATH-based Darwin launcher too, for older CLI versions.
+                with tempfile.TemporaryDirectory(prefix="tootoo-agy-bin-") as helpers:
+                    opener = Path(helpers) / "open"
+                    opener.write_text("#!/bin/sh\nexit 1\n", encoding="ascii")
+                    opener.chmod(0o700)
+                    probe_env = {**env, "PATH": helpers + ":" + env["PATH"],
+                                 "SSH_CONNECTION": "127.0.0.1 1 127.0.0.1 22", "SSH_TTY": "/dev/null"}
+                    raw, reason = _exec(binary, ["-p", "/usage", "--output-format", "json"], cwd, probe_env,
+                                        _USAGE_TIMEOUT, _MAX_RESPONSE, cancelled)
                 quota = parse_usage(raw, time.time()) if raw is not None else None
                 result = (_result("live", quota=quota) if quota else
                           _result("unavailable", reason or "cli_shape"))
@@ -396,7 +424,15 @@ def _collect(home, binary, key, cancelled):
             if not cancelled.is_set() and key == _cache_key:
                 quota = result["quota"]
                 _cache_reason = result["status"]["reason"]
-                _cache_until = time.monotonic() + (_TTL if quota else _FAILURE_TTL)
+                delay = _TTL if quota else _FAILURE_TTL
+                if _cache_reason == "cli_timeout":
+                    delay = _TIMEOUT_BACKOFF[_timeout_streak]
+                    _timeout_streak = min(_timeout_streak + 1, len(_TIMEOUT_BACKOFF) - 1)
+                else:
+                    _timeout_streak = 0
+                if _cache_reason == "cli_auth":
+                    delay = float("inf")  # Only an explicit refresh can retry this scope.
+                _cache_until = time.monotonic() + delay
                 if quota:
                     # Normalize away arbitrary/possibly identifying CLI labels.
                     _cache_result = _validated_snapshot(_only_quota(quota), time.time())

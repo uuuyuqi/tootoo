@@ -6492,6 +6492,7 @@
   .quota-battery-line { display:grid; grid-template-columns:auto minmax(0,1fr) max-content max-content 20px; align-items:center; gap:6px; }
   .quota-battery-line--compact { grid-template-columns:auto 45px max-content minmax(0,1fr) 20px; }
   .quota-battery-line--status { grid-template-columns:auto minmax(0,1fr) max-content; }
+  .quota-auth-note { display:flex; align-items:center; justify-content:space-between; gap:8px; color:var(--muted); font-size:11px; }
   .quota-batt-meter { display:flex; align-items:center; min-width:0; }
   .quota-batt-shell {
     display:grid; flex:1; min-width:0; grid-template-columns:repeat(var(--batt-count),minmax(0,1fr));
@@ -11234,6 +11235,7 @@ function agyQuotaDiagnostic(status) {
       cli_missing: "未找到 AGY CLI", cli_version: "AGY CLI 版本暂不支持",
       cli_settings: "当前 CLI 设置不允许查询 /usage",
       cli_execution: "本地 AGY 命令没能完成", cli_timeout: "AGY 查询超时",
+      cli_auth: "后台没能复用 AGY 登录态。若终端 /usage 正常，直接重试；否则在终端完成登录后再试。",
       cli_exit: "AGY 命令查询失败", cli_output_limit: "AGY 返回的数据过大",
       cli_shape: "CLI 返回中没有可识别的额度数据",
     };
@@ -11377,7 +11379,8 @@ function renderTopQuota(d) {
     if (selected) break;
   }
 
-  const agyLoading = d.quota_status?.antigravity?.state === "loading";
+  const agyStatus = d.quota_status?.antigravity;
+  const agyLoading = agyStatus?.state === "loading";
   const codexLoading = d.quota_status?.codex?.state === "loading";
   const loading = !selected && (mode === "auto" ? agyLoading || codexLoading
     : mode === "codex" ? codexLoading : !!keyMap[mode] && agyLoading);
@@ -11388,11 +11391,14 @@ function renderTopQuota(d) {
     document.getElementById("tqName").textContent = name;
     const pct = document.getElementById("tqPct");
     const expiredGrok = mode === "grokbot" && grokBotQuotaExpired(quotas.grokbot || d.grokbot?.quota);
-    pct.textContent = loading ? "读取中…" : expiredGrok ? "待刷新" : "暂无数据";
+    const agyAuthUnavailable = !!keyMap[mode] && agyStatus?.selected_source === "cli" &&
+      agyStatus.reason === "cli_auth";
+    pct.textContent = loading ? "读取中…" : expiredGrok ? "待刷新" : agyAuthUnavailable ? "额度不可用" : "暂无数据";
     pct.style.color = "var(--muted)";
     document.getElementById("tqFill").style.width = "0%";
     document.getElementById("tqRst").textContent = "";
     box.title = loading ? "正在读取选定的官方额度…" : expiredGrok ? "Grok Bot 额度缓存已过期 · 等待刷新"
+      : agyAuthUnavailable ? agyQuotaDiagnostic(agyStatus)
       : "选定的额度暂无数据；如需自动切换，请在设置中选择「自动」";
     box.classList.add("show");
     return;
@@ -12240,6 +12246,14 @@ function renderAgents(d) {
             d.quota_status?.[t.tool]?.state === "loading") {
           quotaHtml = renderQuotaBatteryStatus("官方额度","读取中…","loading");
         }
+        const quotaStatus = d.quota_status?.[t.tool];
+        if (!quotaHtml && t.tool === "antigravity" && quotaStatus?.selected_source === "cli" &&
+            quotaStatus.state === "unavailable" && quotaStatus.reason === "cli_auth") {
+          quotaHtml = `<div class="quota-battery-tray quota-auth-note" title="后台没有复用 AGY 登录态；若终端 /usage 正常，直接重试">
+            <span>官方额度暂不可用 · 仅显示本机用量</span>
+            <button type="button" class="quota-edit-btn" data-agy-quota-retry aria-label="重试读取 AGY 额度">重试</button>
+          </div>`;
+        }
 
         return `<div class="agent-item agent-usage" style="--tool-ink:${accent}">
           <div class="agent-top">
@@ -12293,6 +12307,10 @@ function renderAgents(d) {
           openQuotaModal(btn.dataset.qtool, btn.dataset.qlabel, btn.dataset.qparent);
         });
       });
+      el.querySelectorAll("[data-agy-quota-retry]").forEach(btn=>btn.addEventListener("click",()=>{
+        btn.disabled = true;
+        fetchTelemetry(true).finally(()=>{ btn.disabled = false; });
+      }));
       el.querySelectorAll("[data-qb-action]").forEach(btn=>btn.addEventListener("click",()=>{
         const {qbTool:tool,qbAction:action,qbKey:key}=btn.dataset;
         const keys=JSON.parse(btn.closest("[data-qb-foldable]").dataset.qbKeys);

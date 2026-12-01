@@ -143,9 +143,16 @@ class AgyCliQuotaTest(unittest.TestCase):
         def fake(exe, args, cwd, env, *_):
             self.assertTrue(Path(cwd).is_dir())
             self.assertFalse(list(Path(cwd).iterdir()))
-            self.assertEqual(set(env), {"HOME", "USER", "LOGNAME", "PATH", "LANG", "NO_COLOR"})
+            base_env = {"HOME", "USER", "LOGNAME", "PATH", "LANG", "NO_COLOR"}
             if args == ["--version"]:
+                self.assertEqual(set(env), base_env)
                 return b"agy 1.5.15\n", None
+            self.assertEqual(set(env), base_env | {"SSH_CONNECTION", "SSH_TTY"})
+            helpers, path = env["PATH"].split(":", 1)
+            self.assertEqual(path, "/usr/bin:/bin:/usr/sbin:/sbin")
+            opener = Path(helpers) / "open"
+            self.assertEqual(opener.read_text(), "#!/bin/sh\nexit 1\n")
+            self.assertTrue(os.access(opener, os.X_OK))
             self.assertEqual(args, ["-p", "/usage", "--output-format", "json"])
             return json.dumps(report()).encode(), None
         with patch.object(cli, "_find_agy", return_value=Path(sys.executable)), patch.object(cli, "_exec", side_effect=fake) as launch:
@@ -335,6 +342,66 @@ class AgyCliQuotaTest(unittest.TestCase):
             self.assertIsNone(result["quota"])
             self.assertEqual(result["status"]["reason"], "cli_auth")
             self.assertFalse(cli._cache_path().exists())
+
+    def test_streamed_login_prompt_stops_before_timeout(self):
+        stub = self.home / "fake-agy"
+        for fd, chunks in (
+            (2, [b"warning\n" * 2400, b"\nAuthentication re", b"quired. Please visit the URL to log in:\n"]),
+            (1, [b"\nWaiting for authentication (timeout 60s)...\n"]),
+            (2, [b"Print mode: triggering interactive OAuth\n"]),
+            (2, [b"  https://accounts.google.com/o/oauth2/v2/auth?state=synthetic\n"]),
+        ):
+            stub.write_text(f"#!{sys.executable}\nimport os,time\n"
+                            f"for block in {chunks!r}:\n os.write({fd},block)\n time.sleep(.04)\n"
+                            "time.sleep(30)\n")
+            stub.chmod(0o700)
+            start = time.monotonic()
+            self.assertEqual(cli._exec(stub, ["-p", "/usage"], self.home, os.environ, 4, 4096),
+                             (None, "cli_auth"))
+            self.assertLess(time.monotonic() - start, 2)
+        self.assertFalse(cli._explicit_auth_failure(b"Print mode: not authenticated, trying silent auth"))
+
+    def test_auth_breaker_requires_force_and_success_clears_it(self):
+        encoded = json.dumps(report()).encode()
+        with patch.object(cli, "_find_agy", return_value=Path(sys.executable)), patch.object(
+                cli, "_exec", side_effect=[(b"1.5.21\n", None), (None, "cli_auth"),
+                                           (b"1.5.21\n", None), (encoded, None)]) as launch:
+            self.assertEqual(self.read_until_settled()["status"]["reason"], "cli_auth")
+            self.assertEqual(cli._cache_until, float("inf"))
+            for _ in range(5):
+                self.assertEqual(cli.fetch_agy_cli_quota(True)["status"]["reason"], "cli_auth")
+            self.assertEqual(launch.call_count, 2)
+            cli.fetch_agy_cli_quota(True, force=True)
+            recovered = self.read_until_settled()
+            self.assertIsNotNone(recovered["quota"])
+            self.assertIsNone(recovered["status"]["reason"])
+            self.assertEqual(launch.call_count, 4)
+
+    def test_timeout_backoff_caps_and_resets_after_success(self):
+        encoded = json.dumps(report()).encode()
+        outcome = (None, "cli_timeout")
+
+        def execute(_exe, args, *_):
+            return (b"1.5.21\n", None) if args == ["--version"] else outcome
+
+        with patch.object(cli, "_find_agy", return_value=Path(sys.executable)), patch.object(
+                cli, "_exec", side_effect=execute) as launch:
+            for n, expected in enumerate((60, 120, 240, 480, 900, 900), 1):
+                cli._cache_until = 0
+                self.assertEqual(self.read_until_settled()["status"]["reason"], "cli_timeout")
+                self.assertAlmostEqual(cli._cache_until - time.monotonic(), expected, delta=1)
+                self.assertEqual(launch.call_count, n * 2)
+            outcome = (encoded, None)
+            cli.fetch_agy_cli_quota(True, force=True)
+            self.assertIsNotNone(self.read_until_settled()["quota"])
+            self.assertEqual(cli._timeout_streak, 0)
+            outcome = (None, "cli_timeout")
+            cli._cache_until = 0
+            generation = cli.agy_quota_generation()
+            cli.fetch_agy_cli_quota(True)
+            self.assertNotEqual(cli.wait_for_agy_quota_update(generation, timeout=1), generation)
+            self.assertAlmostEqual(cli._cache_until - time.monotonic(), 60, delta=1)
+            self.assertIsNotNone(cli.fetch_agy_cli_quota(True)["quota"])
 
     def test_real_sse_handler_wakes_all_subscribers_on_collector_completion(self):
         import http.client

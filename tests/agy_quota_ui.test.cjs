@@ -299,3 +299,31 @@ test('official AGY pairs each model without hiding unmatched windows or inventin
   assert.equal((single.match(/class="quota-batt-shell"/g)||[]).length,1);
   assert.match(single,/Claude \/ GPT[\s\S]*5h额度剩余 100%/);
 });
+
+test("AGY distinguishes background auth failure from an interactive logout", () => {
+  const code=html.slice(html.indexOf("function agyQuotaDiagnostic("),html.indexOf("function grokBotQuotaExpired("));
+  const ctx=vm.createContext({});
+  vm.runInContext(code,ctx);
+  assert.match(ctx.agyQuotaDiagnostic({state:"unavailable",selected_source:"cli",reason:"cli_auth"}),/后台没能复用 AGY 登录态.*终端 \/usage 正常，直接重试/);
+});
+
+test("AGY auth failure retains local use and offers only explicit retry, not a fake meter", async () => {
+  let onClick, attempts=0;
+  const retry={addEventListener:(_,bind)=>{onClick=bind;}};
+  const node={querySelectorAll:selector=>selector==="[data-agy-quota-retry]" ? [retry] : []};
+  const code=html.slice(html.indexOf("function renderQuotaDisclosure("), html.indexOf("let qcfgState = "));
+  const ctx=vm.createContext({state:{tool:"all"},esc:String,fmtNum:String,fmtCostRich:String,splitNumUnit:String,
+    document:{getElementById:()=>node},localStorage:{getItem:()=>null},fetchTelemetry:async force=>{assert.equal(force,true); attempts++;}});
+  vm.runInContext(code,ctx);
+  const tool={tool:"antigravity",label:"Antigravity",tokens:12345,cost:0,cache_hit:0};
+  ctx.renderAgents({kpi:{tokens:12345},tools:[tool],quota_status:{antigravity:{state:"unavailable",selected_source:"cli",reason:"cli_auth"}}});
+  assert.match(node.innerHTML,/agent-vol-num">12345</);
+  assert.match(node.innerHTML,/官方额度暂不可用 · 仅显示本机用量/);
+  assert.match(node.innerHTML,/data-agy-quota-retry/);
+  assert.doesNotMatch(node.innerHTML,/quota-batt-meter/);
+  assert.equal(attempts,0);
+  onClick();
+  assert.equal(attempts,1);
+  await Promise.resolve();
+  assert.equal(retry.disabled,false);
+});
