@@ -27,7 +27,7 @@ test("single quota uses a one-line battery; multiple windows stay in one tray an
   const {ctx}=kit();
   const draw=b=>ctx.renderQuotaBattery("codex","Codex",ctx.quotaBatteryPools(b,false,"Codex"),"本地日志");
   const single=draw([buckets[1]]);
-  assert.match(single,/quota-battery-line">[\s\S]*周额度[\s\S]*--batt-count:14[\s\S]*周额度剩余 88%[\s\S]*123/);
+  assert.match(single,/quota-battery-line">[\s\S]*class="quota-batt-label">周<[\s\S]*--batt-count:14[\s\S]*周额度剩余 88%[\s\S]*123/);
   assert.doesNotMatch(single,/data-qb-action="pin"|quota-batt-windows/);
   const multi=draw(buckets);
   assert.match(multi,/quota-batt-windows" style="--quota-lanes:3"/);
@@ -47,15 +47,15 @@ test("folded battery chooses lowest by default, supports pin, unpin and cycling 
   assert.match(draw(),/aria-expanded="true"/);
   ctx.updateQuotaBatteryPreference("codex","toggle","",keys);
   assert.equal(prefs.get("tootoo_qfold_codex"),"1");
-  assert.match(draw(),/月额度<\/button>[\s\S]*28%[\s\S]*\+2项[\s\S]*aria-expanded="false"/);
+  assert.match(draw(),/月<\/button>[\s\S]*28%[\s\S]*\+2项[\s\S]*aria-expanded="false"/);
   ctx.updateQuotaBatteryPreference("codex","cycle","",keys);
-  assert.match(draw(),/5h额度<\/button>[\s\S]*95%/);
+  assert.match(draw(),/5h<\/button>[\s\S]*95%/);
   ctx.updateQuotaBatteryPreference("codex","pin","10080",keys);
-  assert.match(draw(),/周额度<\/button>[\s\S]*88%[\s\S]*123/);
+  assert.match(draw(),/周<\/button>[\s\S]*88%[\s\S]*123/);
   ctx.updateQuotaBatteryPreference("codex","pin","10080",keys);
-  assert.match(draw(),/月额度<\/button>[\s\S]*28%/);
+  assert.match(draw(),/月<\/button>[\s\S]*28%/);
   prefs.set("tootoo_qpin_codex","missing");
-  assert.match(draw(),/月额度<\/button>[\s\S]*28%/);
+  assert.match(draw(),/月<\/button>[\s\S]*28%/);
 });
 
 test("loading, expired, and exhausted look distinct without inventing remaining percentages",()=>{
@@ -80,4 +80,22 @@ test("expanded timer and pin share a slot, including windows with no reset",()=>
   assert.match(html, /\.quota-batt-pin \{[^}]*opacity:0; pointer-events:none/);
   assert.match(html, /\.quota-batt-window:hover[^}]*visibility:hidden/);
   assert.match(html, /\.quota-batt-window:focus-within[^}]*opacity:1; pointer-events:auto/);
+});
+
+test("all official harnesses share short period labels in both card states",()=>{
+  const {ctx,prefs,lists}=kit();
+  const toolNames=["codex","claude","antigravity","kimi","omp","pi","opencode","qoder"];
+  for (const tool of toolNames) {
+    for (const folded of ["0","1"]) {
+      prefs.set(`tootoo_qfold_${tool}`,folded);
+      for (const [bucket,period] of [[{id:"weekly",label:"周额度"},"周"],[{window_minutes:300,label:"5 小时额度"},"5h"],[{id:"monthly",window_minutes:44640,label:"月额度"},"月"],[{window_minutes:43200},"30天"]]) {
+        const q={...bucket,used_percent:23};
+        const markup=ctx.renderQuotaBattery(tool,tool,ctx.quotaBatteryPools([q],tool==="antigravity",tool));
+        assert.ok(markup.includes(`class="quota-batt-label">${period}</span>`), `${tool} ${folded} ${period}`);
+      }
+    }
+  }
+  ctx.renderAgents({kpi:{tokens:5},tools:[{tool:"kimi",label:"Kimi",tokens:5,quota:{source:"local",primary:{...buckets[1],label:"周额度"}}}]});
+  assert.ok(lists[0].innerHTML.includes('class="quota-label-name">周</span>'));
+  assert.equal(lists[0].innerHTML,lists[1].innerHTML);
 });

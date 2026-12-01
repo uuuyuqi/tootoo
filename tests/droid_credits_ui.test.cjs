@@ -76,7 +76,7 @@ test("manual budget shows a separate rolling amount and a bounded remaining bar"
   for (const [percent, remaining, color] of [[0, 100, "good"], [76, 24, "warn"], [115, 0, "bad"]]) {
     const card = harness(budget(percent), 0).el("agentList").innerHTML;
     assert.match(card, /Factory 积分 · 已耗 0/);
-    assert.match(card, /预算（30天）/);
+    assert.match(card, /30天预算/);
     assert.match(card, /不是 Factory 套餐额度/);
     assert.match(card, new RegExp(`额度剩余 ${remaining}%`));
     assert.ok(card.includes(`quota-batt-${color}`));
