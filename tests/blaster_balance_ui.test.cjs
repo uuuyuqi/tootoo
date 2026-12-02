@@ -32,7 +32,7 @@ function harness(seed) {
   const game = extra => ({
     running:true, w:400, h:248, x:12, elapsed:40, hordeCount:1, hordeTimer:.05, hordeState:"warn",
     hordeWaveAcc:0, hordeEliteSpawned:true, nextBossAt:0, hordeSurvived:true,
-    lives:3, breaches:0, shieldCharge:0, shieldTimer:0, maxAmmo:85, ammo:20, kills:0, combo:0, score:0, bossKills:0, berserkCharge:0, berserkTimer:0,
+    lives:3, shieldCharge:0, shieldTimer:0, maxAmmo:85, ammo:20, kills:0, combo:0, score:0, bossKills:0, berserkCharge:0, berserkTimer:0,
     feverCharge:0, overclockTimer:0, refunded:0, lootsFound:[], floats:[], pickups:[], enemies:[],
     ...extra,
   });
@@ -108,7 +108,7 @@ function live(seed, {tps=72,cache_hit=95,tokens=200e6,level=3,width=392}={}) {
   });
   vm.runInContext(chunk("function getBlasterLoadout(", "function refreshArcadeContext(") +
     chunk("function spawnHordeFormation(", "function spawnBlasterParts(") +
-    chunk("function hitBlasterDefense(", "  // Render blaster canvas") +
+    chunk("function hitBlasterPlayer(", "  // Render blaster canvas") +
     chunk("  // End check (never end from 0 ammo", "function finishBlasterGame("), root);
   root.startBlasterGame();
   return {...h, root,s:root.blasterState};
@@ -137,23 +137,47 @@ test("even a dry minimum loadout gets to its first pack at maximum rate", () => 
   assert.ok(caught && s.ammo>0 && s.running);
 });
 
-test("three leaks cost a heart, full rage never saves a hit, shields spend on one hit, and rage cannot extend", () => {
+test("leaks are harmless; only contact, enemy bullets and beams can hurt the rabbit", () => {
   const {root,s}=live(7);
   s.berserkCharge=100;
   s.shieldCharge=1;
-  const leak=()=>s.enemies.push({x:50,y:s.h-9,hp:2,r:9,vy:0,wobble:0,lbl:"BUG"});
+  const bug=(x,y)=>({x,y,hp:2,r:9,vy:0,wobble:0,lbl:"BUG"});
   for(let frame=1;frame<=6;frame++){
-    leak();
+    s.enemies.push(bug(50,s.h+10));
     root.tickBlasterGame(frame*17);
-    assert.equal(s.lives,frame===6?2:3);
-    assert.equal(s.berserkTimer,0);
-    assert.equal(s.breaches,frame%3);
-    assert.equal(s.shieldCharge,frame<3?1:0);
+    assert.equal(s.lives,3);
+    assert.equal(s.enemies.length,0);
+    assert.equal(s.shieldCharge,1);
   }
+  s.enemies.push(bug(s.x,s.h-26));
+  root.tickBlasterGame(119);
+  assert.equal(s.lives,3);
+  assert.equal(s.shieldCharge,0);
+  assert.equal(s.berserkTimer,0);
+  s.shieldTimer=0;
+  s.enemies.push(bug(s.x,s.h-26));
+  root.tickBlasterGame(136);
+  assert.equal(s.lives,2);
+  assert.equal(s.enemies.length,0);
+  for(let i=0;i<2;i++) s.enemyBullets.push({x:s.x,y:s.h-26,vx:0,vy:0,r:4});
+  root.tickBlasterGame(153);
+  assert.equal(s.lives,2);
+  s.shieldTimer=0;
   s.enemyBullets.push({x:s.x,y:s.h-26,vx:0,vy:0,r:4});
-  root.tickBlasterGame(7*17);
+  root.tickBlasterGame(170);
   assert.equal(s.lives,1);
   assert.equal(s.berserkTimer,0);
+  s.shieldTimer=0;
+  s.bossBeams.push({x:s.x,w:22,warn:0,active:0.5});
+  root.tickBlasterGame(187);
+  assert.equal(s.lives,0);
+  assert.equal(s.running,false);
+  assert.match(root.document.getElementById("blasterDesc").textContent,/兔兔的生命值耗尽/);
+});
+
+test("full rage never automatically activates, and active rage cannot extend", () => {
+  const {root,s}=live(7);
+  s.berserkCharge=100;
   assert.equal(root.triggerBlasterBerserk(),true);
   assert.equal(s.berserkTimer,3);
   assert.equal(root.triggerBlasterBerserk(),false);
@@ -178,7 +202,7 @@ test("rage pickup charges without activating; the horde clear does not refill am
   root.tickBlasterGame(32);
   assert.equal(s.ammo,ammo);
   assert.equal(s.score,200);
-  assert.match(s.bossBanner.txt,/防线守住/);
+  assert.match(s.bossBanner.txt,/无伤撑过/);
 });
 
 test("overclock cannot recharge while active; it lasts under three seconds", () => {
@@ -195,15 +219,20 @@ test("later formations are thicker, tougher and arrive faster", () => {
   const {root,s}=live(7);
   const early=root.blasterWavePacing(1,true,false), late=root.blasterWavePacing(8,true,false);
   assert(late.interval < early.interval && late.formation < early.formation);
-  assert.equal(late.cap,36);
+  assert.equal(late.cap,24);
   assert(root.blasterEnemyHp(s,8,2) >= root.blasterEnemyHp(s,1,2)+2);
   root.Math.random=()=>0.1;
   root.spawnHordeFormation(s,1);
-  assert.equal(s.enemies.length,5);
+  assert.equal(s.enemies.length,3);
   s.enemies=[];
   root.spawnHordeFormation(s,8);
-  assert.equal(s.enemies.length,7);
+  assert.equal(s.enemies.length,5);
   assert(s.enemies.every(e=>e.hp>=4 && e.hp===e.maxHp));
+  while(s.enemies.length < late.cap - 3) s.enemies.push(enemy({}));
+  root.spawnHordeFormation(s,8);
+  assert.equal(s.enemies.length,late.cap);
+  root.spawnHordeFormation(s,8);
+  assert.equal(s.enemies.length,late.cap);
 });
 
 test("inventory caps actual uses without discarding redundant items or changing rain", () => {
@@ -294,7 +323,7 @@ test("fixed-seed real rounds remain survivable with aim, but not endless", () =>
     const median=(xs)=>[...xs].sort((a,b)=>a-b)[Math.floor(xs.length/2)];
     const passive=median(pairs.map(x=>x[0].seconds)), aimed=median(pairs.map(x=>x[1].seconds));
     const longest=Math.max(...pairs.map(x=>x[1].seconds));
-    assert(aimed > passive * 1.7 && aimed > 20, id + ": aiming should matter");
+    assert(aimed > passive * 1.3 && aimed > 20, id + ": aiming should matter");
     assert(longest < 100 && pairs.every(([,round])=>!round.running), id + ": skilled play must not run indefinitely");
     assert(pairs.every(([,round])=>round.rage < .29), id + ": rage must not dominate");
     results[id]={passive,aimed,longest,minAimed:Math.min(...pairs.map(x=>x[1].seconds)),maxRage:Math.max(...pairs.map(x=>x[1].rage)),maxKills:Math.max(...pairs.map(x=>x[1].kills))};

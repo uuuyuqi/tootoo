@@ -119,8 +119,11 @@
       }
       c.globalAlpha=1;
     }
-    const x= x0+(p?(a*165-30):Math.sin(t*.5)*22),
-          y= y0-(p?(a*36):0);
+    // The silhouette faces right. Glide right even when idle, and wrap only
+    // once the entire dragon (including its tail) has cleared the canvas.
+    const tailLength=17*6, margin=18;
+    const x=p?x0+a*165-30:(x0+margin+t*28)%(440+tailLength+2*margin)-margin;
+    const y=y0-(p?a*36:Math.sin(t*.7)*5);
     const dragon=[];
     for(let i=0;i<18;i++) dragon.push([x-i*6,y+Math.sin(i*.53+t*1.8-a*8)*14-i*.45]);
     const [hx,hy]=dragon[0];

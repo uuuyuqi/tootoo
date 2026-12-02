@@ -89,7 +89,7 @@ function coldQuotaHarness(mode = 'gem7d', isPopover = false) {
     menuBarQuotaBar: mode, fetchSeq: 0, lastFetchTs: 0, isPopover, bootRetryTimer: null,
     requestAnimationFrame(){}, resumePopoverArcade(){},
     state: { range: 'today', tool: 'all', data: {} },
-    document: { hidden: false, body: { classList: { add(){}, remove(){} } }, getElementById: id => divs[id], addEventListener(){} },
+    document: { hidden: false, body: { classList: { add(){}, remove(){}, toggle(){} } }, getElementById: id => divs[id], addEventListener(){} },
     window: {}, console, AbortController, finishBoot(){}, postNative(){},
     setTimeout(fn, ms) { const id = ++timerId; clock.set(id, {fn, ms}); return id; },
     clearTimeout(id) { clock.delete(id); },

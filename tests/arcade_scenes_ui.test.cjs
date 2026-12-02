@@ -37,6 +37,26 @@ test('all five SSR scenery renderers are visually distinct and have position-sen
   assert.equal(art.draw(traceCanvas().ctx,'constructor',1,1,0,null),false);
 });
 
+test('ink dragon leads with its head during idle and seal flights; idle wraps offscreen', () => {
+  function trace(time, pulse = null) {
+    const {ctx,ops} = traceCanvas();
+    art.draw(ctx,'dragon_ink_seal',440,180,time,pulse);
+    const bodyStroke = ops.findIndex(op=>op[0]==='set' && op[1]==='strokeStyle' && op[2]==='#160f1d');
+    const pathStart = ops.findLastIndex((op,i)=>i<bodyStroke && op[0]==='moveTo');
+    const tail = ops.slice(pathStart,bodyStroke).findLast(op=>op[0]==='lineTo')[1];
+    const eye = ops.find(op=>op[0]==='ellipse' && op[3]===1.7)[1];
+    const head = ops[pathStart][1];
+    assert.ok(eye>head && head>tail, 'nose and eye lead the tail to the right');
+    return {head,tail};
+  }
+  assert.ok(trace(5000).head>trace(4000).head, 'no backwards leg at the old sine turnaround');
+  assert.ok(trace(1800,{x:155,y:75,age:.8}).head>trace(1800,{x:155,y:75,age:.2}).head);
+  assert.equal(trace(0).head,300,'Reduce Motion renders the dragon in frame');
+  const loopMs = (440+17*6+36-318)/28*1000;
+  assert.ok(trace(loopMs-15).tail>440,'tail leaves before wrap');
+  assert.ok(trace(loopMs+15).head+16<0,'snout re-enters from offscreen');
+});
+
 function fixture(reduceMotion = false) {
   const scenes = art.themes.map(t=>t.id);
   const makeNode = () => ({

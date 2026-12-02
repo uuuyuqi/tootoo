@@ -37,7 +37,7 @@ function setup({ reduced = false, balance = 7, claimable = 12 } = {}) {
   }
   function item(id) {
     const elem = {
-      id, textContent: "", style: {}, title: "", className: "", setAttribute() {},
+      id, textContent: "", style: { removeProperty() {} }, title: "", className: "", setAttribute() {},
       classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
       getBoundingClientRect: () => ({left: 250, top: 30, right: 350, bottom: 50, width: 100, height: 20}),
       remove: () => live.delete(elem),
@@ -58,7 +58,7 @@ function setup({ reduced = false, balance = 7, claimable = 12 } = {}) {
       getElementById(id) { if (!nodes.has(id)) nodes.set(id, item(id)); return nodes.get(id); },
       querySelectorAll: () => [],
       createElement: () => item(""),
-      body: { appendChild: node => live.add(node) },
+      body: { classList: { add() {} }, appendChild: node => live.add(node) },
     },
     window: {
       matchMedia: () => ({ matches: reduced, addEventListener: (e, cb) => { input.motion = cb; } }),
@@ -183,6 +183,21 @@ test("home check-in and dashboard patrol each pay one coin and one landing", () 
   h.advance(2000);
   assert.deepEqual(h.writes, [[0,8],[800,9]]);
   assert.deepEqual(h.feedback, [[320,"haptic","levelChange"],[1120,"haptic","levelChange"]]);
+});
+
+test("dashboard patrol still flies to the visible ellipsis when its wallet button is folded", () => {
+  const h = setup();
+  const document = h.ctx.document;
+  document.getElementById("gachaBtn").getBoundingClientRect = () => ({ width: 0, height: 0 });
+  document.getElementById("moreMenuBtn").getBoundingClientRect = () =>
+    ({ left: 400, top: 32, right: 426, bottom: 58, width: 26, height: 26 });
+  h.ctx.spawnPatrolCapsule();
+  [...h.live].find(n => n.className === "patrol-capsule").click({ stopPropagation() {} });
+  assert.deepEqual(h.launches, [[0,320]]);
+  h.advance(2000);
+  assert.equal(h.state(), 8);
+  assert.deepEqual(h.feedback, [[320,"haptic","levelChange"]]);
+  assert.equal(h.live.size, 0);
 });
 
 test("reduced motion skips all particles and bounce and gives one haptic", () => {

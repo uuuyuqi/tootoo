@@ -17,10 +17,12 @@ function harness(reducedMotion = false, roll = 0.03) {
   let now = 0, nextFrame = 0;
   const frames = new Map(), timers = [], effects = [], writes = [], observers = [];
   function element(name) {
-    const events = {}, classes = new Set();
+    const events = {}, classes = new Set(), styles = new Map();
     let transform = name;
     return {
-      dataset: { r: "5.6" }, classes, style: { setProperty() {} },
+      dataset: { r: "5.6" }, classes, styles,
+      style: { setProperty: (key, value) => styles.set(key, value), removeProperty: key => styles.delete(key) },
+      getBoundingClientRect: () => ({left: 0, top: 0, width: 200, height: 100}),
       classList: {
         add(...keys) {
           keys.forEach(key => classes.add(key));
@@ -30,14 +32,14 @@ function harness(reducedMotion = false, roll = 0.03) {
         contains: key => classes.has(key),
       },
       addEventListener(type, cb) { events[type] = cb; },
-      fire(type) { events[type]?.(); },
+      fire(type, event) { events[type]?.(event); },
       setAttribute(attr, value) { if (attr === "transform") transform = value; },
       get transform() { return transform; },
       replaceChildren() {},
     };
   }
   const elements = Object.fromEntries([
-    "gachaBtn", "gachaCloseBtn", "gachaModal", "gachaMachine", "gachaPullBtn", "gachaResult",
+    "gachaBtn", "gachaCloseBtn", "gachaModal", "gachaMachine", "gachaPullBtn", "gachaResult", "gachaStageBox", "gachaTiltWrap",
   ].map(id => [id, element(id)]));
   const balls = [element("orange resting"), element("pink resting")];
   const scope = vm.createContext({
@@ -57,7 +59,7 @@ function harness(reducedMotion = false, roll = 0.03) {
     getGachaCoinState: () => ({ balance: 5, realBalance: 5, key: "daily", realSpent: 0 }),
     localStorage: { setItem() {} },
     persistCarrotPatch: patch => writes.push(patch),
-    renderAlchemyStats() {}, renderGachaMeta() {}, cancelCarrotRoll() {},
+    renderGachaMeta() {}, cancelCarrotRoll() {},
     pauseAgyQuotaLoadingRetry() {}, pausePopoverArcade() {}, disconnectStream() {},
     popoverVisible: true,
     playSfx: sound => effects.push(sound),
@@ -131,6 +133,23 @@ test("capsules remain static while opening/hovering; actual draws animate only f
   elements.gachaPullBtn.fire("click");
   h.frame(3766);
   assert.notDeepEqual(h.positions(), atEnd, "next draw starts a new motion burst");
+});
+
+test("stage hover tilts only the outer wrapper and clears on close; Reduce Motion ignores pointer tilt", () => {
+  for (const reduced of [false, true]) {
+    const h = harness(reduced);
+    const { gachaBtn, gachaCloseBtn, gachaStageBox, gachaTiltWrap, gachaMachine } = h.elements;
+    gachaBtn.fire("click");
+    const resting = h.positions();
+    gachaStageBox.fire("mousemove", { clientX: 180, clientY: 20 });
+    assert.equal(gachaTiltWrap.styles.get("--gx"), reduced ? undefined : "6.40deg");
+    assert.equal(gachaTiltWrap.styles.get("--gy"), reduced ? undefined : "4.20deg");
+    assert.equal(gachaMachine.styles.size, 0);
+    assert.equal(h.frames.size, 0);
+    assert.deepEqual(h.positions(), resting);
+    gachaCloseBtn.fire("click");
+    assert.equal(gachaTiltWrap.styles.size, 0);
+  }
 });
 
 test("closing mid-burst cancels RAF without cancelling or repeating a paid result", () => {

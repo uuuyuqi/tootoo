@@ -6,62 +6,70 @@
 <title>tootoo // Vibe Coding Telemetry Console</title>
 <style>
   :root {
-    --bg: #f3f0e8;
-    --bg-dot: rgba(23, 22, 20, 0.08);
-    --surface: #faf8f3;
-    --surface-2: #ece8de;
-    --border: #d9d3c5;
-    --border-strong: #9c9486;
-    --active-bg: rgba(229, 72, 38, 0.11);
-    --active-border: rgba(229, 72, 38, 0.42);
-    --active-fg: #c93818;
-    --tip-bg: #23211e;
-    --tip-fg: #faf8f3;
-    --ink: #171614;
-    --ink-soft: #4e4b45;
-    --muted: #7a756b;
-    --accent: #e54826;
-    --teal: #0d8a72;
-    --amber: #d97706;
-    --blue: #2563eb;
-    --quota-short: #575fb4;
-    --violet: #7c3aed;
-    --grok-accent: #28282E;
-    --good: #0d8a72;
-    --warn: #c96a08;
-    --bad: #dc2626;
-    --shadow: 0 1px 0 rgba(23, 22, 20, 0.06);
-    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "PingFang SC", "Helvetica Neue", sans-serif;
-    --font-mono: "JetBrains Mono", "SF Mono", "Menlo", ui-monospace, monospace;
-    --radius: 6px;
+    --bg: #f3f1ec;
+    --bg-subtle: #f7f5f0;
+    --surface: #ffffff;
+    --surface-2: #efece5;
+    --border: rgba(28, 25, 22, 0.085);
+    --border-strong: rgba(28, 25, 22, 0.17);
+    --active-bg: rgba(226, 74, 40, 0.095);
+    --active-border: rgba(226, 74, 40, 0.28);
+    --active-fg: #c83a1b;
+    --tip-bg: rgba(25, 24, 22, 0.94);
+    --tip-fg: #f8f6f2;
+    --ink: #191816;
+    --ink-soft: #57534c;
+    --muted: #8c867c;
+    --accent: #e24a28;
+    --teal: #0f8b72;
+    --amber: #c97a10;
+    --blue: #2f6ce5;
+    --quota-short: #5660b8;
+    --violet: #7c4dff;
+    --grok-accent: #2c2c33;
+    --good: #0f8b72;
+    --warn: #c97a10;
+    --bad: #d13b3b;
+    --shadow: 0 1px 2px rgba(24, 20, 15, 0.045), 0 4px 12px -2px rgba(24, 20, 15, 0.028);
+    --shadow-hover: 0 2px 6px rgba(24, 20, 15, 0.06), 0 8px 20px -4px rgba(24, 20, 15, 0.055);
+    --seg-well: rgba(28, 25, 22, 0.055);
+    --seg-pill: #ffffff;
+    --seg-pill-shadow: 0 1px 3px rgba(24, 20, 15, 0.10), 0 0 0 0.5px rgba(24, 20, 15, 0.05);
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "PingFang SC", "Helvetica Neue", sans-serif;
+    --font-mono: "SF Mono", "JetBrains Mono", "Menlo", ui-monospace, monospace;
+    --radius: 13px;
   }
 
   [data-theme="dark"] {
-    --bg: #0e1013;
-    --bg-dot: rgba(255, 255, 255, 0.055);
-    --surface: #15181d;
-    --surface-2: #1d2128;
-    --border: #2a2f3a;
-    --border-strong: #4e5668;
-    --active-bg: rgba(255, 91, 55, 0.18);
-    --active-border: rgba(255, 91, 55, 0.48);
-    --active-fg: #ff8a70;
-    --tip-bg: #232833;
-    --tip-fg: #f1eee7;
-    --ink: #f1eee7;
-    --ink-soft: #c4c0b7;
-    --muted: #848a96;
-    --accent: #ff5b37;
-    --teal: #18b898;
-    --amber: #f59e0b;
-    --blue: #4f8bff;
+    --bg: #0d0f13;
+    --bg-subtle: #1b1f27;
+    --surface: #15181f;
+    --surface-2: #1f242e;
+    --border: rgba(255, 255, 255, 0.075);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --active-bg: rgba(255, 98, 64, 0.15);
+    --active-border: rgba(255, 98, 64, 0.36);
+    --active-fg: #ff8c73;
+    --tip-bg: rgba(28, 32, 41, 0.96);
+    --tip-fg: #f2efea;
+    --ink: #f2efea;
+    --ink-soft: #b5b1a8;
+    --muted: #7c818e;
+    --accent: #ff6240;
+    --teal: #22c4a0;
+    --amber: #f0a32a;
+    --blue: #6094ff;
     --quota-short: #8d95eb;
     --violet: #a78bfa;
-    --grok-accent: #9A9AA2;
-    --good: #18b898;
-    --warn: #f59e0b;
-    --bad: #f87171;
-    --shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+    --grok-accent: #a6a7b2;
+    --good: #22c4a0;
+    --warn: #f0a32a;
+    --bad: #f26464;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    --shadow-hover: 0 4px 14px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    --seg-well: rgba(255, 255, 255, 0.06);
+    --seg-pill: #282d38;
+    --seg-pill-shadow: 0 1px 3px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; scrollbar-width: none; }
@@ -81,8 +89,6 @@
   body {
     font-family: var(--font-sans);
     background-color: var(--bg);
-    background-image: radial-gradient(var(--bg-dot) 1px, transparent 1px);
-    background-size: 18px 18px;
     color: var(--ink);
     line-height: 1.45;
     -webkit-font-smoothing: antialiased;
@@ -2998,41 +3004,7 @@
     margin-top: 8px;
   }
 
-  /* Game 3: Token Alchemy & Gacha */
-  .alchemy-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 7px;
-    margin-bottom: 11px;
-  }
-  .alchemy-tile {
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    border-radius: 7px;
-    padding: 8px 10px;
-    transition: transform 0.16s ease, border-color 0.16s ease;
-  }
-  .alchemy-tile:hover {
-    transform: translateY(-1.5px);
-    border-color: var(--active-border);
-  }
-  .alchemy-tile .al-k {
-    font-size: 10px;
-    color: var(--muted);
-    margin-bottom: 3px;
-  }
-  .alchemy-tile .al-v {
-    font-family: var(--font-mono);
-    font-size: 16px;
-    font-weight: 800;
-    color: var(--ink);
-  }
-  .alchemy-tile .al-sub {
-    font-size: 9.5px;
-    color: var(--muted);
-    margin-top: 2px;
-  }
-
+  /* Game 3: Gacha */
   .gacha-box {
     background: var(--surface-2);
     border: 1px solid var(--border);
@@ -7390,7 +7362,6 @@
     gap: 14px;
     padding: 24px;
     background-color: color-mix(in srgb, var(--bg) 94%, transparent);
-    background-image: radial-gradient(var(--bg-dot) 1px, transparent 1px);
     background-size: 16px 16px;
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
@@ -7631,6 +7602,1888 @@
   .settings-switch.on::after {
     transform: translateX(16px);
   }
+
+  /* =====================================================================
+     TOOTOO STUDIO — TACTILE MACOS PRECISION UI OVERHAUL
+     Clean Alabaster / Matte Obsidian · Surface Depth over Nested Borders
+     ===================================================================== */
+
+  /* 1. Canvas: quiet silky surface (remove noisy dot matrix) */
+  body {
+    background-color: var(--bg);
+    background-image: radial-gradient(ellipse 95% 42% at 50% -8%, rgba(255, 255, 255, 0.68), transparent 72%);
+    background-size: auto;
+    background-repeat: no-repeat;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  [data-theme="dark"] body {
+    background-image: radial-gradient(ellipse 95% 38% at 50% -10%, rgba(255, 118, 78, 0.055), transparent 70%);
+  }
+  body.popover-mode {
+    background-size: auto;
+  }
+  .shell {
+    max-width: 1360px;
+    padding: 20px 24px 44px;
+  }
+  body.popover-mode .shell {
+    padding: 12px 13px 13px;
+  }
+
+  /* 2. Header & Brand Identity */
+  .topbar {
+    padding: 2px 1px 10px;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  body.popover-mode .topbar {
+    padding: 1px 1px 4px;
+    gap: 9px;
+    margin-bottom: 8px;
+  }
+  .brand {
+    gap: 10px;
+  }
+  .bunny-wrap {
+    border-radius: 11px;
+    border-width: 1px;
+    border-color: var(--border-strong);
+    background: var(--surface);
+    box-shadow: 0 1px 3px rgba(24, 20, 15, 0.06);
+  }
+  [data-theme="dark"] .bunny-wrap {
+    background: var(--surface-2);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  }
+  body.popover-mode .brand .bunny-wrap {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+  }
+  body.popover-mode .brand .bunny-wrap .bunny-svg {
+    width: 30px;
+    height: 30px;
+  }
+  .brand-title {
+    font-family: var(--font-mono);
+    font-size: 14.5px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    gap: 6px;
+  }
+  body.popover-mode .brand-title {
+    font-size: 13.5px;
+  }
+  .mood-tag {
+    font-family: var(--font-sans);
+    font-size: 10px;
+    font-weight: 650;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--active-bg);
+    border: 1px solid transparent;
+    color: var(--active-fg);
+    letter-spacing: 0.01em;
+  }
+  .mood-tag:hover {
+    background: var(--accent);
+    color: #fff;
+    border-color: transparent;
+  }
+  .xp-wrap {
+    gap: 7px;
+    margin-top: 4px;
+  }
+  .xp-track {
+    height: 4px;
+    border: none;
+    border-radius: 999px;
+    background: var(--seg-well);
+  }
+  .xp-fill {
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--amber) 80%, var(--accent)));
+  }
+  .xp-text {
+    font-size: 10px;
+    letter-spacing: -0.01em;
+    color: var(--muted);
+  }
+  body.popover-mode .xp-text {
+    font-size: 9.5px;
+  }
+
+  /* Top Quota (quiet right anchor) */
+  .top-quota {
+    padding: 4px 7px 4px 12px;
+    border-left: 1px solid var(--border);
+    border-radius: 9px;
+    gap: 4px;
+  }
+  body.popover-mode .top-quota {
+    border-left: none;
+    padding: 3px 6px;
+    border-radius: 8px;
+  }
+  .top-quota:hover {
+    background: var(--seg-well);
+  }
+  .tq-top {
+    font-family: var(--font-sans);
+    font-size: 10.5px;
+    gap: 5px;
+  }
+  .tq-name {
+    color: var(--ink-soft);
+    font-weight: 600;
+  }
+  .tq-pct {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 750;
+  }
+  .tq-bot {
+    gap: 5px;
+    font-size: 9.5px;
+  }
+  .tq-track {
+    height: 4px;
+    border: none;
+    border-radius: 999px;
+    background: var(--seg-well);
+  }
+  .tq-fill {
+    border-radius: 999px;
+  }
+
+  /* 3. Unified Controls Row (macOS Segmented Control + Borderless Action Dock) */
+  .topbar .seg {
+    background: var(--seg-well);
+    border: none;
+    border-radius: 9px;
+    padding: 3px;
+    height: 30px;
+    align-items: center;
+    box-shadow: inset 0 0.5px 1px rgba(24, 20, 15, 0.05);
+  }
+  .seg {
+    background: var(--seg-well);
+    border: none;
+    border-radius: 9px;
+    padding: 3px;
+  }
+  .seg button {
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    padding: 0 10px;
+    height: 24px;
+    line-height: 24px;
+    border-radius: 6.5px;
+    transition: color 0.15s ease, transform 0.12s ease;
+  }
+  .seg button:hover {
+    color: var(--ink);
+  }
+  .seg button.active {
+    background: var(--seg-pill);
+    color: var(--ink);
+    font-weight: 680;
+    box-shadow: var(--seg-pill-shadow);
+  }
+  .seg.has-pill .slide-pill {
+    top: 3px;
+    height: calc(100% - 6px);
+    border-radius: 6.5px;
+    background: var(--seg-pill);
+    box-shadow: var(--seg-pill-shadow);
+  }
+  .seg .range-extra-sep {
+    background: var(--border-strong);
+    height: 11px;
+    opacity: 0.65;
+  }
+  body.popover-mode .seg {
+    height: 30px;
+  }
+  body.popover-mode .seg button {
+    padding: 0 9px;
+    height: 24px;
+    line-height: 24px;
+    font-size: 11px;
+  }
+  body.popover-mode .seg.show-hist button {
+    padding: 0 6.5px;
+    font-size: 10px;
+  }
+
+  /* Action Dock: sleek single overflow trigger (···) + macOS popover menu */
+  .ctrl-actions {
+    gap: 2px;
+    padding: 2px;
+    border-radius: 9px;
+    background: var(--seg-well);
+    height: 30px;
+    position: relative;
+  }
+  body.popover-mode .ctrl-actions {
+    gap: 0;
+    padding: 2px;
+    height: 30px;
+  }
+  .more-menu-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+  .more-menu-trigger {
+    position: relative;
+  }
+  .more-menu-trigger .ico-close {
+    display: none;
+  }
+  .more-menu-trigger[aria-expanded="true"] .ico-more {
+    display: none;
+  }
+  .more-menu-trigger[aria-expanded="true"] .ico-close {
+    display: inline-flex;
+  }
+  .more-menu-trigger[aria-expanded="true"] {
+    background: var(--seg-pill) !important;
+    color: var(--ink) !important;
+    box-shadow: var(--seg-pill-shadow) !important;
+  }
+  body:not(.minimal-mode) .more-menu-wrap:has(#homeBtn.has-checkin) .more-menu-trigger[aria-expanded="false"]::after {
+    content: "";
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--teal);
+    box-shadow: 0 0 0 1.5px var(--bg);
+    pointer-events: none;
+  }
+  body:not(.minimal-mode) .more-menu-wrap:has(#gachaBtn.has-coins) .more-menu-trigger[aria-expanded="false"]::before {
+    content: "";
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 1.5px var(--bg);
+    pointer-events: none;
+  }
+  body:not(.minimal-mode) .more-menu-wrap:has(#homeBtn.has-checkin):has(#gachaBtn.has-coins) .more-menu-trigger[aria-expanded="false"]::after {
+    right: 11px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .more-menu-panel,
+    .more-menu-panel .more-menu-item { animation: none !important; }
+  }
+  /* Horizontal spring drawer extending cleanly to the LEFT of ··· (zero card occlusion!) */
+  .more-menu-panel {
+    position: absolute;
+    top: -2px;
+    right: calc(100% + 7px);
+    z-index: 120;
+    height: 30px;
+    padding: 2px 3px;
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--surface) 96%, transparent);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--border);
+    box-shadow: 0 6px 20px rgba(24, 20, 15, 0.10), 0 1px 3px rgba(24, 20, 15, 0.05);
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 2px;
+    transform-origin: right center;
+    animation: moreDrawerSlideLeft 0.22s cubic-bezier(0.22, 1.24, 0.36, 1);
+  }
+  [data-theme="dark"] .more-menu-panel {
+    background: color-mix(in srgb, var(--surface) 96%, transparent);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  }
+  .more-menu-panel[hidden] {
+    display: none !important;
+  }
+  @keyframes moreDrawerSlideLeft {
+    0%   { opacity: 0; transform: translateX(10px) scaleX(0.72); }
+    100% { opacity: 1; transform: translateX(0) scaleX(1); }
+  }
+  @keyframes moreIconFan {
+    0%   { opacity: 0; transform: translateX(6px) scale(0.82); }
+    100% { opacity: 1; transform: translateX(0) scale(1); }
+  }
+  .more-menu-sep {
+    width: 1px;
+    height: 14px;
+    margin: 0 2px;
+    background: var(--border);
+    flex-shrink: 0;
+  }
+  .more-menu-panel .more-menu-item {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--ink-soft);
+    cursor: pointer;
+    box-shadow: none;
+    flex-shrink: 0;
+    transition: background 0.12s ease, color 0.12s ease, transform 0.12s ease;
+    animation: moreIconFan 0.22s cubic-bezier(0.22, 1.25, 0.36, 1) both;
+  }
+  .more-menu-panel .more-menu-item:nth-last-child(1) { animation-delay: 0ms; }
+  .more-menu-panel .more-menu-item:nth-last-child(2) { animation-delay: 24ms; }
+  .more-menu-panel .more-menu-item:nth-last-child(3) { animation-delay: 48ms; }
+  .more-menu-panel .more-menu-item:nth-last-child(4) { animation-delay: 72ms; }
+  .more-menu-panel .more-menu-item:nth-last-child(6) { animation-delay: 96ms; }
+  .more-menu-panel .more-menu-item.pop-only,
+  .more-menu-panel .more-menu-sep.pop-only {
+    display: none;
+  }
+  body.popover-mode .more-menu-panel .more-menu-item.pop-only {
+    display: inline-flex;
+  }
+  body.popover-mode .more-menu-panel .more-menu-sep.pop-only {
+    display: block;
+  }
+  .more-menu-panel .more-menu-item:hover {
+    background: var(--seg-well);
+    color: var(--ink);
+    border: none;
+  }
+  .more-menu-panel .more-menu-item:active {
+    transform: scale(0.92);
+  }
+  .more-menu-panel .more-menu-item > span:first-child {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 15px;
+    height: 15px;
+  }
+  /* Crisp floating micro-caption underneath on hover */
+  .more-menu-panel .more-menu-item[data-tip]::before {
+    content: attr(data-tip);
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%) translateY(-2px);
+    padding: 2.5px 7px;
+    border-radius: 6px;
+    background: var(--tip-bg);
+    color: var(--tip-fg);
+    font-family: var(--font-sans);
+    font-size: 9.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.12s ease, transform 0.12s ease;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+    z-index: 130;
+  }
+  .more-menu-panel .more-menu-item[data-tip]:hover::before {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  .more-menu-panel .mmi-label,
+  .more-menu-panel .mmi-badge {
+    display: none;
+  }
+  .more-menu-panel #homeBtn.has-checkin::after {
+    display: block;
+    top: 3px;
+    right: 3px;
+  }
+  .more-menu-panel #gachaBtn.has-coins::after {
+    display: block;
+    top: 3px;
+    right: 3px;
+  }
+  .more-menu-panel #patrolBtn.patrolling {
+    background: var(--active-bg);
+    color: var(--active-fg);
+  }
+  .topbar .btn,
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 600;
+    border-radius: 8px;
+    text-decoration: none;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+  }
+  .btn:hover {
+    border-color: var(--border-strong);
+  }
+  .topbar .ctrl-actions .btn-ico,
+  body.popover-mode .ctrl-actions .btn-ico {
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--ink-soft);
+    box-shadow: none;
+  }
+  .topbar .ctrl-actions .btn-ico:hover,
+  body.popover-mode .ctrl-actions .btn-ico:hover {
+    background: var(--seg-pill);
+    color: var(--ink);
+    box-shadow: var(--seg-pill-shadow);
+  }
+  .scan-badge {
+    border: none;
+    border-right: 1px solid var(--border);
+    border-radius: 0;
+    background: transparent;
+    padding: 0 9px 0 8px;
+    margin-right: 2px;
+    font-size: 10px;
+    color: var(--muted);
+    line-height: 16px;
+  }
+
+  /* 4. Tool Filter Rail (Light Elevated Active Pill + Edge Fade) */
+  .filter-bar {
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  body.popover-mode .filter-bar {
+    gap: 5px;
+    margin-bottom: 10px;
+    padding-bottom: 1px;
+    padding-right: 18px;
+    -webkit-mask-image: linear-gradient(to right, #000 0%, #000 91%, transparent 100%);
+    mask-image: linear-gradient(to right, #000 0%, #000 91%, transparent 100%);
+  }
+  .chip {
+    gap: 5.5px;
+    padding: 4.5px 10.5px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background: var(--seg-well);
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 560;
+    box-shadow: none;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+  }
+  body.popover-mode .chip {
+    padding: 4px 9.5px;
+    font-size: 10.5px;
+  }
+  .chip:hover {
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    border-color: var(--border);
+    color: var(--ink);
+  }
+  .chip.active {
+    background: var(--surface);
+    border-color: var(--active-border);
+    color: var(--active-fg);
+    font-weight: 680;
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 11%, rgba(24, 20, 15, 0.06)), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  }
+  [data-theme="dark"] .chip.active {
+    background: color-mix(in srgb, var(--accent) 16%, var(--surface-2));
+    border-color: var(--active-border);
+    color: var(--active-fg);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  }
+  .chip.active[data-tool="all"] .dot {
+    background: var(--accent) !important;
+  }
+  .chip .dot {
+    width: 6px;
+    height: 6px;
+  }
+  .chip .cnt {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 500;
+    opacity: 0.68;
+  }
+  .chip.active .cnt {
+    opacity: 0.86;
+  }
+
+  /* 5. Cards & Hero 4-Instrument Bento (Restrained Color, Crisp Hierarchy) */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 15px 16px;
+    box-shadow: var(--shadow);
+  }
+  body.popover-mode .card {
+    border-radius: 12px;
+    padding: 11px 12px;
+  }
+  .hero-grid {
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  body.popover-mode .hero-grid {
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .hero-grid > .card {
+    --hero-head-height: 19px;
+    --hero-value-size: 29px;
+    grid-template-rows: var(--hero-head-height) calc(var(--hero-value-size) * 1.1) 5px auto;
+    row-gap: 7px;
+  }
+  .hero-grid > .card:is([data-kpi="tokens"], [data-kpi="cost"]) {
+    grid-template-rows: var(--hero-head-height) calc(var(--hero-value-size) * 1.1) 5px auto;
+    row-gap: 7px;
+  }
+  body.popover-mode .hero-grid > .card {
+    --hero-head-height: 17px;
+    --hero-value-size: 22.5px;
+    row-gap: 6px;
+  }
+  .hero-grid .card:hover {
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-hover);
+    transform: translateY(-1px);
+  }
+  .hero-grid .card::after {
+    background: radial-gradient(
+      160px circle at var(--mx, 50%) var(--my, 50%),
+      color-mix(in srgb, var(--accent) 5.5%, transparent),
+      transparent 72%
+    );
+  }
+
+  /* Clean typography-first kickers (eliminate noisy multi-colored left stripes) */
+  .card-head {
+    margin-bottom: 10px;
+  }
+  .kicker {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+    gap: 0;
+  }
+  .kicker::before {
+    display: none;
+  }
+  .hero-grid .kicker {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-soft);
+  }
+  body.popover-mode .kicker {
+    font-size: 11.5px;
+  }
+  body.popover-mode .hero-grid .kicker {
+    font-size: 10.5px;
+  }
+
+  /* Calm neutral micro-pills (no shouting colored boxes) */
+  .pill {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: none;
+    color: var(--ink-soft);
+    letter-spacing: -0.01em;
+  }
+  .pill.teal {
+    color: var(--teal);
+    background: color-mix(in srgb, var(--teal) 10%, transparent);
+    border: none;
+  }
+  .pill.accent {
+    color: var(--active-fg);
+    background: var(--active-bg);
+    border: none;
+  }
+  .pill.amber {
+    color: var(--amber);
+    background: color-mix(in srgb, var(--amber) 11%, transparent);
+    border: none;
+  }
+  body.popover-mode .pill {
+    font-size: 9px;
+    padding: 1.5px 6.5px;
+  }
+
+  .hero-val {
+    font-family: var(--font-mono);
+    font-weight: 720;
+    letter-spacing: -0.035em;
+    color: var(--ink);
+  }
+  .hero-val .unit {
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-left: 3px;
+  }
+  .hero-sub {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--muted);
+    align-items: center;
+  }
+  body.popover-mode .hero-sub {
+    font-size: 9.5px;
+  }
+  .cost-fact {
+    gap: 2px;
+  }
+  .cost-fact strong {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .cost-fact span {
+    font-family: var(--font-sans);
+    font-size: 9.5px;
+    color: var(--muted);
+  }
+  .cost-fact + .cost-fact {
+    padding-left: 10px;
+    border-left: 1px solid var(--border);
+  }
+
+  /* Sleek 4.5px rounded progress & stack tracks */
+  .stack-bar,
+  .gauge-track,
+  .hero-grid #tokenStack {
+    height: 4.5px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    gap: 1.5px;
+  }
+  .stack-bar > div:first-child { border-radius: 999px 1px 1px 999px; }
+  .stack-bar > div:last-child  { border-radius: 1px 999px 999px 1px; }
+  .stack-bar > div:only-child  { border-radius: 999px; }
+  .gauge-fill {
+    border-radius: 999px;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--amber) 72%, var(--accent)), var(--accent));
+  }
+
+  /* Refined dot-coded TTFT legend */
+  .ttft-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 3.5px;
+    color: var(--ink-soft);
+    white-space: nowrap;
+  }
+  .ttft-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* Refined Carrot Exchange Hover Pill (lightweight, sleek, never heavy slab) */
+  .token-carrot-hover {
+    left: 10px;
+    right: 10px;
+    bottom: 6px;
+  }
+  .token-carrot-btn {
+    width: auto;
+    padding: 4px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--active-border);
+    background: color-mix(in srgb, var(--surface) 92%, var(--active-bg));
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 4px 14px rgba(24, 20, 15, 0.12);
+    font-size: 10px;
+    font-weight: 650;
+    color: var(--active-fg);
+  }
+  .token-carrot-btn:hover {
+    background: var(--surface);
+    border-color: var(--accent);
+    box-shadow: 0 6px 16px rgba(226, 74, 40, 0.18);
+  }
+
+  /* 6. Popover Section Tabs (Matching macOS Segmented Rail) */
+  .pop-tabs {
+    gap: 2px;
+    margin-bottom: 10px;
+    background: var(--seg-well);
+    border: none;
+    border-radius: 10px;
+    padding: 3px;
+    box-shadow: inset 0 0.5px 1px rgba(24, 20, 15, 0.05);
+  }
+  .pop-tabs button {
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    padding: 5.5px 4px;
+    border-radius: 7px;
+    letter-spacing: 0.01em;
+    transition: color 0.15s ease, transform 0.12s ease;
+  }
+  .pop-tabs button:hover {
+    color: var(--ink);
+  }
+  .pop-tabs button.active {
+    background: var(--seg-pill);
+    color: var(--ink);
+    font-weight: 700;
+    box-shadow: var(--seg-pill-shadow);
+  }
+  .pop-tabs.has-pill .slide-pill {
+    top: 3px;
+    height: calc(100% - 6px);
+    border-radius: 7px;
+    background: var(--seg-pill);
+    box-shadow: var(--seg-pill-shadow);
+  }
+
+  /* 7. Tool Breakdown Cards — Surface Layering Replaces 5-Layer Nested Borders! */
+  .agent-list {
+    gap: 9px;
+  }
+  .agent-item.agent-usage {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 10px 11px;
+    box-shadow: none;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .agent-item.agent-usage:hover {
+    border-color: var(--border-strong);
+  }
+  /* Remove noisy vertical bar on left edge; tool dot + tinted share pill carry brand color cleanly */
+  .agent-usage::before {
+    display: none;
+  }
+  .agent-top {
+    margin-bottom: 5px;
+  }
+  .agent-usage .agent-name {
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 680;
+    letter-spacing: -0.01em;
+    gap: 6.5px;
+  }
+  .agent-usage .agent-name::before {
+    width: 7px;
+    height: 7px;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--tool-ink) 16%, transparent);
+  }
+  .agent-usage .agent-vol-num {
+    font-family: var(--font-mono);
+    font-size: 15.5px;
+    font-weight: 760;
+    letter-spacing: -0.035em;
+  }
+  .agent-usage .agent-vol-num .u {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .agent-usage .agent-share-pill {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1.5px 6.5px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--tool-ink) 11%, transparent);
+  }
+  .agent-usage .quota-badge {
+    font-family: var(--font-sans);
+    font-size: 9.5px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--ink-soft);
+  }
+
+  /* Borderless 4-metric typographic strip (kills an entire unnecessary nested box!) */
+  .agent-usage .agent-stats {
+    padding: 4px 0 3px;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    margin-top: 2px;
+    column-gap: 0;
+  }
+  .agent-usage .stat-cell {
+    padding: 1px 4px;
+    gap: 1px 4px;
+  }
+  .agent-usage .stat-cell + .stat-cell {
+    border-left: 1px solid var(--border);
+  }
+  .agent-usage .stat-cell:hover {
+    transform: none;
+    box-shadow: none;
+  }
+  .agent-usage .stat-lbl {
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .agent-usage .stat-val {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .agent-item[data-agent="grokbot"] .agent-plan {
+    max-width: 68%;
+  }
+  .agent-item[data-agent="grokbot"] .grokbot-stats {
+    gap: 0;
+    margin-top: 2px;
+  }
+  .agent-item[data-agent="grokbot"] .grokbot-stats .stat-cell {
+    padding: 1px 8px;
+  }
+  .agent-item[data-agent="grokbot"] .grokbot-stats .stat-cell:first-child {
+    padding-left: 0;
+  }
+  .agent-item[data-agent="grokbot"] .grokbot-stats .stat-cell:last-child {
+    padding-right: 0;
+  }
+  .agent-usage .quota-row {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--border);
+  }
+  .droid-credit-row .quota-edit-btn {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--ink-soft);
+    font-size: 9.5px;
+    font-weight: 600;
+  }
+  .droid-credit-row .quota-edit-btn:hover {
+    border-color: var(--border-strong);
+    color: var(--ink);
+    background: var(--surface);
+  }
+
+  /* Elevated Porcelain Quota Battery Tray inside Stone Tool Card */
+  .quota-battery-tray {
+    margin-top: 6px;
+    padding: 7px 9px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--surface);
+    box-shadow: 0 1px 2px rgba(24, 20, 15, 0.025);
+  }
+  [data-theme="dark"] .quota-battery-tray {
+    background: #13161c;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  }
+  .quota-batt-head {
+    margin-bottom: 5px;
+  }
+  .quota-batt-label {
+    font-family: var(--font-sans);
+    font-size: 10.5px;
+    font-weight: 650;
+    color: var(--ink-soft);
+  }
+  .quota-batt-pool-name {
+    font-family: var(--font-sans);
+    font-size: 10.5px;
+    font-weight: 680;
+    color: var(--ink);
+    margin-bottom: 4px;
+  }
+  .quota-batt-shell {
+    height: 12px;
+    padding: 2px;
+    gap: 1.5px;
+    border-radius: 4px;
+    background: var(--surface-2);
+    border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+  }
+  .quota-batt-shell > i {
+    border-radius: 1.5px;
+    background: color-mix(in srgb, var(--ink) 7%, transparent);
+  }
+  .quota-batt-pool .quota-batt-shell {
+    height: 11px;
+    gap: 1.5px;
+  }
+  [data-theme="dark"] .quota-batt-shell > .is-lit {
+    box-shadow: 0 0 4px color-mix(in srgb, var(--batt-color) 40%, transparent);
+  }
+  .quota-batt-meter::after {
+    width: 2px;
+    height: 5px;
+    border-radius: 0 2px 2px 0;
+    background: color-mix(in srgb, var(--ink) 20%, transparent);
+  }
+  .quota-batt-value {
+    font-weight: 720;
+    font-size: 10.5px;
+  }
+  .quota-batt-meta {
+    font-size: 9.5px;
+    color: var(--muted);
+  }
+  .quota-batt-pool {
+    padding-inline-end: 9px;
+  }
+  .quota-batt-pool:nth-child(even) {
+    padding-inline: 9px 0;
+  }
+  .quota-batt-pool .quota-batt-window {
+    padding: 1.5px 0;
+    gap: 4px;
+  }
+  .quota-batt-chip {
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--bg-subtle);
+    color: var(--ink-soft);
+    font-size: 9.5px;
+    font-weight: 600;
+    padding: 2px 7px;
+    transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+  }
+  .quota-batt-chip:hover {
+    background: var(--surface-2);
+    color: var(--ink);
+  }
+  .quota-batt-chip.is-pinned {
+    background: var(--active-bg);
+    border-color: var(--active-border);
+    color: var(--active-fg);
+  }
+  .quota-batt-all {
+    border: none;
+    background: var(--surface-2);
+    color: var(--ink-soft);
+    border-radius: 999px;
+    padding: 2px 7.5px;
+    font-size: 9.5px;
+    font-weight: 600;
+  }
+  .quota-batt-all:hover {
+    background: var(--seg-well);
+    color: var(--ink);
+  }
+  .quota-batt-control,
+  .quota-batt-pin {
+    border-radius: 5px;
+    transition: background 0.14s ease, color 0.14s ease, opacity 0.14s ease;
+  }
+  .quota-batt-pin[aria-pressed="true"] {
+    color: var(--accent);
+    background: var(--active-bg);
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* 8. Charts, Sort Tabs, Leaderboard, Tape, Rhythm & Projects */
+  .sort-tabs {
+    gap: 2px;
+    padding: 2px;
+    border-radius: 8px;
+    background: var(--seg-well);
+  }
+  .sort-tabs button {
+    border: none;
+    background: transparent;
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 10px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 6px;
+    transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+  }
+  .sort-tabs button:hover {
+    color: var(--ink);
+  }
+  .sort-tabs button.active {
+    background: var(--seg-pill);
+    border: none;
+    color: var(--ink);
+    font-weight: 680;
+    box-shadow: var(--seg-pill-shadow);
+  }
+  .tooltip {
+    border-radius: 9px;
+    padding: 7px 11px;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.24);
+    line-height: 1.5;
+  }
+
+  .model-list {
+    gap: 7px;
+  }
+  .model-row {
+    grid-template-columns: minmax(145px, 1.05fr) minmax(195px, 1.45fr) 82px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg-subtle);
+    padding: 9px 11px;
+  }
+  body.popover-mode .model-row {
+    grid-template-columns: minmax(0, 1fr) 82px;
+  }
+  .model-row .hide-pop .model-meta {
+    white-space: nowrap;
+    gap: 8px;
+  }
+  .model-row .hide-pop .model-meta span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .model-row:hover {
+    transform: none;
+    border-color: var(--border-strong);
+    background: color-mix(in srgb, var(--surface-2) 60%, var(--bg-subtle));
+  }
+  .tag {
+    border-radius: 4px;
+    padding: 1.5px 5.5px;
+    font-size: 8.5px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+  }
+  .race-track {
+    height: 5px;
+    border-radius: 999px;
+    background: var(--surface-2);
+  }
+  .race-bar {
+    border-radius: 999px;
+  }
+
+  .tape-scroll {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg-subtle);
+  }
+  table.tape thead th {
+    background: color-mix(in srgb, var(--surface) 92%, var(--surface-2));
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    font-family: var(--font-sans);
+    font-size: 10px;
+    font-weight: 650;
+    padding: 7px 9px;
+    letter-spacing: 0.02em;
+  }
+  table.tape tbody td {
+    padding: 6.5px 9px;
+    border-bottom: 1px solid var(--border);
+  }
+  table.tape tbody tr:last-child td {
+    border-bottom: none;
+  }
+  table.tape tbody tr:hover {
+    background: color-mix(in srgb, var(--surface) 75%, transparent);
+  }
+
+  .period-strip {
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .period-pill {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 6px 8px;
+  }
+  .period-pill.top {
+    border-color: var(--active-border);
+    background: var(--active-bg);
+  }
+  .period-pill.top .p-val {
+    color: var(--active-fg);
+  }
+  .proj-row {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg-subtle);
+    padding: 9px 11px;
+  }
+
+  /* 9. Modals, Boot Loader & Popover Footer */
+  .evo-backdrop {
+    background: rgba(15, 14, 12, 0.44);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .evo-dialog,
+  .qcfg-dialog {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px 18px 18px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.24), 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+  }
+  .qcfg-dialog .evo-head {
+    padding-bottom: 10px;
+    margin-bottom: 12px !important;
+    border-bottom: 1px solid var(--border);
+  }
+  .qcfg-row {
+    border-top: none !important;
+    padding-top: 0 !important;
+    margin-bottom: 12px;
+  }
+  .qcfg-row + .qcfg-row {
+    border-top: 1px solid var(--border) !important;
+    padding-top: 11px !important;
+  }
+  .qcfg-input {
+    border-radius: 9px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    padding: 7px 10px;
+  }
+  .mb-cfg-chips button {
+    border-radius: 999px;
+    padding: 3.5px 9px;
+    font-family: var(--font-sans);
+    font-size: 10.5px;
+    font-weight: 600;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    color: var(--ink-soft);
+  }
+  .mb-cfg-chips button.on {
+    background: var(--active-bg);
+    border-color: var(--active-border);
+    color: var(--active-fg);
+    font-weight: 680;
+  }
+  .boot-loader {
+    background-image: none;
+  }
+  .boot-card {
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    box-shadow: 0 16px 48px rgba(24, 20, 15, 0.12);
+  }
+
+  .pop-footer {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    font-family: var(--font-sans);
+    font-size: 10px;
+    color: var(--muted);
+  }
+  body.popover-mode .pop-footer {
+    margin-top: 10px;
+    padding-top: 8px;
+  }
+  .footer-actions {
+    gap: 5px;
+  }
+  .footer-ico-btn,
+  body.popover-mode .footer-ico-btn {
+    width: 26px;
+    height: 26px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--ink-soft);
+  }
+  .footer-ico-btn:hover,
+  body.popover-mode .footer-ico-btn:hover {
+    background: var(--seg-well);
+    color: var(--ink);
+  }
+  .btn-quit,
+  body.popover-mode .btn-quit {
+    height: 25px;
+    padding: 0 10px;
+    border-radius: 999px;
+    font-family: var(--font-sans);
+    font-size: 10.5px;
+    font-weight: 650;
+    color: var(--bad);
+    background: color-mix(in srgb, var(--bad) 10%, transparent);
+    border: 1px solid transparent;
+    box-shadow: none;
+  }
+  .btn-quit:hover,
+  body.popover-mode .btn-quit:hover {
+    background: var(--bad);
+    border-color: var(--bad);
+    color: #fff;
+    box-shadow: 0 2px 10px color-mix(in srgb, var(--bad) 28%, transparent);
+  }
+  [data-theme="dark"] .btn-quit {
+    background: color-mix(in srgb, var(--bad) 14%, transparent);
+    border-color: transparent;
+    color: var(--bad);
+  }
+  [data-theme="dark"] .btn-quit:hover {
+    background: var(--bad);
+    border-color: var(--bad);
+    color: #fff;
+  }
+
+  /* 10. Unified TooToo Studio Gachapon Modal (#gachaModal)
+     Same Alabaster / Obsidian surface grammar as the main telemetry console */
+  #gachaModal .arcade-dialog {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 15px 16px 16px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.24), 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+  }
+  #gachaModal .evo-head {
+    padding-bottom: 11px;
+    margin-bottom: 11px;
+    border-bottom: 1px solid var(--border);
+  }
+  #gachaModal .evo-head .kicker {
+    font-size: 13px;
+    font-weight: 720;
+    color: var(--ink);
+  }
+  #gachaModal #gachaCloseBtn {
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--ink-soft);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #gachaModal #gachaCloseBtn:hover {
+    background: var(--seg-well);
+    color: var(--ink);
+  }
+  #gachaModal .carrot-wallet-pill {
+    padding: 3.5px 10px;
+    border-radius: 999px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  /* Unified Top Coin-Earning Ledger (Check-in + Token Mint merged into ONE calm card) */
+  .gacha-earn-ledger {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  #gachaModal .checkin-strip {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 9px 12px;
+    margin: 0;
+    font-family: var(--font-sans);
+  }
+  #gachaModal .checkin-title {
+    font-size: 11.5px;
+    font-weight: 680;
+    color: var(--ink);
+  }
+  #gachaModal .checkin-sub {
+    font-size: 10px;
+    color: var(--muted);
+  }
+  #gachaModal .checkin-btn {
+    border: 1px solid color-mix(in srgb, var(--teal) 32%, transparent);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--teal) 11%, var(--surface));
+    color: var(--teal);
+    font-family: var(--font-sans);
+    font-size: 10.5px;
+    font-weight: 680;
+    padding: 4px 11px;
+    box-shadow: none;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+  }
+  #gachaModal .checkin-btn:hover:not(:disabled) {
+    background: var(--teal);
+    border-color: var(--teal);
+    color: #fff;
+    opacity: 1;
+    transform: translateY(-0.5px);
+  }
+  #gachaModal .checkin-btn:disabled {
+    background: var(--seg-well);
+    color: var(--muted);
+    border-color: transparent;
+  }
+
+  #gachaModal .carrot-mint-card {
+    background: transparent;
+    border: none;
+    border-top: 1px solid var(--border);
+    border-radius: 0;
+    padding: 9px 12px 10px;
+    margin: 0;
+    gap: 6px;
+  }
+  #gachaModal .carrot-mint-title {
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    font-weight: 680;
+    color: var(--ink);
+  }
+  #gachaModal .carrot-mint-rate {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-left: 4px;
+  }
+  #gachaModal .carrot-claim-btn {
+    background: var(--active-bg);
+    border: 1px solid var(--active-border);
+    color: var(--active-fg);
+    font-family: var(--font-sans);
+    font-size: 10.5px;
+    font-weight: 680;
+    padding: 4px 10.5px;
+    border-radius: 999px;
+    box-shadow: none;
+  }
+  #gachaModal .carrot-claim-btn:hover:not(:disabled) {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    filter: none;
+    box-shadow: 0 3px 10px color-mix(in srgb, var(--accent) 26%, transparent);
+  }
+  #gachaModal .carrot-claim-btn:disabled {
+    background: var(--seg-well);
+    border-color: transparent;
+    color: var(--muted);
+  }
+  #gachaModal .carrot-mint-stats {
+    font-size: 10px;
+    color: var(--muted);
+  }
+  #gachaModal .carrot-mint-track {
+    height: 4px;
+    border: none;
+    border-radius: 999px;
+    background: var(--seg-well);
+  }
+  #gachaModal .carrot-mint-seg-ready {
+    position: relative;
+    overflow: hidden;
+  }
+  #gachaModal .carrot-mint-seg-ready::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.58) 50%, transparent 80%);
+    transform: translateX(-120%);
+    animation: gachaSilkSweep 2.6s ease-in-out infinite;
+  }
+  #gachaModal .carrot-mint-foot {
+    display: none;
+  }
+
+  /* Unified Architectural Gachapon Chamber — Kinetic Studio Vitrine */
+  #gachaModal .gacha-box {
+    --stage-aura: var(--accent);
+    position: relative;
+    overflow: hidden;
+    border-radius: 12px;
+    padding: 11px 13px 13px;
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+    box-shadow: none;
+  }
+  /* Soft breathing overhead spotlight cone */
+  #gachaModal .gacha-box::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -12px;
+    width: 240px;
+    height: 196px;
+    transform: translateX(-50%);
+    background: radial-gradient(ellipse 68% 72% at 50% 42%, color-mix(in srgb, var(--stage-aura) 14%, transparent) 0%, transparent 72%);
+    pointer-events: none;
+    z-index: 0;
+    transition: background 0.35s ease;
+    animation: gachaBeamBreathe 4.6s ease-in-out infinite;
+  }
+  #gachaModal .gacha-box:has(.gacha-machine.shaking)::before {
+    background: radial-gradient(ellipse 76% 78% at 50% 45%, color-mix(in srgb, var(--amber) 28%, transparent) 0%, transparent 72%);
+  }
+  #gachaModal .gacha-box > *:not(.gacha-motes) {
+    position: relative;
+    z-index: 2;
+  }
+  @keyframes gachaBeamBreathe {
+    0%, 100% { opacity: 0.62; transform: translateX(-50%) scale(0.96); }
+    50%      { opacity: 1; transform: translateX(-50%) scale(1.06); }
+  }
+
+  /* Floating Ambient Geometric Micro-Motes on Left/Right Flanks */
+  .gacha-motes {
+    position: absolute;
+    inset: 28px 10px 70px;
+    pointer-events: none;
+    z-index: 1;
+    overflow: hidden;
+  }
+  .gacha-mote {
+    position: absolute;
+    left: var(--x, 15%);
+    bottom: var(--y, 12%);
+    width: var(--sz, 5px);
+    height: var(--sz, 5px);
+    border-radius: var(--br, 50%);
+    background: var(--mc, var(--accent));
+    opacity: 0;
+    box-shadow: 0 0 8px color-mix(in srgb, var(--mc, var(--accent)) 55%, transparent);
+    animation: gachaMoteDrift var(--dur, 6.4s) ease-in-out var(--dl, 0s) infinite;
+  }
+  .gacha-mote.star {
+    border-radius: 1.5px;
+    transform: rotate(45deg);
+  }
+  .gacha-mote.ring {
+    background: transparent !important;
+    border: 1.5px solid var(--mc, var(--accent));
+    box-shadow: 0 0 6px color-mix(in srgb, var(--mc, var(--accent)) 45%, transparent);
+  }
+  @keyframes gachaMoteDrift {
+    0%   { opacity: 0; transform: translateY(14px) scale(0.65) rotate(var(--rot, 0deg)); }
+    22%  { opacity: 0.78; }
+    68%  { opacity: 0.62; }
+    100% { opacity: 0; transform: translateY(-68px) translateX(var(--dx, 6px)) scale(1.1) rotate(calc(var(--rot, 0deg) + 90deg)); }
+  }
+
+  /* Minimalist Top Metadata Bar + Interactive Rarity Twinkle */
+  .gacha-stage-hud {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .gacha-tier-strip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .g-tier-gem {
+    display: inline-flex;
+    align-items: center;
+    gap: 3.5px;
+    padding: 2px 5.5px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: transparent;
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 650;
+    color: var(--ink-soft);
+    letter-spacing: 0.02em;
+    cursor: default;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+  }
+  .g-tier-gem:hover {
+    background: var(--surface);
+    border-color: var(--border);
+    color: var(--ink);
+    transform: translateY(-1px);
+  }
+  .g-tier-gem .g-tier-rate {
+    display: none;
+    font-size: 8.5px;
+    opacity: 0.72;
+  }
+  .g-tier-gem:hover .g-tier-rate {
+    display: inline;
+  }
+  .g-tier-gem::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    animation: gachaGemWave 3.6s ease-in-out infinite;
+  }
+  .g-tier-gem.ssr::before { background: #f59e0b; animation-delay: 0s; box-shadow: 0 0 6px rgba(245, 158, 11, 0.55); }
+  .g-tier-gem.sr::before  { background: #a855f7; animation-delay: 0.35s; box-shadow: 0 0 5px rgba(168, 85, 247, 0.45); }
+  .g-tier-gem.r::before   { background: #0ea5e9; animation-delay: 0.7s; box-shadow: 0 0 5px rgba(14, 165, 233, 0.45); }
+  .g-tier-gem.n::before   { background: var(--muted); animation-delay: 1.05s; }
+  @keyframes gachaGemWave {
+    0%, 72%, 100% { transform: scale(1); opacity: 0.85; }
+    36%           { transform: scale(1.38); opacity: 1; }
+  }
+  #gachaModal .gacha-box:has(.g-tier-gem.ssr:hover) { --stage-aura: #f59e0b; }
+  #gachaModal .gacha-box:has(.g-tier-gem.sr:hover)  { --stage-aura: #a855f7; }
+  #gachaModal .gacha-box:has(.g-tier-gem.r:hover)   { --stage-aura: #0ea5e9; }
+  #gachaModal .gacha-box:has(.g-tier-gem.n:hover)   { --stage-aura: var(--teal); }
+
+  .gacha-coll-pill {
+    font-family: var(--font-sans);
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .gacha-coll-pill strong {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    color: var(--ink);
+    margin-left: 2px;
+  }
+
+  /* Kinetic Pedestal Stage with Concentric Orbitals, Satellites & 3D Magnetic Tilt */
+  .gacha-pedestal-stage {
+    position: relative;
+    width: 196px;
+    height: 158px;
+    margin: 2px auto 8px;
+    display: grid;
+    place-items: center;
+    perspective: 620px;
+  }
+  .gacha-stage-orbit {
+    position: absolute;
+    inset: 50% auto auto 50%;
+    border-radius: 50%;
+    pointer-events: none;
+    transform-origin: center;
+    transition: border-color 0.25s ease, opacity 0.25s ease, transform 0.35s ease;
+  }
+  .gacha-stage-orbit.inner {
+    width: 146px;
+    height: 146px;
+    margin: -73px 0 0 -73px;
+    border: 1px solid color-mix(in srgb, var(--stage-aura) 20%, var(--border));
+    animation: gachaOrbitCW 20s linear infinite;
+  }
+  .gacha-stage-orbit.outer {
+    width: 178px;
+    height: 178px;
+    margin: -89px 0 0 -89px;
+    border: 1px dashed color-mix(in srgb, var(--ink) 11%, transparent);
+    animation: gachaOrbitCCW 34s linear infinite;
+  }
+  .gacha-pedestal-stage:hover .gacha-stage-orbit.inner {
+    border-color: color-mix(in srgb, var(--stage-aura) 42%, var(--border));
+  }
+  .gacha-sat {
+    position: absolute;
+    border-radius: 50%;
+    box-shadow: 0 0 8px currentColor;
+  }
+  .gacha-sat.s1 { width: 5.5px; height: 5.5px; top: -3px; left: 50%; margin-left: -2.75px; background: var(--accent); color: var(--accent); }
+  .gacha-sat.s2 { width: 4.5px; height: 4.5px; bottom: -2.25px; left: 50%; margin-left: -2.25px; background: #f59e0b; color: #f59e0b; }
+  .gacha-sat.s3 { width: 4.5px; height: 4.5px; top: 50%; left: -2.5px; margin-top: -2.25px; background: #a855f7; color: #a855f7; }
+  .gacha-sat.s4 { width: 4px; height: 4px; top: 50%; right: -2px; margin-top: -2px; background: #0ea5e9; color: #0ea5e9; }
+
+  @keyframes gachaOrbitCW  { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  @keyframes gachaOrbitCCW { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+
+  /* Synced Grounded Levitation Shadow */
+  .gacha-pedestal-shadow {
+    position: absolute;
+    bottom: 8px;
+    left: 50%;
+    width: 78px;
+    height: 11px;
+    margin-left: -39px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(24, 20, 15, 0.18) 0%, transparent 72%);
+    pointer-events: none;
+    animation: gachaShadowSync 3.2s ease-in-out infinite;
+  }
+  [data-theme="dark"] .gacha-pedestal-shadow {
+    background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.56) 0%, transparent 72%);
+  }
+  @keyframes gachaShadowSync {
+    0%, 100% { transform: scaleX(1) scaleY(1); opacity: 0.78; }
+    50%      { transform: scaleX(0.84) scaleY(0.82); opacity: 0.45; }
+  }
+
+  /* 3D Magnetic Tilt Wrapper (isolates tilt from #gachaMachine shake/dispense transforms!) */
+  .gacha-tilt-wrap {
+    position: relative;
+    z-index: 2;
+    transform: rotateX(var(--gy, 0deg)) rotateY(var(--gx, 0deg));
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+
+  /* Clean Porcelain Pedestal Orb with Periodic Studio Glass Glint */
+  #gachaModal .gacha-machine {
+    width: 116px;
+    height: 116px;
+    margin: 0;
+    overflow: hidden;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow:
+      0 10px 26px rgba(24, 20, 15, 0.08),
+      0 2px 5px rgba(24, 20, 15, 0.04);
+  }
+  [data-theme="dark"] #gachaModal .gacha-machine {
+    background: #1d212b;
+    border-color: rgba(255, 255, 255, 0.1);
+    box-shadow:
+      0 10px 26px rgba(0, 0, 0, 0.44),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  #gachaModal .gacha-machine::before {
+    content: "";
+    display: block;
+    position: absolute;
+    inset: -20% -60%;
+    border: none;
+    border-radius: 0;
+    background: linear-gradient(112deg, transparent 40%, rgba(255, 255, 255, 0.55) 50%, transparent 60%);
+    opacity: 0.65;
+    transform: translateX(-110%);
+    animation: gachaGlassGlint 4.8s ease-in-out infinite;
+    pointer-events: none;
+    z-index: 3;
+  }
+  [data-theme="dark"] #gachaModal .gacha-machine::before {
+    background: linear-gradient(112deg, transparent 40%, rgba(255, 255, 255, 0.16) 50%, transparent 60%);
+  }
+  @keyframes gachaGlassGlint {
+    0%, 66% { transform: translateX(-110%); }
+    100%    { transform: translateX(115%); }
+  }
+  /* Subtle occasional idle bunny ear twitch */
+  #gachaModal .gacha-machine:not(:hover):not(.shaking) .gm-ear-l {
+    animation: gmIdleTwitchL 5.8s ease-in-out infinite;
+  }
+  #gachaModal .gacha-machine:not(:hover):not(.shaking) .gm-ear-r {
+    animation: gmIdleTwitchR 5.8s ease-in-out 0.14s infinite;
+  }
+  @keyframes gmIdleTwitchL {
+    0%, 84%, 100% { transform: rotate(0deg); }
+    89%           { transform: rotate(-9deg); }
+    94%           { transform: rotate(2deg); }
+  }
+  @keyframes gmIdleTwitchR {
+    0%, 84%, 100% { transform: rotate(0deg); }
+    89%           { transform: rotate(9deg); }
+    94%           { transform: rotate(-2deg); }
+  }
+  #gachaModal .gacha-machine::after {
+    display: none;
+  }
+  #gachaModal .gacha-machine.dispensing,
+  #gachaModal .gacha-machine.dispensed {
+    overflow: visible;
+  }
+  #gachaModal .gacha-machine.dispensing::before,
+  #gachaModal .gacha-machine.dispensed::before {
+    opacity: 0;
+    animation: none;
+  }
+  #gachaModal .gacha-machine:hover {
+    border-color: var(--active-border);
+    box-shadow:
+      0 12px 30px color-mix(in srgb, var(--stage-aura) 22%, transparent),
+      0 0 0 3px color-mix(in srgb, var(--stage-aura) 14%, transparent);
+  }
+  #gachaModal .gacha-machine svg {
+    width: 98px;
+    height: 98px;
+  }
+
+  /* Single Undisputed Modern Primary CTA + Silky Light Sweep */
+  #gachaModal #gachaPullBtn.arc-primary-btn {
+    position: relative;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-width: 210px;
+    padding: 9px 20px;
+    border-radius: 999px;
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 680;
+    letter-spacing: 0.01em;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.24),
+      0 4px 14px color-mix(in srgb, var(--accent) 28%, transparent);
+    transition: transform 0.12s ease, box-shadow 0.14s ease, filter 0.14s ease;
+  }
+  #gachaModal #gachaPullBtn.arc-primary-btn:not(.is-secondary)::after,
+  #gachaModal .carrot-claim-btn.is-primary-cta::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(108deg, transparent 28%, rgba(255, 255, 255, 0.34) 50%, transparent 72%);
+    transform: translateX(-130%);
+    animation: gachaSilkSweep 3.4s ease-in-out infinite;
+    pointer-events: none;
+  }
+  #gachaModal .carrot-claim-btn.is-primary-cta {
+    position: relative;
+    overflow: hidden;
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    box-shadow: 0 2px 10px color-mix(in srgb, var(--accent) 26%, transparent);
+  }
+  @keyframes gachaSilkSweep {
+    0%, 56% { transform: translateX(-130%); }
+    100%    { transform: translateX(140%); }
+  }
+  #gachaModal #gachaPullBtn.arc-primary-btn:hover:not(:disabled) {
+    filter: brightness(1.05);
+    transform: translateY(-1px);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.28),
+      0 6px 18px color-mix(in srgb, var(--accent) 34%, transparent);
+  }
+  #gachaModal #gachaPullBtn.arc-primary-btn:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+  #gachaModal #gachaPullBtn.arc-primary-btn.is-secondary {
+    background: var(--surface);
+    color: var(--ink-soft);
+    border: 1px solid var(--border);
+    box-shadow: 0 1px 3px rgba(24, 20, 15, 0.05);
+  }
+  #gachaModal #gachaPullBtn.arc-primary-btn.is-secondary:hover:not(:disabled) {
+    background: var(--surface);
+    border-color: var(--border-strong);
+    color: var(--ink);
+    box-shadow: 0 3px 10px rgba(24, 20, 15, 0.08);
+  }
+
+  /* Zero-waste battery guard: freeze ALL Gacha ambient motion when closed or popover hidden */
+  #gachaModal:not(.open) *,
+  #gachaModal:not(.open) *::before,
+  #gachaModal:not(.open) *::after,
+  body.gacha-page-hidden #gachaModal *,
+  body.gacha-page-hidden #gachaModal *::before,
+  body.gacha-page-hidden #gachaModal *::after {
+    animation-play-state: paused !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #gachaModal .gacha-stage-orbit,
+    #gachaModal .gacha-mote,
+    #gachaModal .gacha-pedestal-shadow,
+    #gachaModal .gacha-box::before,
+    #gachaModal .g-tier-gem::before,
+    #gachaModal .gacha-machine::before,
+    #gachaModal .gacha-machine .gm-ear-l,
+    #gachaModal .gacha-machine .gm-ear-r,
+    #gachaModal #gachaPullBtn::after,
+    #gachaModal .carrot-claim-btn::after,
+    #gachaModal .carrot-mint-seg-ready::after {
+      animation: none !important;
+    }
+    .gacha-tilt-wrap { transform: none !important; }
+  }
+  .gacha-sub-hint {
+    margin-top: 6px;
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    color: var(--muted);
+  }
+  .gacha-sub-hint strong {
+    color: var(--ink-soft);
+    font-weight: 700;
+  }
+
+  /* Clean Idle Pool Summary (no empty nested box; switches cleanly to foil card on pull!) */
+  #gachaModal .gacha-result {
+    margin-top: 12px;
+    padding: 10px 10px 2px;
+    border-radius: 10px;
+    background: transparent;
+    border: none;
+    border-top: 1px solid var(--border);
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+    min-height: 0;
+    box-shadow: none;
+  }
+  #gachaModal .gacha-result:is(.tier-N, .tier-R, .tier-SR, .tier-SSR, .tier-MISS) {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: 11px;
+    min-height: 68px;
+    border: 1px solid var(--border);
+  }
+  .gacha-pool-caption {
+    font-family: var(--font-sans);
+    font-size: 9.8px;
+    line-height: 1.5;
+    color: var(--muted);
+    letter-spacing: -0.01em;
+  }
+  .gacha-pool-caption strong {
+    font-weight: 650;
+    color: var(--ink-soft);
+  }
+
+  #gachaModal .gacha-bag-card {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+  }
 </style>
 </head>
 <body data-pop-tab="overview" class="is-booting">
@@ -7707,11 +9560,37 @@
       </div>
       <div class="ctrl-actions">
         <span class="scan-badge" id="scanBadge">扫描 —</span>
-        <button class="btn btn-ico pop-only" id="expandBtn" title="打开完整窗口"><span class="ico-exp"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.2" cy="7.2" r="4.6"/><path d="M10.7 10.7L14 14"/></svg></span></button>
-        <button class="btn btn-ico" id="homeBtn" title="TooToo 小家 · 盖房/装潢/衣橱/签到"><span class="ico-home"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M2.4 7.4 8 2.6l5.6 4.8"/><path d="M4.1 6.3v6.6a1 1 0 0 0 1 1h5.8a1 1 0 0 0 1-1V6.3"/><path d="M6.6 13.9v-3.5a1.4 1.4 0 0 1 2.8 0v3.5"/></svg></span></button>
-        <button class="btn btn-ico" id="gachaBtn" title="算力扭蛋 · 算力炼金"><span class="ico-gacha"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.6"/><path d="M2.5 8h3.6M9.9 8h3.6"/><circle cx="8" cy="8" r="1.9"/><circle cx="8" cy="8" r="0.55" fill="currentColor" stroke="none"/><path d="M5.4 5.1a3.5 3.5 0 0 1 2.2-1.1" stroke-width="1.3"/></svg></span></button>
-        <button class="btn btn-ico" id="patrolBtn" title="召唤小兔兔巡逻（偶尔能捡到算力扭蛋）"><span class="ico-paw"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M5.1 11.4c0-1.55 1.3-2.75 2.9-2.75s2.9 1.2 2.9 2.75c0 1-.72 1.75-1.68 1.75-.46 0-.84-.16-1.22-.16s-.76.16-1.22.16c-.96 0-1.68-.75-1.68-1.75Z"/><circle cx="3.5" cy="7.4" r="1.15"/><circle cx="6.2" cy="4.7" r="1.2"/><circle cx="9.8" cy="4.7" r="1.2"/><circle cx="12.5" cy="7.4" r="1.15"/></svg></span></button>
-        <button class="btn btn-ico" id="arcadeBtn" title="TooToo 大冒险"><span class="ico-more"><svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" stroke="none"><circle cx="3.6" cy="8" r="1.35"/><circle cx="8" cy="8" r="1.35"/><circle cx="12.4" cy="8" r="1.35"/></svg></span></button>
+        <div class="more-menu-wrap" id="moreMenuWrap">
+          <button type="button" class="btn btn-ico more-menu-trigger" id="moreMenuBtn" title="更多功能" aria-label="更多功能" aria-controls="moreMenuPanel" aria-expanded="false">
+            <span class="ico-more"><svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" stroke="none"><circle cx="3.6" cy="8" r="1.35"/><circle cx="8" cy="8" r="1.35"/><circle cx="12.4" cy="8" r="1.35"/></svg></span>
+            <span class="ico-close"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4.5 4.5 11.5 11.5M11.5 4.5 4.5 11.5"/></svg></span>
+          </button>
+          <div class="more-menu-panel" id="moreMenuPanel" role="group" aria-label="更多功能" hidden>
+            <button type="button" class="more-menu-item pop-only" id="expandBtn" data-tip="完整窗口" title="打开完整窗口">
+              <span class="ico-exp"><svg width="14.5" height="14.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.2" cy="7.2" r="4.6"/><path d="M10.7 10.7L14 14"/></svg></span>
+              <span class="mmi-label">打开完整窗口</span>
+            </button>
+            <div class="more-menu-sep pop-only" aria-hidden="true"></div>
+            <button type="button" class="more-menu-item" id="homeBtn" data-tip="TooToo 小家" title="TooToo 小家 · 盖房/装潢/衣橱/签到">
+              <span class="ico-home"><svg width="14.5" height="14.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M2.4 7.4 8 2.6l5.6 4.8"/><path d="M4.1 6.3v6.6a1 1 0 0 0 1 1h5.8a1 1 0 0 0 1-1V6.3"/><path d="M6.6 13.9v-3.5a1.4 1.4 0 0 1 2.8 0v3.5"/></svg></span>
+              <span class="mmi-label">TooToo 小家</span>
+              <span class="mmi-badge mmi-badge-checkin">可签到</span>
+            </button>
+            <button type="button" class="more-menu-item" id="gachaBtn" data-tip="算力扭蛋" title="算力扭蛋 · 算力炼金">
+              <span class="ico-gacha"><svg width="14.5" height="14.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.6"/><path d="M2.5 8h3.6M9.9 8h3.6"/><circle cx="8" cy="8" r="1.9"/><circle cx="8" cy="8" r="0.55" fill="currentColor" stroke="none"/><path d="M5.4 5.1a3.5 3.5 0 0 1 2.2-1.1" stroke-width="1.3"/></svg></span>
+              <span class="mmi-label">算力扭蛋</span>
+              <span class="mmi-badge mmi-badge-coins">可领币</span>
+            </button>
+            <button type="button" class="more-menu-item" id="patrolBtn" data-tip="兔兔巡逻" title="召唤小兔兔巡逻（偶尔能捡到算力扭蛋）">
+              <span class="ico-paw"><svg width="14.5" height="14.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M5.1 11.4c0-1.55 1.3-2.75 2.9-2.75s2.9 1.2 2.9 2.75c0 1-.72 1.75-1.68 1.75-.46 0-.84-.16-1.22-.16s-.76.16-1.22.16c-.96 0-1.68-.75-1.68-1.75Z"/><circle cx="3.5" cy="7.4" r="1.15"/><circle cx="6.2" cy="4.7" r="1.2"/><circle cx="9.8" cy="4.7" r="1.2"/><circle cx="12.5" cy="7.4" r="1.15"/></svg></span>
+              <span class="mmi-label">召唤兔兔巡逻</span>
+            </button>
+            <button type="button" class="more-menu-item" id="arcadeBtn" data-tip="大冒险" title="TooToo 大冒险">
+              <span class="ico-arcade"><svg width="14.5" height="14.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.2" y="4.2" width="11.6" height="7.6" rx="3.2"/><path d="M5.6 6.7v2.6M4.3 8h2.6"/><circle cx="10.4" cy="7.3" r="0.65" fill="currentColor" stroke="none"/><circle cx="11.7" cy="8.7" r="0.65" fill="currentColor" stroke="none"/></svg></span>
+              <span class="mmi-label">TooToo 大冒险</span>
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </header>
@@ -8189,33 +10068,57 @@
 <div class="evo-backdrop" id="gachaModal">
   <div class="arcade-dialog" style="width:min(440px, 94vw)">
     <div class="evo-head">
-      <span class="kicker" style="font-size:11px;color:var(--ink)">🎰 算力扭蛋 · 萝卜币兑换</span>
-      <span style="display:flex;gap:5px;align-items:center">
+      <span class="kicker">算力扭蛋</span>
+      <span style="display:flex;gap:6px;align-items:center">
         <span class="carrot-wallet-pill" id="gachaWalletPill" title="当前可用萝卜币余额">🥕 <span id="gachaHeaderCoins">0</span> 萝卜币</span>
-        <button class="btn" id="gachaCloseBtn" style="padding:3px 8px;font-size:10.5px">✕</button>
+        <button class="btn" id="gachaCloseBtn" aria-label="关闭">✕</button>
       </span>
     </div>
-    <div class="checkin-strip" id="gachaCheckinStrip">
-      <div class="checkin-info">
-        <span class="checkin-title">📅 每日签到领萝卜币</span>
-        <span class="checkin-sub" id="gachaCheckinSub">每日打卡稳定领取 +1 枚萝卜币</span>
+    <div class="gacha-earn-ledger">
+      <div class="checkin-strip" id="gachaCheckinStrip">
+        <div class="checkin-info">
+          <span class="checkin-title">每日签到</span>
+          <span class="checkin-sub" id="gachaCheckinSub">每日打卡稳定领取 +1 枚萝卜币</span>
+        </div>
+        <button class="checkin-btn" id="gachaCheckinBtn">签到 +1</button>
       </div>
-      <button class="checkin-btn" id="gachaCheckinBtn">🥕 签到 +1</button>
+      <div class="carrot-mint-card" id="carrotMintCard">
+        <div class="carrot-mint-head">
+          <span class="carrot-mint-title">今日算力兑换<span class="carrot-mint-rate">10M = 1 币</span></span>
+          <button class="carrot-claim-btn" id="carrotClaimBtn">兑换萝卜币</button>
+        </div>
+        <div class="carrot-mint-stats" id="carrotMintStats">今日消耗 — · 已兑换 0M (0 币)</div>
+        <div class="carrot-mint-track">
+          <div class="carrot-mint-seg-done" id="carrotSegDone" style="width:0%"></div>
+          <div class="carrot-mint-seg-ready" id="carrotSegReady" style="width:0%"></div>
+        </div>
+        <div class="carrot-mint-foot" id="carrotMintFoot">持久化钱包 · —</div>
+      </div>
     </div>
-    <div class="carrot-mint-card" id="carrotMintCard">
-      <div class="carrot-mint-head">
-        <span class="carrot-mint-title">🥕 今日 Token 兑换萝卜币（每 10M = 1 币）</span>
-        <button class="carrot-claim-btn" id="carrotClaimBtn">🥕 兑换萝卜币</button>
+    <div class="gacha-box" id="gachaStageBox">
+      <div class="gacha-motes" aria-hidden="true">
+        <span class="gacha-mote star" style="--x:10%;--y:22%;--sz:6px;--mc:#f59e0b;--dur:6.2s;--dl:-1.4s;--dx:8px;--rot:15deg"></span>
+        <span class="gacha-mote ring" style="--x:20%;--y:12%;--sz:6.5px;--mc:#e24a28;--dur:7.4s;--dl:-2.8s;--dx:-6px"></span>
+        <span class="gacha-mote star" style="--x:15%;--y:42%;--sz:5px;--mc:#0ea5e9;--dur:5.8s;--dl:-3.2s;--dx:5px;--rot:30deg"></span>
+        <span class="gacha-mote star" style="--x:86%;--y:18%;--sz:6px;--mc:#a855f7;--dur:6.8s;--dl:-1.9s;--dx:-7px;--rot:20deg"></span>
+        <span class="gacha-mote ring" style="--x:79%;--y:34%;--sz:6px;--mc:#f59e0b;--dur:7.8s;--dl:-3.6s;--dx:6px"></span>
+        <span class="gacha-mote" style="--x:90%;--y:46%;--sz:4.5px;--mc:#0ea5e9;--dur:5.6s;--dl:-2.1s;--dx:-4px"></span>
       </div>
-      <div class="carrot-mint-stats" id="carrotMintStats">今日消耗 — · 已兑换 0M (0 币)</div>
-      <div class="carrot-mint-track">
-        <div class="carrot-mint-seg-done" id="carrotSegDone" style="width:0%"></div>
-        <div class="carrot-mint-seg-ready" id="carrotSegReady" style="width:0%"></div>
+      <div class="gacha-stage-hud">
+        <span class="gacha-tier-strip" title="悬停查看四档扭蛋出货概率并预览光晕">
+          <span class="g-tier-gem ssr">SSR <span class="g-tier-rate" data-gacha-tier="SSR"></span></span>
+          <span class="g-tier-gem sr">SR <span class="g-tier-rate" data-gacha-tier="SR"></span></span>
+          <span class="g-tier-gem r">R <span class="g-tier-rate" data-gacha-tier="R"></span></span>
+          <span class="g-tier-gem n">N <span class="g-tier-rate" data-gacha-tier="N"></span></span>
+        </span>
+        <span class="gacha-coll-pill" title="扭蛋限定藏品收集进度">限定藏品 <strong id="gachaColl">0 / 15</strong></span>
       </div>
-      <div class="carrot-mint-foot" id="carrotMintFoot">持久化钱包 · —</div>
-    </div>
-    <div class="gacha-box">
-      <button type="button" class="gacha-machine" id="gachaMachine" title="点我投币扭一颗，试试今日欧气！">
+      <div class="gacha-pedestal-stage">
+        <div class="gacha-stage-orbit outer" aria-hidden="true"><span class="gacha-sat s3"></span><span class="gacha-sat s4"></span></div>
+        <div class="gacha-stage-orbit inner" aria-hidden="true"><span class="gacha-sat s1"></span><span class="gacha-sat s2"></span></div>
+        <div class="gacha-pedestal-shadow" aria-hidden="true"></div>
+        <div class="gacha-tilt-wrap" id="gachaTiltWrap">
+          <button type="button" class="gacha-machine" id="gachaMachine" title="点我投币扭一颗，试试今日欧气！">
         <svg viewBox="0 0 112 112" aria-hidden="true">
           <defs>
             <radialGradient id="gmDomeGlass" cx="35%" cy="28%" r="72%">
@@ -8335,17 +10238,18 @@
           <!-- Tiny golden crown topper between ears -->
           <path d="M51 20 L53 14 L56 17 L59 14 L61 20 Z" fill="url(#gmGold)" stroke="#9a3412" stroke-width="1.3" stroke-linejoin="round"/>
         </svg>
-      </button>
-      <div style="font-size:11px;color:var(--muted);margin-bottom:8px">
-        当前余额 <strong id="gachaCoins" style="color:var(--accent)">0</strong> 枚萝卜币 · 扭蛋限定藏品 <strong id="gachaColl" style="color:var(--ink)">0 / 15</strong>
+          </button>
+        </div>
       </div>
-      <button class="arc-primary-btn" id="gachaPullBtn">🥕 消耗 1 枚萝卜币扭一颗！</button>
+      <div>
+        <button class="arc-primary-btn" id="gachaPullBtn">消耗 1 枚萝卜币扭一颗</button>
+        <div class="gacha-sub-hint">单抽 1 币 · 余额 <strong id="gachaCoins">0</strong></div>
+      </div>
       <div class="gacha-result" id="gachaResult">
-        <span style="font-size:11px;color:var(--muted)">可抽萝卜币 · 经验包 · 租房卡 · 限定饰品/装潢 · 呼风唤雨卡 · 折扣券 · 冒险道具 ✨</span>
+        <div class="gacha-pool-caption"><strong>奖池含</strong> 限定饰品装潢 · 萝卜币 · 经验包 · 租房卡 · 天气卡 · 折扣券 · 冒险道具</div>
       </div>
     </div>
     <div class="gacha-bag-card" id="gachaBagCard"></div>
-    <div class="alchemy-grid" id="alchemyGrid" style="margin-top:9px;margin-bottom:0"></div>
     <!-- TOOTOO_DEV_DEBUG_START -->
     <div class="dbg-only dbg-inline" id="dbgGachaPanel">
       <div class="dbg-inline-row">
@@ -8424,12 +10328,12 @@
         <canvas id="blasterCanvas"></canvas>
         <div class="rain-overlay" id="blasterOverlay">
           <h3 id="blasterTitle">🚀 TooToo 大冒险 · Bug 歼灭战</h3>
-          <p id="blasterDesc">移动自动射击，3 只漏网 Bug 扣 1 颗心；躲开敌弹，接住每轮敌潮的固定补给。怒气满后按 B 手动释放 3 秒狂暴，每局最多使用 2 件背包道具。</p>
+          <p id="blasterDesc">移动自动射击。兔兔被 Bug 撞到或被敌弹击中才扣心，躲过去不扣血；每波敌潮都有一份固定补给。怒气满后按 B 手动释放 3 秒狂暴，每局最多使用 2 件背包道具。</p>
           <button class="arc-primary-btn" id="blasterStartBtn">▶ 装填今日弹药出击</button>
         </div>
       </div>
       <div class="blaster-actions">
-        <span id="blWaveInfo">防线完好 ❤️❤️❤️ · 移动走位自动射击</span>
+        <span id="blWaveInfo">兔兔 ❤️❤️❤️ · 移动走位自动射击</span>
         <div class="blaster-btn-group">
           <button class="btn" id="blBerserkBtn" style="padding:3px 9px;font-size:10px" title="怒气满 100% 后手动变身：3 秒无敌与免弹，不能续时（快捷键：B / Shift）">🔥 狂暴 0%</button>
           <button class="btn" id="blNovaBtn" style="padding:3px 9px;font-size:10px" title="消耗 25 发 Token 弹药释放全屏清屏激光（快捷键：空格）">⚡ 清屏 (-25弹)</button>
@@ -8590,7 +10494,7 @@ if (minimalMode) {
 }
 const isPopover = params.get("mode") === "popover";
 if (isPopover) {
-  document.body.classList.add("popover-mode");
+  document.body.classList.add("popover-mode", "gacha-page-hidden");
 }
 if (isPopover || (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.tootoo)) {
   document.body.classList.add("native-app");
@@ -11046,6 +12950,7 @@ function disconnectStream() {
 
 window.__onPopoverOpen = () => {
   popoverVisible = true;
+  document.body?.classList.toggle("gacha-page-hidden", document.hidden);
   scheduleAgyQuotaLoadingRetry();
   resumePopoverArcade();
   requestAnimationFrame(() => {
@@ -11069,6 +12974,7 @@ window.__onPopoverOpen = () => {
 
 window.__onPopoverClose = () => {
   popoverVisible = false;
+  document.body?.classList.add("gacha-page-hidden");
   cancelCarrotRoll();
   if (typeof cancelGachaDrawVisuals === "function") cancelGachaDrawVisuals();
   pauseAgyQuotaLoadingRetry();
@@ -11101,6 +13007,8 @@ window.__onPopoverVisibility = (snapshot) => {
 };
 
 document.addEventListener("visibilitychange", () => {
+  document.body.classList.toggle("gacha-page-hidden", document.hidden || !popoverVisible);
+  if (document.hidden) resetGachaTilt();
   if (isPopover) return;
   if (document.hidden) {
     pauseAgyQuotaLoadingRetry();
@@ -11521,9 +13429,9 @@ function renderHero(d) {
       .map(s => `<div style="width:${(s.v / ttftTot * 100).toFixed(2)}%;background:${s.c}" title="${s.t}"></div>`)
       .join("");
     ttftLegEl.innerHTML = `
-      <span style="color:var(--teal)">≤3s ${fPct}%</span>
-      <span style="color:var(--amber)">3-8s ${mPct}%</span>
-      <span style="color:var(--accent)">&gt;8s ${sPct}%</span>
+      <span class="ttft-item"><i class="ttft-dot" style="background:var(--teal)"></i>≤3s ${fPct}%</span>
+      <span class="ttft-item"><i class="ttft-dot" style="background:var(--amber)"></i>3-8s ${mPct}%</span>
+      <span class="ttft-item"><i class="ttft-dot" style="background:var(--accent)"></i>&gt;8s ${sPct}%</span>
     `;
   } else {
     ttftStackEl.innerHTML = "";
@@ -11586,6 +13494,9 @@ function renderDailyChart(d) {
       : cs.getPropertyValue("--amber").trim();
 
   let parts = [];
+  if (mode === "tps") {
+    parts.push(`<defs><linearGradient id="tpsAreaGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${barCol}" stop-opacity="0.22"/><stop offset="100%" stop-color="${barCol}" stop-opacity="0.01"/></linearGradient></defs>`);
+  }
   for (let i = 0; i <= 3; i++) {
     const y = padT + (plotH * i) / 3;
     const v = maxVal * (1 - i / 3);
@@ -11594,41 +13505,47 @@ function renderDailyChart(d) {
       : mode === "cost"
         ? "$" + v.toFixed(v >= 10 ? 0 : v >= 1 ? 1 : 2)
         : v.toFixed(0) + "/s";
-    parts.push(`<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${borderCol}" stroke-dasharray="3 3" />`);
+    parts.push(`<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${borderCol}" stroke-dasharray="${i === 3 ? "" : "2 4"}" />`);
     parts.push(`<text x="${padL - 8}" y="${y + 3}" text-anchor="end" fill="${mutedCol}" font-size="10" font-family="var(--font-mono)">${lbl}</text>`);
   }
 
   const step = plotW / rows.length;
-  const barW = Math.max(4, Math.min(34, step * 0.62));
+  const barW = Math.max(4, Math.min(34, step * 0.58));
   const labelEvery = useHourly ? 4 : (rows.length > 14 ? Math.ceil(rows.length / 8) : 1);
 
   if (mode === "tps") {
     const pts = [];
+    let firstX = null, lastX = null;
     rows.forEach((r, i) => {
       if (r.tps != null) {
         const cx = padL + step * i + step / 2;
         const cy = padT + plotH - (r.tps / maxVal) * plotH;
+        if (firstX === null) firstX = cx;
+        lastX = cx;
         pts.push(`${cx.toFixed(1)},${cy.toFixed(1)}`);
       }
     });
     if (pts.length > 1) {
-      parts.push(`<polyline fill="none" stroke="${barCol}" stroke-width="2.4" points="${pts.join(" ")}" />`);
+      const baseY = (padT + plotH).toFixed(1);
+      parts.push(`<polygon fill="url(#tpsAreaGrad)" points="${firstX.toFixed(1)},${baseY} ${pts.join(" ")} ${lastX.toFixed(1)},${baseY}" />`);
+      parts.push(`<polyline fill="none" stroke="${barCol}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="${pts.join(" ")}" />`);
     }
   }
 
+  const surfCol = cs.getPropertyValue("--surface").trim() || "#ffffff";
   rows.forEach((r, i) => {
     const v = vals[i];
-    const h = Math.max(v > 0 ? 2 : 0, (v / maxVal) * plotH);
+    const h = Math.max(v > 0 ? 2.5 : 0, (v / maxVal) * plotH);
     const x = padL + step * i + (step - barW) / 2;
     const y = padT + plotH - h;
     if (mode === "tps") {
       if (r.tps != null) {
-        parts.push(`<circle cx="${(x + barW / 2).toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="${barCol}" />`);
+        parts.push(`<circle cx="${(x + barW / 2).toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="${barCol}" stroke="${surfCol}" stroke-width="1.8" />`);
       }
     } else {
       const delay = Math.min(240, i * 12);
       const cls = shouldAnimateCharts ? "svg-bar-grow" : "svg-bar-static";
-      parts.push(`<rect class="${cls}" style="--d:${delay}ms;--op:0.88" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${barCol}" />`);
+      parts.push(`<rect class="${cls}" style="--d:${delay}ms;--op:0.86" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="3.5" fill="${barCol}" />`);
     }
 
     if (i % labelEvery === 0 || i === rows.length - 1) {
@@ -11837,7 +13754,7 @@ function renderHours(d) {
     const fill = h.tokens === 0 ? border : (isPeak ? accent : teal);
     const op = h.tokens === 0 ? 0.35 : (isPeak ? 0.95 : (0.35 + ratio * 0.55));
     const cls = shouldAnimateCharts ? "svg-bar-grow" : "svg-bar-static";
-    parts.push(`<rect class="${cls}" style="--d:${Math.min(240, i * 10)}ms;--op:${op.toFixed(2)}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="2" fill="${fill}" />`);
+    parts.push(`<rect class="${cls}" style="--d:${Math.min(240, i * 10)}ms;--op:${op.toFixed(2)}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="${fill}" />`);
     if (i % 3 === 0 || i === 23) {
       const cx = x + bw / 2;
       parts.push(`<text x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="${isPeak ? accent : muted}" font-size="9.5" font-weight="${isPeak ? 700 : 400}" font-family="var(--font-mono)">${String(i).padStart(2, "0")}</text>`);
@@ -12606,7 +14523,40 @@ document.getElementById("popTabs").querySelectorAll("button").forEach(btn => {
   });
 });
 
+const moreMenuBtnEl = document.getElementById("moreMenuBtn");
+const moreMenuPanelEl = document.getElementById("moreMenuPanel");
+const moreMenuWrapEl = document.getElementById("moreMenuWrap");
+
+function setMoreMenuOpen(open) {
+  if (!moreMenuBtnEl || !moreMenuPanelEl) return;
+  const next = !!open;
+  moreMenuPanelEl.hidden = !next;
+  moreMenuBtnEl.setAttribute("aria-expanded", String(next));
+}
+
+if (moreMenuBtnEl && moreMenuPanelEl) {
+  moreMenuBtnEl.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setMoreMenuOpen(moreMenuPanelEl.hidden);
+  });
+  moreMenuPanelEl.addEventListener("click", (e) => {
+    if (e.target.closest(".more-menu-item")) setMoreMenuOpen(false);
+  });
+  document.addEventListener("click", (e) => {
+    if (!moreMenuPanelEl.hidden && moreMenuWrapEl && !moreMenuWrapEl.contains(e.target)) {
+      setMoreMenuOpen(false);
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !moreMenuPanelEl.hidden) {
+      setMoreMenuOpen(false);
+      moreMenuBtnEl.focus({ preventScroll: true });
+    }
+  });
+}
+
 document.getElementById("expandBtn").addEventListener("click", () => {
+  setMoreMenuOpen(false);
   if (!postNative("openWindow")) {
     window.open(window.location.origin + "/", "_blank");
   }
@@ -13466,7 +15416,6 @@ function openGachaModal() {
   cancelCarrotRoll();
   if (minimalMode) return;
   document.getElementById("gachaModal").classList.add("open");
-  renderAlchemyStats();
   renderGachaMeta();
 }
 function closeGachaModal() {
@@ -13478,13 +15427,34 @@ function cancelGachaDrawVisuals() {
   // A reopened dialog must not resume a visual sequence the user dismissed.
   gachaVisualGeneration++;
   gachaDomeSim.stop();
+  resetGachaTilt();
   document.getElementById("gachaMachine")?.classList.remove("dispensing", "dispensed");
+}
+function resetGachaTilt() {
+  const tilt = document.getElementById("gachaTiltWrap");
+  tilt?.style.removeProperty("--gx");
+  tilt?.style.removeProperty("--gy");
 }
 document.getElementById("gachaBtn").addEventListener("click", openGachaModal);
 document.getElementById("gachaCloseBtn").addEventListener("click", closeGachaModal);
 document.getElementById("gachaModal").addEventListener("click", (e) => {
   if (e.target === e.currentTarget) closeGachaModal();
 });
+(() => {
+  const stage = document.getElementById("gachaStageBox");
+  const tilt = document.getElementById("gachaTiltWrap");
+  if (!stage || !tilt) return;
+  stage.addEventListener("mousemove", (e) => {
+    if (document.hidden || !popoverVisible || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const r = stage.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const nx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2));
+    const ny = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height - 0.5) * 2));
+    tilt.style.setProperty("--gx", (nx * 8).toFixed(2) + "deg");
+    tilt.style.setProperty("--gy", (-ny * 7).toFixed(2) + "deg");
+  });
+  stage.addEventListener("mouseleave", resetGachaTilt);
+})();
 
 // ---- More Arcade Modal Open/Close & Tab Switching ----
 const arcadeStartCopy = Object.fromEntries([
@@ -13617,7 +15587,6 @@ function refreshArcadeContext() {
   document.getElementById("rainBest").textContent = rBest;
 
   if (typeof renderAdventurePropBars === "function") renderAdventurePropBars();
-  renderAlchemyStats();
   renderGachaMeta();
 }
 
@@ -14022,6 +15991,8 @@ document.addEventListener("visibilitychange", () => {
 const BLASTER_BERSERK_SECONDS = 3;
 const BLASTER_RAGE_REUSE_SECONDS = 10;
 const BLASTER_PROP_LIMIT = 2;
+const BLASTER_MAX_LIVES = 3;
+const BLASTER_PLAYER_RADIUS = 13;
 
 function triggerBlasterBerserk(force = false) {
   const s = blasterState;
@@ -14081,7 +16052,7 @@ function triggerBlasterHorde(s, wave) {
   s.hordeSurvived = true;
   s.hordeKills = 0;
   s.bossBanner = {
-    txt: `🚨 警报！第 ${s.hordeCount} 波敌潮来袭！异化 Bug 军团涌入，守住防线！`,
+    txt: `🚨 警报！第 ${s.hordeCount} 波敌潮来袭！异化 Bug 军团涌入，注意走位！`,
     col: "#F87171",
     life: 2.3,
   };
@@ -14120,20 +16091,21 @@ function blasterEnemyHp(s, wave, base) {
 
 function blasterWavePacing(wave, horde, boss) {
   return {
-    interval: horde ? Math.max(0.22, 0.46 - wave * 0.045)
-      : Math.max(0.30, 0.84 - wave * 0.082) * (boss ? 1.5 : 1),
-    formation: Math.max(0.72, 1.12 - wave * 0.06),
-    cap: horde ? 36 : 28,
+    interval: horde ? Math.max(0.34, 0.59 - wave * 0.035)
+      : Math.max(0.36, 0.91 - wave * 0.075) * (boss ? 1.5 : 1),
+    formation: Math.max(0.94, 1.48 - wave * 0.068),
+    cap: horde ? 24 : 20,
   };
 }
 
 function spawnHordeFormation(s, wave) {
-  if (s.enemies.length >= 32) return;
+  const slots = blasterWavePacing(wave, true, false).cap - s.enemies.length;
+  if (slots < 3) return;
   const scoutHp = blasterEnemyHp(s, wave, 1);
   const pattern = Math.floor(Math.random() * 4);
   if (pattern === 0) {
-    // V-formation crimson-magenta Swarm Minis (4~5 units!)
-    const cnt = Math.min(36 - s.enemies.length, wave >= 4 ? 7 : 5);
+    // V-formation of 3 scouts early, up to 5 in later waves.
+    const cnt = Math.min(slots, wave >= 4 ? 5 : 3);
     const cx = 66 + Math.random() * (s.w - 132);
     const half = Math.floor(cnt / 2);
     for (let i = 0; i < cnt; i++) {
@@ -14376,12 +16348,12 @@ function spawnBlasterParts(x, y, col, n = 10) {
   }
 }
 
-function hitBlasterDefense(s, label, directHit) {
-  if (directHit && s.shieldTimer > 0) return;
+function hitBlasterPlayer(s, label) {
+  if (s.shieldTimer > 0) return;
   const by = s.h - 26;
   if (s.shieldCharge > 0) {
     s.shieldCharge = 0;
-    if (directHit) s.shieldTimer = 0.35;
+    s.shieldTimer = 0.35;
     s.floats.push({ x: s.x, y: by - 22, txt: "🛡️ 护盾已抵挡一次伤害", col: "#38BDF8", life: 0.75 });
     playSfx("cache");
     return;
@@ -14390,9 +16362,8 @@ function hitBlasterDefense(s, label, directHit) {
   if (s.hordeState === "active") s.hordeSurvived = false;
   s.lives = Math.max(0, s.lives - 1);
   s.shakeTimer = 0.32;
-  // Multi-projectile hits should not drain several hearts at once. A
-  // breach is separate and cannot be ignored by intentionally taking a hit.
-  if (directHit) s.shieldTimer = 0.70;
+  // A collision and projectile in the same instant should only cost one heart.
+  s.shieldTimer = 0.70;
   s.floats.push({ x: s.x, y: by - 22, txt: `${label} -1❤️`, col: "#EF4444", life: 0.9 });
   playSfx("bomb");
 }
@@ -14452,8 +16423,7 @@ function startBlasterGame() {
     lootsFound: [],
     bossBanner: null,
     elapsed: 0,
-    lives: 3,
-    breaches: 0,
+    lives: BLASTER_MAX_LIVES,
     shieldCharge: 0,
     propsUsed: 0,
     score: 0,
@@ -14653,7 +16623,7 @@ function tickBlasterGame(now) {
         if (s.nextBossAt < s.elapsed + 4) s.nextBossAt = s.elapsed + 4;
         if (s.hordeSurvived) {
           s.score += 200;
-          s.bossBanner = { txt: `🏆 第 ${s.hordeCount} 波防线守住！+200 分`, col: "#34D399", life: 2.0 };
+          s.bossBanner = { txt: `🏆 第 ${s.hordeCount} 波无伤撑过！+200 分`, col: "#34D399", life: 2.0 };
           playSfx("ssr");
         } else {
           s.bossBanner = { txt: `✅ 第 ${s.hordeCount} 波敌潮退散！共击退 ${s.hordeKills || 0} 只异化Bug`, col: "#38BDF8", life: 1.8 };
@@ -14926,13 +16896,15 @@ function tickBlasterGame(now) {
       continue;
     }
 
-    if (en.y > s.h - 10) {
+    if (!isGod && !isBerserk && !en.boss &&
+        Math.hypot(en.x - s.x, en.y - by) < en.r + BLASTER_PLAYER_RADIUS) {
+      hitBlasterPlayer(s, "💥 被 Bug 撞到");
       s.enemies.splice(i, 1);
-      if (!isGod && !isBerserk && ++s.breaches >= 3) {
-        s.breaches = 0;
-        hitBlasterDefense(s, `${en.lbl} 突破防线！`, false);
-      }
+      continue;
     }
+
+    // Dodged enemies leave the playfield without damaging the rabbit.
+    if (en.y > s.h + en.r) s.enemies.splice(i, 1);
   }
 
   // Update enemy bullets
@@ -14948,7 +16920,7 @@ function tickBlasterGame(now) {
         spawnBlasterParts(eb.x, eb.y, "#FDE047", 6);
         s.score += 15;
       } else if (!isGod) {
-        hitBlasterDefense(s, "💥 中弹", true);
+        hitBlasterPlayer(s, "💥 中弹");
       }
       continue;
     }
@@ -14965,7 +16937,7 @@ function tickBlasterGame(now) {
       else bm.active -= dt * enemySpeedMult;
     }
     if (bm.warn <= 0 && bm.active > 0 && Math.abs(s.x - bm.x) < bm.w * 0.5 + 12) {
-      if (!isGod && !isBerserk) hitBlasterDefense(s, "🔥 激光命中", true);
+      if (!isGod && !isBerserk) hitBlasterPlayer(s, "🔥 激光命中");
     }
     if (bm.active <= 0) s.bossBeams.splice(i, 1);
   }
@@ -15498,7 +17470,7 @@ function tickBlasterGame(now) {
     blCtx.fillStyle = "#FEF08A";
     blCtx.font = "bold 9px monospace";
     blCtx.textAlign = "center";
-    blCtx.fillText(s.hordeState === "warn" ? `🚨 第 ${s.hordeCount} 波敌潮逼近 ${s.hordeTimer.toFixed(1)}s!` : `🚨 敌潮来袭中 ${s.hordeTimer.toFixed(1)}s · 守住防线 / 开狂暴反杀!`, s.w / 2, 14.5);
+    blCtx.fillText(s.hordeState === "warn" ? `🚨 第 ${s.hordeCount} 波敌潮逼近 ${s.hordeTimer.toFixed(1)}s!` : `🚨 敌潮来袭中 ${s.hordeTimer.toFixed(1)}s · 闪避敌弹 / 开狂暴反击!`, s.w / 2, 14.5);
   }
   if (s.bossBanner) {
     blCtx.save();
@@ -15543,7 +17515,7 @@ function tickBlasterGame(now) {
   const ocTxt = isBerserk ? ` · 🔥狂暴 ${s.berserkTimer.toFixed(1)}s`
     : (s.hordeState === "active" ? ` · 🚨敌潮 ${s.hordeTimer.toFixed(0)}s`
     : (s.overclockTimer > 0 ? ` · ⚡超频 ${s.overclockTimer.toFixed(1)}s` : ""));
-  document.getElementById("blWaveInfo").textContent = `防线 ${isGod ? "🛡️无双" : ("❤️".repeat(s.lives) + "🖤".repeat(Math.max(0, 3 - s.lives)))} · 第 ${wave} 波${isGod ? "" : ` · 漏网 ${s.breaches}/3${s.shieldCharge ? " · 🛡️" : ""}`}${ocTxt}`;
+  document.getElementById("blWaveInfo").textContent = `兔兔 ${isGod ? "🛡️无双" : ("❤️".repeat(s.lives) + "♡".repeat(BLASTER_MAX_LIVES - s.lives))} · 第 ${wave} 波${!isGod && s.shieldCharge ? " · 🛡️" : ""}${ocTxt}`;
   const bBtn = document.getElementById("blBerserkBtn");
   if (bBtn) {
     if (isBerserk) {
@@ -15561,7 +17533,7 @@ function tickBlasterGame(now) {
 
   // End check (never end from 0 ammo while Berserk / Overclock / Free-Ammo is active!)
   if (!isGod && (s.lives <= 0 || (!isBerserk && s.overclockTimer <= 0 && s.freeAmmoTimer <= 0 && s.ammo <= 0 && s.bullets.length === 0 && !s.pickups.some(p => p.kind === "ammo")))) {
-    finishBlasterGame(s, s.lives <= 0 ? "防线被 Bug 突破！" : "今日 Token 弹药全部倾泻完毕！");
+    finishBlasterGame(s, s.lives <= 0 ? "兔兔的生命值耗尽！" : "今日 Token 弹药全部倾泻完毕！");
     return;
   }
 
@@ -17410,8 +19382,11 @@ function startCarrotRoll(origin, walletId, startBalance) {
   const amounts = splitCarrotReward(cs.balance - startBalance);
   if (!amounts.length || document.hidden) return;
   const source = carrotWalletRect(origin);
-  const wallet = document.getElementById(walletId);
-  const anchor = walletId === "gachaBtn" ? carrotWalletRect(wallet) : null;
+  let wallet = document.getElementById(walletId);
+  if (walletId === "gachaBtn" && !carrotWalletRect(wallet)) {
+    wallet = document.getElementById("moreMenuBtn") || wallet;
+  }
+  const anchor = (walletId === "gachaBtn" || wallet?.id === "moreMenuBtn") ? carrotWalletRect(wallet) : null;
   if (carrotReduceMotion.matches || !source || !carrotWalletRect(wallet) ||
       typeof wallet.animate !== "function") {
     paintCarrotWallet(cs);
@@ -17703,9 +19678,12 @@ function renderGachaBag() {
   }
 
   bagEl.innerHTML = `
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:6px">
-      <span style="font-size:10.5px;font-weight:700;color:var(--ink)">🎒 扭蛋战利品背包 <span style="font-weight:400;color:var(--muted)">(概率: ${gachaTierOddsLabel()})</span></span>
-      ${activeWeatherTxt}
+    <div style="display:flex;flex-direction:column;gap:2px;margin-bottom:7px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap">
+        <span style="font-size:11px;font-weight:680;color:var(--ink)">战利品背包</span>
+        ${activeWeatherTxt}
+      </div>
+      <span style="font-family:var(--font-mono);font-size:9.5px;font-weight:500;color:var(--muted)">概率: ${gachaTierOddsLabel()}</span>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px">${chips.join("")}</div>
     ${pickerHtml}
@@ -17791,19 +19769,20 @@ function paintCarrotWallet(cs) {
 
   const btn = document.getElementById("gachaPullBtn");
   if (btn) {
+    btn.classList.toggle("is-secondary", cs.balance <= 0);
     if (debugState.active) {
       const fTag = debugState.gachaForce !== "auto" ? ` · 必${debugState.gachaForce}` : "";
       btn.textContent = cs.balance > 0
-        ? `🛠 [沙盒] 消耗 1 萝卜币扭一颗（剩 ${shown} 枚${fTag}）`
+        ? `[沙盒] 扭一颗（剩 ${shown} 枚${fTag}）`
         : (cs.claimable > 0
-          ? `🥕 先点上方兑换 +${cs.claimable} 枚萝卜币即可开扭！`
-          : "🛠 沙盒萝卜币用完 · 点下方 +10萝卜币 续杯！");
+          ? `先兑换上方 +${cs.claimable} 币即可开扭`
+          : "沙盒余额已空 · 点下方 +10 续杯");
     } else {
       btn.textContent = cs.balance > 0
-        ? `🥕 消耗 1 枚萝卜币扭一颗（剩 ${shown} 枚）`
+        ? `消耗 1 币扭一颗（剩 ${shown} 枚）`
         : (cs.claimable > 0
-          ? `🥕 先点上方兑换 +${cs.claimable} 枚萝卜币即可开扭！`
-          : `🥕 萝卜币已用完 · 再烧 ${fmtNum(cs.remainForNext)} 可兑下 1 枚`);
+          ? `先兑换上方 +${cs.claimable} 币即可开扭`
+          : `余额不足 · 再消耗 ${fmtNum(cs.remainForNext)} 可兑下 1 枚`);
     }
   }
 }
@@ -17815,6 +19794,9 @@ function renderGachaMeta() {
   ).length;
   const el = document.getElementById("gachaColl");
   if (el) el.textContent = `${ownedEx} / ${GACHA_EXCLUSIVE_IDS.length}`;
+  document.getElementById("gachaStageBox")?.querySelectorAll("[data-gacha-tier]").forEach(rate => {
+    rate.textContent = `${GACHA_TIER_ODDS.machine[rate.dataset.gachaTier]}%`;
+  });
   renderGachaBag();
   if (typeof renderAdventurePropBars === "function") renderAdventurePropBars();
   if (typeof renderBackdropBar === "function") renderBackdropBar();
@@ -17828,12 +19810,13 @@ function renderGachaMeta() {
   // Render Carrot Coin Exchange Ledger inside #gachaModal
   const claimBtn = document.getElementById("carrotClaimBtn");
   if (claimBtn) {
+    claimBtn.classList.toggle("is-primary-cta", cs.claimable > 0 && cs.balance <= 0);
     if (cs.claimable > 0) {
       claimBtn.disabled = false;
-      claimBtn.textContent = `🥕 兑换 +${cs.claimable} 萝卜币`;
+      claimBtn.textContent = `兑换 +${cs.claimable} 币`;
     } else {
       claimBtn.disabled = true;
-      claimBtn.textContent = cs.claimed > 0 ? "✓ 今日已全兑" : "满 10M 可兑";
+      claimBtn.textContent = cs.claimed > 0 ? "今日已全兑" : "满 10M 可兑";
     }
   }
   const statsEl = document.getElementById("carrotMintStats");
@@ -17877,46 +19860,6 @@ function renderGachaMeta() {
         : `距首枚萝卜币还差 ${fmtNum(cs.remainForNext)} · 当前余 ${cs.balance} 币`;
     }
   }
-}
-
-function renderAlchemyStats() {
-  const grid = document.getElementById("alchemyGrid");
-  if (!grid) return;
-  const k = (state.data && state.data.kpi) || {};
-  const tok = k.tokens || 0;
-  const outTok = k.out || 0;
-  const cost = k.cost || 0;
-  const tps = k.tps || 0;
-
-  const threeBody = (tok / 1.8e6).toFixed(1);
-  const coffees = Math.max(0, Math.round(cost / 4.5));
-  const savedHoursVal = outTok / 2200; // ~2200 tokens/hr thoughtful coding
-  const savedHours = savedHoursVal.toFixed(1);
-  const savedWeeks = (savedHoursVal / 50).toFixed(1); // 5 days/wk * 10 hrs/day = 50 hrs/wk
-  const readMult = tps > 0 ? (tps / 5.5).toFixed(1) : "—";
-
-  grid.innerHTML = `
-    <div class="alchemy-tile">
-      <div class="al-k">📚 等效啃完《三体》全集</div>
-      <div class="al-v">${threeBody} <span style="font-size:11px;color:var(--muted)">套</span></div>
-      <div class="al-sub">按每套约 1.8M Token 换算</div>
-    </div>
-    <div class="alchemy-tile">
-      <div class="al-k">☕ 算力折合冰美式</div>
-      <div class="al-v">${coffees} <span style="font-size:11px;color:var(--muted)">杯</span></div>
-      <div class="al-sub">按估算费用 ${fmtCost(cost)} 换算</div>
-    </div>
-    <div class="alchemy-tile">
-      <div class="al-k">⌨️ 替你省下手敲时长</div>
-      <div class="al-v">${savedHours} <span style="font-size:11px;color:var(--muted)">小时</span></div>
-      <div class="al-sub">上古手搓时代要 ${savedWeeks} 周</div>
-    </div>
-    <div class="alchemy-tile">
-      <div class="al-k">🚀 超越人类阅读速度</div>
-      <div class="al-v">${readMult}${readMult === "—" ? "" : "×"}</div>
-      <div class="al-sub">当前输出均值 ${tps ? tps.toFixed(1) + " tok/s" : "—"}</div>
-    </div>
-  `;
 }
 
 document.getElementById("carrotClaimBtn").addEventListener("click", claimCarrotCoins);
