@@ -41,11 +41,12 @@ jobs:
           codesign --verify --deep --strict --all-architectures -R '=identifier "com.tootoo.telemetry"' "$app"
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$app/Contents/Info.plist")" = 51
           python3 - "dist/$ZIP" "$app" <<'PY'
-          import sys
+          import sys, zipfile
           from pathlib import Path
           from macos.update_install import zip_entries, verify_candidate
-          zip_entries(Path(sys.argv[1]))
-          verify_candidate(Path(sys.argv[2]), '0.2.49')
+          with zipfile.ZipFile(sys.argv[1]) as archive:
+              assert len(list(zip_entries(archive))) == len(archive.namelist())
+          verify_candidate(Path(sys.argv[2]).resolve(strict=True), '0.2.49')
           PY
           node - "$app/Contents/Resources/ui/index.html" <<'JS'
           const fs = require('node:fs'), vm = require('node:vm');
