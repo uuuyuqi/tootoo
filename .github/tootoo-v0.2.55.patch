@@ -1,0 +1,1302 @@
+diff --git a/README.md b/README.md
+index 1203ab7..65cdaee 100644
+--- a/README.md
++++ b/README.md
+@@ -106,7 +106,7 @@ brew upgrade --cask tootoo
+ 
+ ### 方式二：下载 GitHub Release 安装包
+ 
+-1. 前往 [**Releases**](https://github.com/uuuyuqi/tootoo/releases) 下载最新版 `TooToo-v0.2.54-macos-universal.zip`。
++1. 前往 [**Releases**](https://github.com/uuuyuqi/tootoo/releases) 下载最新版 `TooToo-v0.2.55-macos-universal.zip`。
+ 2. 解压后将 `TooToo.app` 拖入 `/Applications`。
+ 3. 此安装包使用 ad-hoc 签名，未经过 Apple 公证。首次安装或手动替换时，macOS 仍可能提示无法验证开发者。
+ 
+@@ -172,6 +172,12 @@ MiniMax Code 默认只读 `~/.minimax/v2/sqlite/runtime-state.sqlite` 的本地
+ - Codex 优先保留本地日志已有的有效额度。近期使用过且日志没有可用额度时，macOS 应用才会从标准 Homebrew 位置启动 Codex，后台只向当前 Codex CLI 账号读取额度，不合并不同来源的窗口。
+ - Codex 和 AGY 都默认按条件自动读取；设置仅显示来源，不重复显示额度列表。旧版明确保存的 AGY 关闭状态会保留。管理员可为应用进程设置 `TOOTOO_AGY_CLI=off` 或 `TOOTOO_CODEX_QUOTA_AUTO=off`，禁用新的后台读取。
+ 
++### v0.2.55 更新
++
++- Studio 控制栏与四栏遥测整合，窄弹窗的兑换按钮不再截断。
++- 工具明细改为双列，筛选单工具时自动通栏；额度电池和钉选倒计时不再挤在一起。
++- Debug 菜单栏默认紧凑显示，并优先靠右；不影响正式版设置。
++
+ ### v0.2.54 更新
+ 
+ - MiniMax Code 不再要求在 TooToo 填 Key。已有官方 mmx CLI 登录时自动读取套餐额度；未登录时照常显示本机用量，不弹登录页。
+diff --git a/VERSION b/VERSION
+index 71ff411..b98cb0f 100644
+--- a/VERSION
++++ b/VERSION
+@@ -1 +1 @@
+-0.2.54
++0.2.55
+diff --git a/macos/build_app.sh b/macos/build_app.sh
+index 2c774b0..5845b01 100644
+--- a/macos/build_app.sh
++++ b/macos/build_app.sh
+@@ -5,7 +5,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ DIST="$ROOT/dist"
+ VERSION="${VERSION:-$(cat "$ROOT/VERSION")}"
+ VERSION_CLEAN="${VERSION#v}"
+-BUILD_NUMBER="${BUILD_NUMBER:-56}"
++BUILD_NUMBER="${BUILD_NUMBER:-57}"
+ TOOTOO_DEBUG="${TOOTOO_DEBUG:-0}"
+ NO_INSTALL="${NO_INSTALL:-0}"
+ PACKAGE_ZIP="${PACKAGE_ZIP:-0}"
+diff --git a/macos/main.swift b/macos/main.swift
+index 40dbf91..6b6c47a 100644
+--- a/macos/main.swift
++++ b/macos/main.swift
+@@ -511,8 +511,13 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
+         if let saved = UserDefaults.standard.array(forKey: "tootoo_menubar_fields") as? [String] {
+             menuBarFields = saved
+         } else {
++            #if TOOTOO_DEBUG
++            // Keep TooToo-Debug compact (icon + "DBG") so it fits cleanly on the right side of notched menu bars
++            menuBarFields = []
++            #else
+             // Default: Tokens · Cost (configurable anytime)
+             menuBarFields = ["tokens", "cost"]
++            #endif
+         }
+         if let savedBar = UserDefaults.standard.string(forKey: "tootoo_menubar_quota_bar"),
+            ALL_QUOTA_BAR_MODES.contains(where: { $0.key == savedBar }) {
+@@ -828,7 +833,18 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
+     // MARK: Status Bar & Menu
+ 
+     private func setupStatusItem() {
++        #if TOOTOO_DEBUG
++        let debugAutosave = "TooTooDebugStatusItem"
++        // Pin TooToo-Debug to the far-right third-party slot (smaller value = closer to right edge)
++        // so it stays visible to the right of the notch / menu bar organizers.
++        UserDefaults.standard.set(1.0, forKey: "NSStatusItem Preferred Position Item-0")
++        UserDefaults.standard.set(1.0, forKey: "NSStatusItem Preferred Position \(debugAutosave)")
++        UserDefaults.standard.set(true, forKey: "NSStatusItem Visible \(debugAutosave)")
++        #endif
+         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
++        #if TOOTOO_DEBUG
++        statusItem.autosaveName = debugAutosave
++        #endif
+         guard let button = statusItem.button else { return }
+         button.image = makeBunnyMenuBarIcon()
+         button.imagePosition = .imageLeading
+diff --git a/tests/studio_layout_webkit.cjs b/tests/studio_layout_webkit.cjs
+new file mode 100644
+index 0000000..de4773b
+--- /dev/null
++++ b/tests/studio_layout_webkit.cjs
+@@ -0,0 +1,119 @@
++// Run with Playwright WebKit (a CI-only dependency).
++const assert = require('node:assert/strict');
++const {readFileSync} = require('node:fs');
++const vm = require('node:vm');
++const {webkit} = require('playwright');
++
++(async () => {
++  const html = readFileSync('ui/index.html', 'utf8');
++  const source = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
++  const renderer = vm.createContext({
++    localStorage: {getItem: key => ({
++      tootoo_qpin_antigravity: 'gemini_week',
++      tootoo_qfold_grok: '1',
++    })[key] || null},
++    esc: value => String(value).replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;'),
++  });
++  const fnSource = (start,end) => html.slice(html.indexOf(start), html.indexOf(end));
++  vm.runInContext(fnSource('function quotaBatteryTone(', 'function renderGrokCliQuota('), renderer);
++  const bucket = (key,period,remain,resetAt) => ({key,period,remain,resetAt});
++  const gemini = {name:'Gemini',short:'Gemini',items:[bucket('gemini_week','周',64,'4天22h'),bucket('gemini_short','5h',42,'2h7m')]};
++  const cg = {name:'Claude / GPT',short:'C/G',items:[bucket('cg_week','周',91,'5天1h'),bucket('cg_short','5h',80,'')]};
++  const single = bucket('weekly','周',73,'5天12h');
++  const tray = (tool,pools) => renderer.renderQuotaBattery(tool,tool,pools);
++  const stats = '<div class="agent-stats">' + ['速','首','缓','费'].map((label,i) =>
++    `<div class="stat-cell"><span class="stat-lbl">${label}</span><strong class="stat-val">${['128.4/s','0.73s','96%','$12.80'][i]}</strong></div>`).join('') + '</div>';
++  const card = (name, quota) => `<div class="agent-item agent-usage"><div class="agent-top">
++    <div class="agent-identity"><span class="agent-name">${name}</span></div>
++    <span class="agent-vol"><span class="agent-vol-num">826.54<em class="u">M</em></span><span class="agent-share-pill">42%</span></span>
++  </div>${stats}${quota}</div>`;
++  const agents = [
++    card('AGY',tray('antigravity',[gemini,cg])),
++    card('Codex',tray('codex',[{name:'Codex',items:[single]}])),
++    card('Grok CLI',tray('grok',[{name:'Grok',items:[single]}])),
++    card('Factory Droid',`<div class="quota-row droid-credit-row"><div class="quota-head"><span class="quota-lbl">Factory 积分 · 已耗 92.3K</span>
++      <button type="button" class="quota-edit-btn">编辑</button></div>${tray('droid',[{name:'Droid',items:[{...single,label:'7天预算'}]}])}</div>`),
++  ].join('');
++  const browser = await webkit.launch();
++  try {
++    const page = await browser.newPage({viewport:{width:452,height:900}});
++    page.setDefaultTimeout(4000);
++    await page.setContent(source);
++    await page.evaluate(agents => {
++      document.body.classList.add('popover-mode');
++      document.body.classList.remove('is-booting');
++      document.querySelector('#bootLoader').remove();
++      document.querySelector('#toolBar').innerHTML = '<button class="chip active">全部</button><button class="chip">Codex</button>';
++      document.querySelector('#kpiTokens').textContent = '826.54M';
++      document.querySelector('#tokenCarrotBadge').textContent = '+83';
++      document.querySelector('#tokenStack').innerHTML = '<div style="width:100%;background:var(--teal)"></div>';
++      document.querySelector('#agentListPop').innerHTML = agents;
++      document.querySelector('#agentList').innerHTML = agents;
++    },agents);
++    const tile = page.locator('.hero-grid > .card').first();
++    const read = await page.locator('.hero-grid > .card').evaluateAll(cards => cards.map(c => {
++      const {x,y,width,height} = c.getBoundingClientRect(); return {x,y,width,height};
++    }));
++    assert.equal(read.length,4);
++    assert.ok(read.every(c=>c.y===read[0].y && c.height===read[0].height && c.height>=58 && c.height<=86),JSON.stringify(read));
++    assert.ok(read.every((c,i)=>i===0 || c.x>=read[i-1].x+read[i-1].width-0.5),JSON.stringify(read));
++    const dividers = await page.locator('.hero-grid > .card + .card').evaluateAll(cards =>
++      cards.map(card=>getComputedStyle(card).borderLeftColor));
++    assert.equal(new Set(dividers).size,1,'desktop-to-popover resize must not flash a dark divider');
++    await tile.hover();
++    assert.equal(await page.locator('.tc-label-full').isVisible(),false);
++    assert.equal(await page.locator('.tc-label-short').isVisible(),true);
++    const carrot = await page.locator('#tokenCarrotBtn').evaluate(b => {
++      const tile = b.closest('.card').getBoundingClientRect();
++      const rect = b.getBoundingClientRect();
++      const label = b.querySelector('.tc-label-short').getBoundingClientRect();
++      const badge = b.querySelector('.tc-badge').getBoundingClientRect();
++      return rect.left>=tile.left && rect.right<=tile.right && label.left>=rect.left && badge.right<=rect.right;
++    });
++    assert.ok(carrot,'carrot hover button, text and badge must stay inside the first column');
++    const list = page.locator('#agentListPop');
++    const cards = list.locator(':scope > .agent-usage');
++    const box = await cards.evaluateAll(nodes=>nodes.map(n=>{
++      const {x,y,width}=n.getBoundingClientRect();return {x,y,width};
++    }));
++    assert.equal(box.length,4);
++    assert.equal(box[0].y,box[1].y);
++    assert.equal(box[0].x,box[2].x);
++    assert.ok(box[1].x>box[0].x && box[1].width===box[0].width);
++    const weekly = list.locator('.quota-batt-window', {has:page.locator('[aria-pressed="true"]')}).first();
++    const pin = weekly.locator('.quota-batt-pin');
++    const timer = weekly.locator('.quota-batt-meta');
++    assert.equal(await pin.evaluate(n=>getComputedStyle(n).opacity),'0');
++    assert.notEqual(await timer.evaluate(n=>getComputedStyle(n).color),await timer.evaluate(n=>getComputedStyle(n.closest('.quota-batt-window')).color));
++    await weekly.hover();
++    assert.equal(await pin.evaluate(n=>getComputedStyle(n).opacity),'1');
++    assert.equal(await timer.evaluate(n=>getComputedStyle(n).visibility),'hidden');
++    const narrow = await list.locator('.quota-battery-line:not(.quota-battery-line--status), .quota-batt-pool .quota-batt-window').evaluateAll(rows =>
++      rows.every(row=>{
++        const meter=row.querySelector('.quota-batt-meter').getBoundingClientRect();
++        const label=row.querySelector('.quota-batt-label').getBoundingClientRect();
++        const r=row.getBoundingClientRect();
++        return meter.y>=label.bottom && Math.abs(meter.width-r.width)<0.7;
++      }));
++    assert.ok(narrow,'single, folded and multi-pool meters span the complete second row');
++    await list.evaluate(n=>[...n.children].slice(1).forEach(c=>c.remove()));
++    const cardWidth = (await cards.first().boundingBox()).width;
++    assert.equal(cardWidth,(await list.boundingBox()).width);
++    await page.evaluate(() => {
++      document.body.classList.add('grokbot-view');
++      document.documentElement.dataset.theme='dark';
++    });
++    assert.equal(await page.locator('.hero-grid').isVisible(),false);
++    assert.equal(await page.locator('#toolBar').evaluate(n=>getComputedStyle(n).borderBottomWidth),'0px');
++
++    await page.setViewportSize({width:1280,height:1000});
++    await page.evaluate(()=>document.body.classList.remove('popover-mode','grokbot-view'));
++    assert.equal(await page.locator('.tc-label-full').isVisible(),true);
++    assert.equal(await page.locator('.tc-label-short').isVisible(),false);
++    assert.ok((await page.locator('#agentList .agent-usage').nth(1).boundingBox()).x >
++      (await page.locator('#agentList .agent-usage').first().boundingBox()).x);
++    console.log('PASS: 452px telemetry deck, contained carrot, Bento quotas, pin swap, solo/filter, desktop dark layout');
++  } finally {
++    await browser.close();
++  }
++})().catch(e=>{console.error(e); process.exitCode=1;});
+diff --git a/ui/index.html b/ui/index.html
+index 0d1b363..b007518 100644
+--- a/ui/index.html
++++ b/ui/index.html
+@@ -8066,25 +8066,47 @@
+     line-height: 16px;
+   }
+ 
+-  /* 4. Tool Filter Rail (Light Elevated Active Pill + Edge Fade) */
+-  .filter-bar {
+-    gap: 6px;
+-    margin-bottom: 12px;
++  /* 4. Unified Telemetry Deck (Tool Filter Control Strip + 4-Instrument Bay as ONE Module) */
++  .telemetry-deck {
++    background: var(--surface);
++    border: 1px solid var(--border);
++    border-radius: var(--radius);
++    box-shadow: var(--shadow);
++    margin-bottom: 14px;
++    overflow: hidden;
+   }
+-  body.popover-mode .filter-bar {
++  body.popover-mode .telemetry-deck {
++    border-radius: 13px;
++    margin-bottom: 9px;
++  }
++  .telemetry-deck .filter-bar {
+     gap: 5px;
+-    margin-bottom: 10px;
+-    padding-bottom: 1px;
++    margin-bottom: 0;
++    padding: 6px 10px;
++    background: var(--bg-subtle);
++    border-bottom: 1px solid var(--border);
++  }
++  [data-theme="dark"] .telemetry-deck .filter-bar {
++    background: rgba(255, 255, 255, 0.025);
++  }
++  body.grokbot-view .telemetry-deck .filter-bar {
++    border-bottom: none;
++    background: var(--surface);
++  }
++  body.popover-mode .telemetry-deck .filter-bar {
++    gap: 4px;
++    margin-bottom: 0;
++    padding: 5px 7px;
+     padding-right: 18px;
+     -webkit-mask-image: linear-gradient(to right, #000 0%, #000 91%, transparent 100%);
+     mask-image: linear-gradient(to right, #000 0%, #000 91%, transparent 100%);
+   }
+   .chip {
+-    gap: 5.5px;
+-    padding: 4.5px 10.5px;
++    gap: 5px;
++    padding: 4px 9.5px;
+     border-radius: 999px;
+     border: 1px solid transparent;
+-    background: var(--seg-well);
++    background: transparent;
+     color: var(--ink-soft);
+     font-family: var(--font-sans);
+     font-size: 11px;
+@@ -8093,12 +8115,12 @@
+     transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+   }
+   body.popover-mode .chip {
+-    padding: 4px 9.5px;
++    padding: 3.5px 8.5px;
+     font-size: 10.5px;
+   }
+   .chip:hover {
+-    background: color-mix(in srgb, var(--surface) 88%, transparent);
+-    border-color: var(--border);
++    background: color-mix(in srgb, var(--ink) 5%, transparent);
++    border-color: transparent;
+     color: var(--ink);
+   }
+   .chip.active {
+@@ -8106,13 +8128,13 @@
+     border-color: var(--active-border);
+     color: var(--active-fg);
+     font-weight: 680;
+-    box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 11%, rgba(24, 20, 15, 0.06)), inset 0 1px 0 rgba(255, 255, 255, 0.8);
++    box-shadow: 0 1px 4px color-mix(in srgb, var(--accent) 12%, rgba(24, 20, 15, 0.07)), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+   }
+   [data-theme="dark"] .chip.active {
+-    background: color-mix(in srgb, var(--accent) 16%, var(--surface-2));
++    background: color-mix(in srgb, var(--accent) 18%, var(--surface-2));
+     border-color: var(--active-border);
+     color: var(--active-fg);
+-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.07);
++    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+   }
+   .chip.active[data-tool="all"] .dot {
+     background: var(--accent) !important;
+@@ -8131,7 +8153,7 @@
+     opacity: 0.86;
+   }
+ 
+-  /* 5. Cards & Hero 4-Instrument Bento (Restrained Color, Crisp Hierarchy) */
++  /* 5. Cards & Hero 4-Instrument Bay (Flush Inside Unified Telemetry Deck) */
+   .card {
+     background: var(--surface);
+     border: 1px solid var(--border);
+@@ -8143,33 +8165,46 @@
+     border-radius: 12px;
+     padding: 11px 12px;
+   }
+-  .hero-grid {
+-    gap: 12px;
+-    margin-bottom: 14px;
+-  }
+-  body.popover-mode .hero-grid {
+-    gap: 8px;
+-    margin-bottom: 10px;
++  .telemetry-deck .hero-grid {
++    gap: 0;
++    margin-bottom: 0;
++    background: transparent;
++    border: none;
++    border-radius: 0;
++    box-shadow: none;
+   }
+-  .hero-grid > .card {
++  .telemetry-deck .hero-grid > .card {
+     --hero-head-height: 19px;
+-    --hero-value-size: 29px;
++    --hero-value-size: 28px;
+     grid-template-rows: var(--hero-head-height) calc(var(--hero-value-size) * 1.1) 5px auto;
+     row-gap: 7px;
++    padding: 13px 15px 14px;
++    background: transparent;
++    border: none;
++    border-radius: 0;
++    box-shadow: none;
++    min-width: 0;
++    transition: background-color 0.15s ease;
+   }
+-  .hero-grid > .card:is([data-kpi="tokens"], [data-kpi="cost"]) {
++  .telemetry-deck .hero-grid > .card + .card {
++    border-left: 1px solid var(--border);
++  }
++  @media (max-width: 1100px) {
++    body:not(.popover-mode) .telemetry-deck .hero-grid > .card:nth-child(3) {
++      border-left: none;
++    }
++    body:not(.popover-mode) .telemetry-deck .hero-grid > .card:nth-child(n+3) {
++      border-top: 1px solid var(--border);
++    }
++  }
++  .telemetry-deck .hero-grid > .card:is([data-kpi="tokens"], [data-kpi="cost"]) {
+     grid-template-rows: var(--hero-head-height) calc(var(--hero-value-size) * 1.1) 5px auto;
+     row-gap: 7px;
+   }
+-  body.popover-mode .hero-grid > .card {
+-    --hero-head-height: 17px;
+-    --hero-value-size: 22.5px;
+-    row-gap: 6px;
+-  }
+-  .hero-grid .card:hover {
+-    border-color: var(--border-strong);
+-    box-shadow: var(--shadow-hover);
+-    transform: translateY(-1px);
++  .telemetry-deck .hero-grid > .card:hover {
++    box-shadow: none;
++    transform: none;
++    background: color-mix(in srgb, var(--bg-subtle) 75%, transparent);
+   }
+   .hero-grid .card::after {
+     background: radial-gradient(
+@@ -8179,6 +8214,141 @@
+     );
+   }
+ 
++  /* Compact 1×4 Telemetry Bay in Popover Mode */
++  body.popover-mode .shell {
++    padding: 10px 12px 12px;
++  }
++  body.popover-mode .topbar {
++    margin-bottom: 7px;
++  }
++  body.popover-mode .controls {
++    margin-bottom: 7px;
++  }
++  body.popover-mode .telemetry-deck .hero-grid {
++    grid-template-columns: repeat(4, minmax(0, 1fr));
++    gap: 0;
++    margin-bottom: 0;
++  }
++  body.popover-mode .telemetry-deck .hero-grid > .card {
++    --hero-head-height: 13px;
++    --hero-value-size: 15px;
++    grid-template-rows: 13px 20px 4px 13px;
++    row-gap: 4px;
++    padding: 8px 8px 7px;
++    background: transparent;
++    border: none;
++    border-radius: 0;
++    box-shadow: none;
++    min-width: 0;
++  }
++  body.popover-mode .telemetry-deck .hero-grid > .card + .card {
++    border-left: 1px solid var(--border);
++  }
++  body.popover-mode .telemetry-deck .hero-grid > .card:hover {
++    transform: none;
++    box-shadow: none;
++    background: color-mix(in srgb, var(--bg-subtle) 82%, transparent);
++  }
++  body.popover-mode .telemetry-deck .hero-grid > .card:is([data-kpi="tokens"], [data-kpi="cost"]) {
++    grid-template-rows: 13px 20px 4px 13px;
++    row-gap: 4px;
++  }
++  body.popover-mode .hero-grid > .card .card-head {
++    margin-bottom: 0;
++    min-width: 0;
++  }
++  body.popover-mode .hero-grid > .card .kicker {
++    font-size: 9.5px;
++    font-weight: 620;
++    color: var(--muted);
++    letter-spacing: 0;
++  }
++  body.popover-mode .hero-grid > .card .hero-val {
++    font-size: 15px;
++    font-weight: 760;
++    letter-spacing: -0.04em;
++    line-height: 1.18;
++    overflow: hidden;
++    text-overflow: ellipsis;
++  }
++  body.popover-mode .hero-grid > .card .hero-val .unit {
++    font-size: 8.5px;
++    margin-left: 1.5px;
++    letter-spacing: -0.01em;
++  }
++  body.popover-mode .hero-grid > .card :is(.stack-bar, .gauge-track, #tokenStack) {
++    height: 3.5px;
++  }
++  body.popover-mode .hero-grid > .card .hero-sub {
++    font-size: 9px;
++    line-height: 1.15;
++    min-width: 0;
++    overflow: hidden;
++  }
++  /* Col 1: Tokens — crisp cache hit-rate under stack bar */
++  body.popover-mode .hero-grid [data-kpi="tokens"] #kpiInOut {
++    display: none;
++  }
++  body.popover-mode .hero-grid [data-kpi="tokens"] #kpiCache {
++    color: var(--teal);
++    font-weight: 650;
++    white-space: nowrap;
++  }
++  /* Col 2: Cost — compact 2-column requests / sessions ledger aligned with rows 3–4 */
++  body.popover-mode .hero-grid [data-kpi="cost"] #peakHourPill {
++    display: none;
++  }
++  body.popover-mode .hero-grid [data-kpi="cost"] .cost-summary {
++    grid-row: 3 / 5;
++    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
++    align-self: end;
++  }
++  body.popover-mode .hero-grid [data-kpi="cost"] .cost-fact {
++    gap: 1px;
++    line-height: 1.05;
++  }
++  body.popover-mode .hero-grid [data-kpi="cost"] .cost-fact + .cost-fact {
++    padding-left: 5px;
++  }
++  body.popover-mode .hero-grid [data-kpi="cost"] .cost-fact strong {
++    font-size: 10px;
++    font-weight: 720;
++    color: var(--ink);
++  }
++  body.popover-mode .hero-grid [data-kpi="cost"] .cost-fact span {
++    font-size: 8px;
++    color: var(--muted);
++    white-space: nowrap;
++  }
++  /* Col 3 & 4: Speed & TTFT — promote Peak / P95 to Row 4 as crisp captions under bars */
++  body.popover-mode .telemetry-deck .hero-grid > .card > *,
++  body.popover-mode .hero-grid > .card .card-head > * {
++    grid-column: 1;
++  }
++  body.popover-mode .hero-grid > .card:is([data-kpi="tps"], [data-kpi="ttft"]) .card-head {
++    display: contents;
++  }
++  body.popover-mode .hero-grid > .card:is([data-kpi="tps"], [data-kpi="ttft"]) .card-head .kicker {
++    grid-row: 1;
++    align-self: center;
++  }
++  body.popover-mode .hero-grid > .card:is([data-kpi="tps"], [data-kpi="ttft"]) .card-head .pill {
++    grid-row: 4;
++    justify-self: start;
++    align-self: center;
++    padding: 0;
++    background: transparent;
++    border: none;
++    border-radius: 0;
++    font-size: 9px;
++    font-weight: 650;
++    letter-spacing: -0.02em;
++    max-width: 100%;
++  }
++  body.popover-mode .hero-grid > .card:is([data-kpi="tps"], [data-kpi="ttft"]) .hero-sub {
++    display: none;
++  }
++
+   /* Clean typography-first kickers (eliminate noisy multi-colored left stripes) */
+   .card-head {
+     margin-bottom: 10px;
+@@ -8310,7 +8480,7 @@
+     flex-shrink: 0;
+   }
+ 
+-  /* Refined Carrot Exchange Hover Pill (lightweight, sleek, never heavy slab) */
++  /* Refined Carrot Exchange Hover Pill (fits cleanly inside narrow 1×4 popover bay without clipping!) */
+   .token-carrot-hover {
+     left: 10px;
+     right: 10px;
+@@ -8318,10 +8488,11 @@
+   }
+   .token-carrot-btn {
+     width: auto;
++    max-width: 100%;
+     padding: 4px 11px;
+     border-radius: 999px;
+     border: 1px solid var(--active-border);
+-    background: color-mix(in srgb, var(--surface) 92%, var(--active-bg));
++    background: color-mix(in srgb, var(--surface) 94%, var(--active-bg));
+     backdrop-filter: blur(12px);
+     -webkit-backdrop-filter: blur(12px);
+     box-shadow: 0 4px 14px rgba(24, 20, 15, 0.12);
+@@ -8329,6 +8500,37 @@
+     font-weight: 650;
+     color: var(--active-fg);
+   }
++  .token-carrot-btn .tc-label-short {
++    display: none;
++  }
++  body.popover-mode .token-carrot-hover {
++    left: 5px;
++    right: 5px;
++    bottom: 5px;
++  }
++  body.popover-mode:not(.minimal-mode) .hero-grid [data-kpi="tokens"] .token-summary {
++    transition: opacity 0.14s ease;
++  }
++  body.popover-mode:not(.minimal-mode) .hero-grid [data-kpi="tokens"]:is(:hover, :focus-within) .token-summary {
++    opacity: 0;
++  }
++  body.popover-mode .token-carrot-btn {
++    padding: 3px 7px;
++    gap: 3.5px;
++    font-size: 9.5px;
++    line-height: 1.25;
++  }
++  body.popover-mode .token-carrot-btn .tc-label-full {
++    display: none;
++  }
++  body.popover-mode .token-carrot-btn .tc-label-short {
++    display: inline;
++  }
++  body.popover-mode .token-carrot-btn .tc-badge {
++    padding: 0 4.5px;
++    font-size: 8.5px;
++    line-height: 14px;
++  }
+   .token-carrot-btn:hover {
+     background: var(--surface);
+     border-color: var(--accent);
+@@ -8338,20 +8540,20 @@
+   /* 6. Popover Section Tabs (Matching macOS Segmented Rail) */
+   .pop-tabs {
+     gap: 2px;
+-    margin-bottom: 10px;
++    margin-bottom: 9px;
+     background: var(--seg-well);
+     border: none;
+-    border-radius: 10px;
+-    padding: 3px;
++    border-radius: 9px;
++    padding: 2.5px;
+     box-shadow: inset 0 0.5px 1px rgba(24, 20, 15, 0.05);
+   }
+   .pop-tabs button {
+     font-family: var(--font-sans);
+-    font-size: 11px;
++    font-size: 10.5px;
+     font-weight: 600;
+     color: var(--ink-soft);
+-    padding: 5.5px 4px;
+-    border-radius: 7px;
++    padding: 4.5px 4px;
++    border-radius: 6.5px;
+     letter-spacing: 0.01em;
+     transition: color 0.15s ease, transform 0.12s ease;
+   }
+@@ -8365,28 +8567,64 @@
+     box-shadow: var(--seg-pill-shadow);
+   }
+   .pop-tabs.has-pill .slide-pill {
+-    top: 3px;
+-    height: calc(100% - 6px);
+-    border-radius: 7px;
++    top: 2.5px;
++    height: calc(100% - 5px);
++    border-radius: 6.5px;
+     background: var(--seg-pill);
+     box-shadow: var(--seg-pill-shadow);
+   }
+ 
+-  /* 7. Tool Breakdown Cards — Surface Layering Replaces 5-Layer Nested Borders! */
++  /* 7. Tool Breakdown — 2-Column Harness Bento Grid (Frameless Section in Popover!) */
++  body.popover-mode #agentCardPop {
++    background: transparent;
++    border: none;
++    box-shadow: none;
++    padding: 0;
++    border-radius: 0;
++  }
++  body.popover-mode #agentCardPop > .card-head {
++    margin-bottom: 7px;
++    padding: 0 2px;
++  }
++  body.popover-mode #agentCardPop > .card-head .kicker {
++    font-size: 11px;
++    font-weight: 680;
++    color: var(--ink-soft);
++  }
+   .agent-list {
+-    gap: 9px;
++    display: grid;
++    grid-template-columns: repeat(2, minmax(0, 1fr));
++    gap: 8px;
++    align-items: stretch;
++  }
++  .agent-list > .empty {
++    grid-column: 1 / -1;
++  }
++  .agent-list > .agent-item:only-child {
++    grid-column: 1 / -1;
+   }
+   .agent-item.agent-usage {
++    min-width: 0;
++    display: flex;
++    flex-direction: column;
+     background: var(--bg-subtle);
+     border: 1px solid var(--border);
+     border-radius: 11px;
+-    padding: 10px 11px;
++    padding: 9px 10px;
+     box-shadow: none;
+-    transition: border-color 0.15s ease, background 0.15s ease;
++    transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
++  }
++  body.popover-mode #agentCardPop .agent-item.agent-usage {
++    background: var(--surface);
++    border-radius: 12px;
++    box-shadow: var(--shadow);
+   }
+   .agent-item.agent-usage:hover {
+     border-color: var(--border-strong);
+   }
++  body.popover-mode #agentCardPop .agent-item.agent-usage:hover {
++    box-shadow: var(--shadow-hover);
++  }
+   /* Remove noisy vertical bar on left edge; tool dot + tinted share pill carry brand color cleanly */
+   .agent-usage::before {
+     display: none;
+@@ -8396,46 +8634,88 @@
+   }
+   .agent-usage .agent-name {
+     font-family: var(--font-sans);
+-    font-size: 12.5px;
++    font-size: 12px;
+     font-weight: 680;
+     letter-spacing: -0.01em;
+-    gap: 6.5px;
++    gap: 6px;
+   }
+   .agent-usage .agent-name::before {
+-    width: 7px;
+-    height: 7px;
++    width: 6.5px;
++    height: 6.5px;
+     box-shadow: 0 0 0 2px color-mix(in srgb, var(--tool-ink) 16%, transparent);
+   }
+   .agent-usage .agent-vol-num {
+     font-family: var(--font-mono);
+-    font-size: 15.5px;
++    font-size: 16px;
+     font-weight: 760;
+     letter-spacing: -0.035em;
+   }
+   .agent-usage .agent-vol-num .u {
+-    font-size: 11px;
++    font-size: 10.5px;
+     font-weight: 600;
+     color: var(--muted);
+   }
+   .agent-usage .agent-share-pill {
+-    font-size: 10px;
++    font-size: 9.5px;
+     font-weight: 700;
+-    padding: 1.5px 6.5px;
++    padding: 1.5px 6px;
+     border-radius: 999px;
+     background: color-mix(in srgb, var(--tool-ink) 11%, transparent);
+   }
+   .agent-usage .quota-badge {
+     font-family: var(--font-sans);
+-    font-size: 9.5px;
++    font-size: 9px;
+     font-weight: 600;
+-    padding: 1px 6px;
++    padding: 1px 5.5px;
+     border-radius: 999px;
+-    background: var(--surface);
++    background: var(--bg-subtle);
+     border: 1px solid var(--border);
+     color: var(--ink-soft);
+   }
+ 
+-  /* Borderless 4-metric typographic strip (kills an entire unnecessary nested box!) */
++  /* 2-Column Harness Bento Tile Internal Layout (reverts to spacious 1-row when filtered to single tool!) */
++  .agent-list:not(:has(> .agent-item:only-child)) .agent-top {
++    display: grid;
++    grid-template-columns: minmax(0, 1fr) auto;
++    grid-template-rows: auto auto;
++    align-items: center;
++    gap: 4px 5px;
++    margin-bottom: 6px;
++  }
++  .agent-list:not(:has(> .agent-item:only-child)) .agent-top > .agent-identity {
++    grid-column: 1;
++    grid-row: 1;
++    gap: 4px;
++  }
++  .agent-list:not(:has(> .agent-item:only-child)) .agent-usage .agent-name {
++    font-size: 11.5px;
++  }
++  .agent-list:not(:has(> .agent-item:only-child)) .agent-identity .agent-plan {
++    max-width: 58px;
++    font-size: 8.5px;
++    padding: 0.5px 4.5px;
++  }
++  .agent-list:not(:has(> .agent-item:only-child)) .agent-top > .agent-vol {
++    display: contents;
++  }
++  .agent-list:not(:has(> .agent-item:only-child)) .agent-top .agent-share-pill {
++    grid-column: 2;
++    grid-row: 1;
++    justify-self: end;
++    font-size: 9.5px;
++    padding: 1px 5.5px;
++  }
++  .agent-list:not(:has(> .agent-item:only-child)) .agent-top .agent-vol-num {
++    grid-column: 1 / -1;
++    grid-row: 2;
++    text-align: left;
++    font-size: 17.5px;
++    font-weight: 780;
++    line-height: 1.06;
++    letter-spacing: -0.04em;
++  }
++
++  /* Borderless 4-metric typographic strip (1×4 when solo, 2×2 Swiss Readout in 2-col Bento tiles!) */
+   .agent-usage .agent-stats {
+     padding: 4px 0 3px;
+     border: none;
+@@ -8456,15 +8736,42 @@
+     box-shadow: none;
+   }
+   .agent-usage .stat-lbl {
+-    font-size: 10px;
++    font-size: 9.5px;
+     font-weight: 500;
+     color: var(--muted);
+   }
+   .agent-usage .stat-val {
+-    font-size: 11.5px;
++    font-size: 11px;
+     font-weight: 700;
+     letter-spacing: -0.02em;
+   }
++  .agent-list:not(:has(> .agent-item:only-child)) .agent-usage .agent-stats {
++    grid-template-columns: repeat(2, minmax(0, 1fr));
++    gap: 2.5px 0;
++    padding: 5px 0 4px;
++    margin-top: 0;
++    border-top: 1px solid var(--border);
++  }
++  .agent-list:not(:has(> .agent-item:only-child)) .agent-usage .agent-stats .stat-cell {
++    flex-wrap: nowrap;
++    justify-content: space-between;
++    align-items: baseline;
++    padding: 1px 0;
++    border-left: none;
++    gap: 2px;
++  }
++  .agent-list:not(:has(> .agent-item:only-child)) .agent-usage .agent-stats .stat-cell:nth-child(odd) {
++    padding-right: 7px;
++  }
++  .agent-list:not(:has(> .agent-item:only-child)) .agent-usage .agent-stats .stat-cell:nth-child(even) {
++    padding-left: 7px;
++    border-left: 1px solid var(--border);
++  }
++  .agent-list:not(:has(> .agent-item:only-child)) .agent-usage .agent-stats .stat-val {
++    font-size: 10.5px;
++  }
++
++  /* Grok Bot 2-Column Tile Harmony */
+   .agent-item[data-agent="grokbot"] .agent-plan {
+     max-width: 68%;
+   }
+@@ -8481,18 +8788,78 @@
+   .agent-item[data-agent="grokbot"] .grokbot-stats .stat-cell:last-child {
+     padding-right: 0;
+   }
++  .agent-list:not(:has(> .agent-item:only-child)) .agent-item[data-agent="grokbot"] .agent-top > .agent-identity {
++    grid-column: 1 / -1;
++    justify-content: space-between;
++  }
++  .agent-list:not(:has(> .agent-item:only-child)) .agent-item[data-agent="grokbot"] .agent-plan {
++    max-width: 84px;
++  }
++  .agent-list:not(:has(> .agent-item:only-child)) .agent-item[data-agent="grokbot"] .grokbot-stats {
++    grid-column: 1 / -1;
++    grid-row: 2;
++    display: grid;
++    grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
++    gap: 3px 0;
++    width: 100%;
++    margin: 4px 0 0;
++    padding: 5px 0 2px;
++    border-top: 1px solid var(--border);
++  }
++  .agent-list:not(:has(> .agent-item:only-child)) .agent-item[data-agent="grokbot"] .grokbot-stats .stat-cell {
++    flex-wrap: nowrap;
++    justify-content: space-between;
++    padding: 1px 0;
++    border-left: none;
++  }
++  .agent-list:not(:has(> .agent-item:only-child)) .agent-item[data-agent="grokbot"] .grokbot-stats .stat-cell:nth-child(1) {
++    grid-column: 1;
++    grid-row: 1;
++    padding-right: 7px;
++  }
++  .agent-list:not(:has(> .agent-item:only-child)) .agent-item[data-agent="grokbot"] .grokbot-stats .stat-cell:nth-child(3) {
++    grid-column: 2;
++    grid-row: 1;
++    padding-left: 7px;
++    border-left: 1px solid var(--border);
++  }
++  .agent-list:not(:has(> .agent-item:only-child)) .agent-item[data-agent="grokbot"] .grokbot-stats .stat-cell:nth-child(2) {
++    grid-column: 1 / -1;
++    grid-row: 2;
++    padding-top: 2px;
++  }
++  .agent-list:not(:has(> .agent-item:only-child)) .agent-item[data-agent="grokbot"] .grokbot-stats .stat-val {
++    font-size: 10.5px;
++  }
++
++  /* Credit & Quota Trays Anchored Cleanly to Card Bottom */
+   .agent-usage .quota-row {
+-    margin-top: 6px;
++    margin-top: auto;
+     padding-top: 6px;
+     border-top: 1px solid var(--border);
++    font-size: 9.5px;
++  }
++  .agent-usage .quota-head {
++    flex-wrap: nowrap;
++    gap: 4px;
++  }
++  .agent-usage .quota-head .quota-lbl {
++    font-size: 9px;
++    letter-spacing: -0.02em;
++    overflow: hidden;
++    text-overflow: ellipsis;
++    white-space: nowrap;
+   }
++  .quota-auth-note { font-size: 9.5px; }
++  .quota-auth-note button { flex-shrink: 0; }
+   .droid-credit-row .quota-edit-btn {
+-    padding: 2px 8px;
++    flex-shrink: 0;
++    padding: 1px 6px;
+     border-radius: 999px;
+-    background: var(--surface);
++    background: var(--bg-subtle);
+     border: 1px solid var(--border);
+     color: var(--ink-soft);
+-    font-size: 9.5px;
++    font-size: 8.5px;
+     font-weight: 600;
+   }
+   .droid-credit-row .quota-edit-btn:hover {
+@@ -8501,40 +8868,59 @@
+     background: var(--surface);
+   }
+ 
+-  /* Elevated Porcelain Quota Battery Tray inside Stone Tool Card */
++  /* Recessed Stone Quota Well inside Elevated White Bento Tile (Popover) / Porcelain inside Stone (Desktop) */
+   .quota-battery-tray {
+-    margin-top: 6px;
+-    padding: 7px 9px;
++    margin-top: auto;
++    padding: 5px 7px;
+     border: 1px solid var(--border);
+-    border-radius: 9px;
++    border-radius: 8px;
+     background: var(--surface);
+-    box-shadow: 0 1px 2px rgba(24, 20, 15, 0.025);
++    box-shadow: 0 1px 2px rgba(24, 20, 15, 0.02);
+   }
+-  [data-theme="dark"] .quota-battery-tray {
+-    background: #13161c;
++  body.popover-mode #agentCardPop .quota-battery-tray {
++    margin-top: auto;
++    background: var(--bg-subtle);
++    box-shadow: none;
++  }
++  [data-theme="dark"] .quota-battery-tray,
++  [data-theme="dark"] body.popover-mode #agentCardPop .quota-battery-tray {
++    background: #11141a;
+     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+   }
++  .agent-usage .agent-stats + .quota-battery-tray,
++  .agent-usage .agent-top + .quota-battery-tray {
++    margin-top: auto;
++  }
++  .agent-usage .agent-stats {
++    margin-bottom: 6px;
++  }
++  .agent-usage .agent-stats:last-child {
++    margin-bottom: 0;
++  }
+   .quota-batt-head {
+-    margin-bottom: 5px;
++    margin-bottom: 2px;
+   }
+   .quota-batt-label {
+     font-family: var(--font-sans);
+-    font-size: 10.5px;
++    font-size: 10px;
+     font-weight: 650;
+     color: var(--ink-soft);
+   }
+   .quota-batt-pool-name {
+     font-family: var(--font-sans);
+-    font-size: 10.5px;
++    font-size: 10px;
+     font-weight: 680;
+     color: var(--ink);
+-    margin-bottom: 4px;
++    margin-bottom: 3px;
++    white-space: nowrap;
++    overflow: hidden;
++    text-overflow: ellipsis;
+   }
+   .quota-batt-shell {
+-    height: 12px;
+-    padding: 2px;
++    height: 11px;
++    padding: 1.5px;
+     gap: 1.5px;
+-    border-radius: 4px;
++    border-radius: 3.5px;
+     background: var(--surface-2);
+     border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+   }
+@@ -8543,44 +8929,156 @@
+     background: color-mix(in srgb, var(--ink) 7%, transparent);
+   }
+   .quota-batt-pool .quota-batt-shell {
+-    height: 11px;
+-    gap: 1.5px;
++    height: 9.5px;
++    gap: 1px;
+   }
+   [data-theme="dark"] .quota-batt-shell > .is-lit {
+     box-shadow: 0 0 4px color-mix(in srgb, var(--batt-color) 40%, transparent);
+   }
+   .quota-batt-meter::after {
+     width: 2px;
+-    height: 5px;
++    height: 4.5px;
+     border-radius: 0 2px 2px 0;
+     background: color-mix(in srgb, var(--ink) 20%, transparent);
+   }
+   .quota-batt-value {
+     font-weight: 720;
+-    font-size: 10.5px;
++    font-size: 10px;
+   }
+   .quota-batt-meta {
+-    font-size: 9.5px;
++    font-size: 9px;
+     color: var(--muted);
+   }
++
++  /* 2-Column Tile Quota Battery Geometry: Full-width bars & side-by-side AGY pools with ZERO cramping */
++  .agent-list:not(:has(> .agent-item:only-child)) .quota-battery-line:not(.quota-battery-line--status) {
++    display: grid;
++    grid-template-columns: auto auto minmax(0, 1fr) 16px;
++    grid-template-rows: auto auto;
++    align-items: center;
++    gap: 3px 3px;
++  }
++  .agent-list:not(:has(> .agent-item:only-child)) .quota-battery-line--compact .quota-batt-chip {
++    padding: 1px 5px;
++    font-size: 8.5px;
++  }
++  .agent-list:not(:has(> .agent-item:only-child)) .quota-battery-line--compact .quota-batt-value {
++    font-size: 9.5px;
++  }
++  .agent-list:not(:has(> .agent-item:only-child)) .quota-battery-line--compact .quota-batt-more {
++    font-size: 8.5px;
++    letter-spacing: -0.02em;
++  }
++  .agent-list:not(:has(> .agent-item:only-child)) .quota-battery-line:not(.quota-battery-line--status) > :nth-child(1) {
++    grid-column: 1;
++    grid-row: 1;
++  }
++  .agent-list:not(:has(> .agent-item:only-child)) .quota-battery-line:not(.quota-battery-line--status) > .quota-batt-value {
++    grid-column: 2;
++    grid-row: 1;
++  }
++  .agent-list:not(:has(> .agent-item:only-child)) .quota-battery-line:not(.quota-battery-line--status) > .quota-batt-meta {
++    grid-column: 3;
++    grid-row: 1;
++    justify-self: end;
++    max-width: 100%;
++    overflow: hidden;
++    text-overflow: ellipsis;
++  }
++  .agent-list:not(:has(> .agent-item:only-child)) .quota-battery-line:not(.quota-battery-line--status) > .quota-batt-control {
++    grid-column: 4;
++    grid-row: 1;
++    width: 16px;
++    height: 16px;
++  }
++  .agent-list:not(:has(> .agent-item:only-child)) .quota-battery-line:not(.quota-battery-line--status) > .quota-batt-meter {
++    grid-column: 1 / -1;
++    grid-row: 2;
++  }
++  .agent-list:not(:has(> .agent-item:only-child)) .quota-battery-line--status {
++    display: grid;
++    grid-template-columns: auto minmax(0, 1fr);
++    grid-template-rows: auto auto;
++    gap: 4px 6px;
++  }
++  .agent-list:not(:has(> .agent-item:only-child)) .quota-battery-line--status > .quota-batt-label {
++    grid-column: 1;
++    grid-row: 1;
++  }
++  .agent-list:not(:has(> .agent-item:only-child)) .quota-battery-line--status > .quota-batt-meta {
++    grid-column: 2;
++    grid-row: 1;
++    justify-self: end;
++  }
++  .agent-list:not(:has(> .agent-item:only-child)) .quota-battery-line--status > .quota-batt-meter {
++    grid-column: 1 / -1;
++    grid-row: 2;
++  }
++
++  /* Side-by-side AGY Pools inside 2-col tile: label + reset + pct on Row 1, full pool-width battery on Row 2 */
+   .quota-batt-pool {
+-    padding-inline-end: 9px;
++    padding-inline-end: 7px;
+   }
+   .quota-batt-pool:nth-child(even) {
+-    padding-inline: 9px 0;
++    padding-inline: 7px 0;
+   }
+-  .quota-batt-pool .quota-batt-window {
++  .agent-list:not(:has(> .agent-item:only-child)) .quota-batt-pool {
++    padding-inline-end: 6px;
++  }
++  .agent-list:not(:has(> .agent-item:only-child)) .quota-batt-pool:nth-child(even) {
++    padding-inline: 6px 0;
++  }
++  .agent-list:not(:has(> .agent-item:only-child)) .quota-batt-pool--wide {
++    padding-inline: 0;
++  }
++  .agent-list:not(:has(> .agent-item:only-child)) .quota-batt-pool .quota-batt-window {
++    display: grid;
++    grid-template-columns: auto minmax(0, 1fr) auto;
++    grid-template-rows: auto auto;
++    align-items: center;
++    gap: 1.5px 2.5px;
+     padding: 1.5px 0;
+-    gap: 4px;
++  }
++  .agent-list:not(:has(> .agent-item:only-child)) .quota-batt-pool .quota-batt-label {
++    grid-column: 1;
++    grid-row: 1;
++    font-size: 9px;
++  }
++  .agent-list:not(:has(> .agent-item:only-child)) .quota-batt-pool .quota-batt-reveal {
++    grid-column: 2;
++    grid-row: 1;
++    justify-self: stretch;
++  }
++  .agent-list:not(:has(> .agent-item:only-child)) .quota-batt-pool .quota-batt-meta {
++    font-size: 8px;
++    letter-spacing: -0.02em;
++  }
++  .agent-list:not(:has(> .agent-item:only-child)) .quota-batt-pool .quota-batt-value {
++    grid-column: 3;
++    grid-row: 1;
++    font-size: 9.5px;
++  }
++  .agent-list:not(:has(> .agent-item:only-child)) .quota-batt-pool .quota-batt-meter {
++    grid-column: 1 / -1;
++    grid-row: 2;
++  }
++  .agent-list:not(:has(> .agent-item:only-child)) .quota-batt-windows > .quota-batt-window {
++    padding: 0 5px;
++  }
++  .agent-list:not(:has(> .agent-item:only-child)) .quota-batt-windows > .quota-batt-window:first-child {
++    padding-inline-start: 0;
++  }
++  .agent-list:not(:has(> .agent-item:only-child)) .quota-batt-windows > .quota-batt-window:last-child {
++    padding-inline-end: 0;
+   }
+   .quota-batt-chip {
+     border: 1px solid var(--border);
+     border-radius: 999px;
+-    background: var(--bg-subtle);
++    background: var(--surface);
+     color: var(--ink-soft);
+-    font-size: 9.5px;
++    font-size: 9px;
+     font-weight: 600;
+-    padding: 2px 7px;
++    padding: 1.5px 6px;
+     transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+   }
+   .quota-batt-chip:hover {
+@@ -8610,10 +9108,24 @@
+     border-radius: 5px;
+     transition: background 0.14s ease, color 0.14s ease;
+   }
++  /* Fix pin-over-countdown overlap: keep pinned countdown tinted & readable; reveal pin button on hover (or when countdown empty) */
+   .quota-batt-pin[aria-pressed="true"] {
+     color: var(--accent);
+     background: var(--active-bg);
+   }
++  .quota-batt-reveal:has(.quota-batt-pin[aria-pressed="true"]) > .quota-batt-meta {
++    color: var(--active-fg);
++    font-weight: 650;
++  }
++  .quota-batt-reveal:has(> .quota-batt-meta:empty) > .quota-batt-pin {
++    opacity: 1;
++    pointer-events: auto;
++  }
++  @media (max-width: 360px) {
++    .agent-list {
++      grid-template-columns: 1fr;
++    }
++  }
+ 
+   /* 8. Charts, Sort Tabs, Leaderboard, Tape, Rhythm & Projects */
+   .sort-tabs {
+@@ -9594,68 +10106,71 @@
+     </div>
+   </header>
+ 
+-  <!-- TOOL FILTER CHIPS -->
+-  <div class="filter-bar" id="toolBar"></div>
++  <div class="telemetry-deck" id="telemetryDeck">
++    <!-- TOOL FILTER CHIPS -->
++    <div class="filter-bar" id="toolBar"></div>
+ 
+-  <!-- HERO 4-INSTRUMENT STRIP -->
+-  <section class="hero-grid">
+-    <div class="card" data-kpi="tokens" title="双击触发算力洪流并同步最新用量">
+-      <div class="card-head">
+-        <span class="kicker k-teal">总用量</span>
+-      </div>
+-      <div class="hero-val" id="kpiTokens">—</div>
+-      <div class="stack-bar" id="tokenStack" role="img" aria-label="暂无 Token 用量构成"></div>
+-      <div class="hero-sub token-summary">
+-        <span id="kpiInOut">输入— · 输出—</span>
+-        <span id="kpiCache">命中率—</span>
+-      </div>
+-      <div class="token-carrot-hover" id="tokenCarrotHover">
+-        <button type="button" class="token-carrot-btn" id="tokenCarrotBtn" title="点击去兑换萝卜币">
+-          <span>🥕 换点胡萝卜去？</span>
+-          <span class="tc-badge" id="tokenCarrotBadge"></span>
+-        </button>
++    <!-- HERO 4-INSTRUMENT STRIP -->
++    <section class="hero-grid">
++      <div class="card" data-kpi="tokens" title="双击触发算力洪流并同步最新用量">
++        <div class="card-head">
++          <span class="kicker k-teal">总用量</span>
++        </div>
++        <div class="hero-val" id="kpiTokens">—</div>
++        <div class="stack-bar" id="tokenStack" role="img" aria-label="暂无 Token 用量构成"></div>
++        <div class="hero-sub token-summary">
++          <span id="kpiInOut">输入— · 输出—</span>
++          <span id="kpiCache">命中率—</span>
++        </div>
++        <div class="token-carrot-hover" id="tokenCarrotHover">
++          <button type="button" class="token-carrot-btn" id="tokenCarrotBtn" title="点击去兑换萝卜币">
++            <span class="tc-label-full">🥕 换点胡萝卜去？</span>
++            <span class="tc-label-short">🥕 换币</span>
++            <span class="tc-badge" id="tokenCarrotBadge"></span>
++          </button>
++        </div>
+       </div>
+-    </div>
+ 
+-    <div class="card" data-kpi="cost" title="双击触发金币雨彩蛋">
+-      <div class="card-head">
+-        <span class="kicker k-blue">估算费用</span>
+-        <span class="pill" id="peakHourPill">高峰 —</span>
+-      </div>
+-      <div class="hero-val" id="kpiCost">—</div>
+-      <div class="hero-sub cost-summary">
+-        <div class="cost-fact"><strong id="kpiReqs">—</strong><span>请求次数</span></div>
+-        <div class="cost-fact"><strong id="kpiSessions">—</strong><span>会话数</span></div>
++      <div class="card" data-kpi="cost" title="双击触发金币雨彩蛋">
++        <div class="card-head">
++          <span class="kicker k-blue">估算费用</span>
++          <span class="pill" id="peakHourPill">高峰 —</span>
++        </div>
++        <div class="hero-val" id="kpiCost">—</div>
++        <div class="hero-sub cost-summary">
++          <div class="cost-fact"><strong id="kpiReqs">—</strong><span>请求次数</span></div>
++          <div class="cost-fact"><strong id="kpiSessions">—</strong><span>会话数</span></div>
++        </div>
+       </div>
+-    </div>
+ 
+-    <div class="card" data-kpi="tps" title="双击触发极速风刃彩蛋">
+-      <div class="card-head">
+-        <span class="kicker k-accent">输出速度</span>
+-        <span class="pill accent" id="fastestPill">峰值 —</span>
+-      </div>
+-      <div class="hero-val"><span id="kpiTps">—</span><span class="unit">tok/s</span></div>
+-      <div class="gauge-track"><div class="gauge-fill" id="tpsGauge" style="width:0%"></div></div>
+-      <div class="hero-sub">
+-        <span id="kpiPerfSamples">— 次采样</span>
+-        <span>加权均值</span>
++      <div class="card" data-kpi="tps" title="双击触发极速风刃彩蛋">
++        <div class="card-head">
++          <span class="kicker k-accent">输出速度</span>
++          <span class="pill accent" id="fastestPill">峰值 —</span>
++        </div>
++        <div class="hero-val"><span id="kpiTps">—</span><span class="unit">tok/s</span></div>
++        <div class="gauge-track"><div class="gauge-fill" id="tpsGauge" style="width:0%"></div></div>
++        <div class="hero-sub">
++          <span id="kpiPerfSamples">— 次采样</span>
++          <span>加权均值</span>
++        </div>
+       </div>
+-    </div>
+ 
+-    <div class="card" data-kpi="ttft" title="双击触发首字破壳瞬爆彩蛋">
+-      <div class="card-head">
+-        <span class="kicker k-amber">首字延迟</span>
+-        <span class="pill amber" id="p95Pill">P95 —</span>
+-      </div>
+-      <div class="hero-val"><span id="kpiTtft">—</span><span class="unit">s 中位</span></div>
+-      <div class="stack-bar" id="ttftStack"></div>
+-      <div class="hero-sub" id="ttftLegend">
+-        <span>≤3s —%</span>
+-        <span>3-8s —%</span>
+-        <span>&gt;8s —%</span>
++      <div class="card" data-kpi="ttft" title="双击触发首字破壳瞬爆彩蛋">
++        <div class="card-head">
++          <span class="kicker k-amber">首字延迟</span>
++          <span class="pill amber" id="p95Pill">P95 —</span>
++        </div>
++        <div class="hero-val"><span id="kpiTtft">—</span><span class="unit">s 中位</span></div>
++        <div class="stack-bar" id="ttftStack"></div>
++        <div class="hero-sub" id="ttftLegend">
++          <span>≤3s —%</span>
++          <span>3-8s —%</span>
++          <span>&gt;8s —%</span>
++        </div>
+       </div>
+-    </div>
+-  </section>
++    </section>
++  </div>
+ 
+   <!-- POPOVER SECTION TABS -->
+   <nav class="pop-tabs" id="popTabs">
