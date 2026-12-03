@@ -6,7 +6,7 @@ on:
 permissions: {}
 concurrency: tootoo-publish-v0.2.53
 env:
-  SOURCE: 'ee6d0371e5a594d8637c0fa918df590ae1299d5a'
+  SOURCE: '14ff4f95013933a32a50ed7cb8342f2d9971deb6'
   BASE: '8fe8385656afe6e1fbeb06a6d51dfa3fe2b412e1'
   ZIP: 'TooToo-v0.2.53-macos-universal.zip'
 jobs:
@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 'ee6d0371e5a594d8637c0fa918df590ae1299d5a'
+          ref: '14ff4f95013933a32a50ed7cb8342f2d9971deb6'
           persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
