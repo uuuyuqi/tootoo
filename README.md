@@ -106,7 +106,7 @@ brew upgrade --cask tootoo
 
 ### 方式二：下载 GitHub Release 安装包
 
-1. 前往 [**Releases**](https://github.com/uuuyuqi/tootoo/releases) 下载最新版 `TooToo-v0.2.51-macos-universal.zip`。
+1. 前往 [**Releases**](https://github.com/uuuyuqi/tootoo/releases) 下载最新版 `TooToo-v0.2.52-macos-universal.zip`。
 2. 解压后将 `TooToo.app` 拖入 `/Applications`。
 3. 此安装包使用 ad-hoc 签名，未经过 Apple 公证。首次安装或手动替换时，macOS 仍可能提示无法验证开发者。
 
@@ -135,7 +135,7 @@ TooToo 启动后自动发现本机已安装工具的会话记录，零配置开�
 | **Factory Droid** | **Grok CLI** | **Hermes** | **Oh My Pi (OMP)** |
 | **Pi** | **MiniMax Code (mcode)** | | |
 
-MiniMax Code 默认只读 `~/.minimax/v2/sqlite/runtime-state.sqlite` 的本地用量表，支持 `MINIMAX_DATA_DIR` 指定数据目录；不读会话正文或凭据，不把本地 Token 用量当作套餐剩余额度。
+MiniMax Code 默认只读 `~/.minimax/v2/sqlite/runtime-state.sqlite` 的本地用量表，支持 `MINIMAX_DATA_DIR` 指定数据目录；不读会话正文或凭据，不把本地 Token 用量当作套餐剩余额度。macOS 应用可在设置的「MiniMax 套餐额度」中主动填写 Token Plan 套餐 Key、选择账户地区。Key 只存于本机 TooToo 数据目录内权限为 0600 的独立文件，不经过网页界面，只发送到相应的 MiniMax 官方额度接口；设置中可随时清除。也可在启动 TooToo 的进程环境中显式设置 `TOOTOO_MINIMAX_TOKEN_PLAN_KEY`（优先于应用设置）；`TOOTOO_MINIMAX_REGION` 可设为 `global`（默认）或 `cn`。不读取普通模型 API Key 或 mcode 登录文件。
 
 ---
 
@@ -171,6 +171,10 @@ MiniMax Code 默认只读 `~/.minimax/v2/sqlite/runtime-state.sqlite` 的本地�
 
 - Codex 优先保留本地日志已有的有效额度。近期使用过且日志没有可用额度时，macOS 应用才会从标准 Homebrew 位置启动 Codex，后台只向当前 Codex CLI 账号读取额度，不合并不同来源的窗口。
 - Codex 和 AGY 都默认按条件自动读取；设置仅显示来源，不重复显示额度列表。旧版明确保存的 AGY 关闭状态会保留。管理员可为应用进程设置 `TOOTOO_AGY_CLI=off` 或 `TOOTOO_CODEX_QUOTA_AUTO=off`，禁用新的后台读取。
+
+### v0.2.52 更新
+
+- MiniMax 套餐额度可选接入：在设置中配置官方 Token Plan Key 后，工具卡片显示 5 小时和周额度；未配置时维持本机用量展示。
 
 ### v0.2.51 更新
 

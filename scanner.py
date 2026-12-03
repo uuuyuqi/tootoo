@@ -43,6 +43,7 @@ from typing import Any
 from agy_cli_quota import fetch_agy_cli_quota
 from codex_app_quota import codex_cli_home, fetch_codex_cli_quota, peek_codex_app_quota
 from grokbot import grokbot_activity
+from minimax_quota import fetch_minimax_quota
 from pricing import PricingEngine, calibrate_observed_rates, trigger_background_sync_if_stale
 from quota_runtime import data_root, publish as publish_telemetry
 
@@ -3747,6 +3748,10 @@ def build_telemetry(
     elif "codex" in quotas:
         quotas = {key: value for key, value in quotas.items() if key != "codex"}
 
+    minimax_quota, minimax_status = fetch_minimax_quota(force=force or rebuild)
+    if minimax_quota:
+        quotas = {**quotas, "mcode": minimax_quota}
+
     # Dynamic 4-layer pricing (overrides -> locally calibrated native logs -> remote OpenRouter/LiteLLM -> fallback)
     if _MEM_OBSERVED_TS != _MEM_SCAN_TS or force:
         calibration = events.calibration if isinstance(events, _RangedEvents) else events
@@ -4015,8 +4020,9 @@ def build_telemetry(
 
     # Show the current quota/budget even when the selected range has no calls.
     quota_only_tools = set()
-    if quotas.get("grok"):
-        quota_only_tools.add("grok")
+    for tool in ("grok", "mcode"):
+        if quotas.get(tool):
+            quota_only_tools.add(tool)
     if qoder_credits is not None:
         quota_only_tools.add("qoder")
     if droid_credits > 0 or droid_budget is not None:
@@ -4225,7 +4231,7 @@ def build_telemetry(
         ],
         "quotas": quotas,
         "grokbot": grokbot,
-        "quota_status": {"antigravity": ag_result["status"], "codex": codex_status},
+        "quota_status": {"antigravity": ag_result["status"], "codex": codex_status, "mcode": minimax_status},
         "tools": tools_out,
         "models": models_out,
         "projects": projects_out,

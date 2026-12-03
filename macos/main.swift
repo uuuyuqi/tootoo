@@ -1,6 +1,7 @@
 import AppKit
 import CoreFoundation
 import Foundation
+import Darwin
 import IOKit.pwr_mgt
 import WebKit
 
@@ -758,6 +759,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         return "/usr/bin/python3"
     }
 
+    private var minimaxQuotaFile: URL?
+    private var minimaxQuotaPromptOpen = false
+
     private func startBackend() {
         guard let resPath = Bundle.main.resourcePath else { return }
         let serverScript = (resPath as NSString).appendingPathComponent("server.py")
@@ -789,6 +793,14 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         #else
         env.removeValue(forKey: "TOOTOO_DEBUG")
         #endif
+        let quotaHome = [env["TOOTOO_HOME"], env["TOOTOO_DATA_DIR"]]
+            .compactMap { $0 }.first(where: { !$0.isEmpty }) ?? "~/.tootoo"
+        let home = env["HOME"].flatMap { $0.isEmpty ? nil : $0 } ?? NSHomeDirectory()
+        let quotaRoot = quotaHome.hasPrefix("~/") ? home + String(quotaHome.dropFirst()) :
+            (quotaHome == "~" ? home : (quotaHome as NSString).expandingTildeInPath)
+        minimaxQuotaFile = URL(fileURLWithPath: quotaRoot, isDirectory: true,
+                               relativeTo: URL(fileURLWithPath: resPath, isDirectory: true))
+            .appendingPathComponent("minimax_token_plan.json")
         proc.environment = env
         proc.standardOutput = FileHandle.nullDevice
         proc.standardError = FileHandle.nullDevice
@@ -1148,6 +1160,72 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         NSHapticFeedbackManager.defaultPerformer.perform(pattern, performanceTime: .now)
     }
 
+    private func editMinimaxQuota() {
+        guard !minimaxQuotaPromptOpen, let file = minimaxQuotaFile else { return }
+        minimaxQuotaPromptOpen = true
+        defer { minimaxQuotaPromptOpen = false }
+
+        let form = NSAlert()
+        form.messageText = "MiniMax 套餐额度"
+        form.informativeText = "填官方 Token Plan 套餐 Key，不是按量付费 Key。Key 仅保存在本机的私有文件中，只发给所选地区的 MiniMax 官方额度接口。"
+        let region = NSPopUpButton(frame: .zero, pullsDown: false)
+        region.addItems(withTitles: ["国际站", "中国站"])
+        let secret = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 300, height: 24))
+        secret.placeholderString = "套餐 Key（sk-cp-…）"
+        secret.widthAnchor.constraint(greaterThanOrEqualToConstant: 300).isActive = true
+        let stack = NSStackView(views: [region, secret])
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 8
+        stack.frame = NSRect(x: 0, y: 0, width: 320, height: 62)
+        form.accessoryView = stack
+        form.addButton(withTitle: "保存")
+        form.addButton(withTitle: "取消")
+        let hasFile = FileManager.default.fileExists(atPath: file.path)
+        if hasFile { form.addButton(withTitle: "清除 Key") }
+        NSApp.activate(ignoringOtherApps: true)
+        form.window.initialFirstResponder = secret
+        let answer = form.runModal()
+        do {
+            if answer == .alertThirdButtonReturn && hasFile {
+                try FileManager.default.removeItem(at: file)
+            } else if answer == .alertFirstButtonReturn {
+                let key = secret.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard key.range(of: #"^sk-cp-[A-Za-z0-9_-]{12,240}$"#, options: .regularExpression) != nil else {
+                    let error = NSAlert()
+                    error.messageText = "需要 Token Plan 套餐 Key"
+                    error.informativeText = "请从 MiniMax 套餐页面复制 sk-cp- 开头的 Key。原设置未更改。"
+                    error.runModal()
+                    return
+                }
+                let data = try JSONSerialization.data(withJSONObject: [
+                    "key": key, "region": region.indexOfSelectedItem == 1 ? "cn" : "global"
+                ])
+                let directory = file.deletingLastPathComponent()
+                let fm = FileManager.default
+                try fm.createDirectory(at: directory, withIntermediateDirectories: true,
+                                       attributes: [.posixPermissions: 0o700])
+                let temp = directory.appendingPathComponent(".minimax-" + UUID().uuidString)
+                defer { try? fm.removeItem(at: temp) }
+                guard fm.createFile(atPath: temp.path, contents: data, attributes: [.posixPermissions: 0o600]),
+                      Darwin.rename(temp.path, file.path) == 0 else {
+                    throw CocoaError(.fileWriteUnknown)
+                }
+            } else {
+                return
+            }
+        } catch {
+            let error = NSAlert()
+            error.messageText = "未能保存 MiniMax 额度设置"
+            error.informativeText = "请检查 TooToo 的本地数据目录是否可写，再试一次。"
+            error.runModal()
+            return
+        }
+        let refresh = "if (typeof fetchTelemetry === 'function') fetchTelemetry();"
+        popoverVC?.evalJS(refresh)
+        fullWindowVC?.evalJS(refresh)
+    }
+
     private func handleWebAction(_ action: String, payload: [String: Any]) {
         switch action {
         case "haptic":
@@ -1168,6 +1246,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             updateController.install()
         case "openUpdateRelease":
             updateController.openRelease()
+        case "editMinimaxQuota":
+            editMinimaxQuota()
         case "getKeepAwakeState":
             syncKeepAwakeToWeb()
         case "setKeepAwake":
