@@ -34,6 +34,8 @@ final class QuotaPinCheck: NSObject, NSApplicationDelegate, WKNavigationDelegate
     func applicationDidFinishLaunching(_ notification: Notification) {
         window.contentView = view
         window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeFirstResponder(view)
         view.navigationDelegate = self
         view.loadHTMLString(html, baseURL: nil)
         DispatchQueue.main.asyncAfter(deadline: .now() + 15) {
@@ -43,8 +45,7 @@ final class QuotaPinCheck: NSObject, NSApplicationDelegate, WKNavigationDelegate
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        webView.evaluateJavaScript("""
-        (() => {
+        webView.callAsyncJavaScript("""
           const timer = document.querySelector('.quota-batt-meta');
           const pin = document.querySelector('.quota-batt-pin');
           const visible = () => getComputedStyle(timer).visibility === 'visible';
@@ -54,14 +55,19 @@ final class QuotaPinCheck: NSObject, NSApplicationDelegate, WKNavigationDelegate
             getComputedStyle(pin).pointerEvents === 'none';
           if (window.innerWidth !== 452 || !visible() || !off()) return 'idle';
           pin.focus();
-          if (document.activeElement !== pin || visible() || !enabled()) return 'focus';
+          await new Promise(resolve => setTimeout(resolve, 80));
+          if (document.activeElement !== pin || visible() || !enabled())
+            return 'focus: ' + [document.activeElement?.tagName, pin.matches(':focus'),
+              pin.closest('.quota-batt-window').matches(':focus-within'),
+              getComputedStyle(timer).visibility, getComputedStyle(pin).opacity,
+              getComputedStyle(pin).pointerEvents].join(',');
           document.getElementById('other').focus();
+          await new Promise(resolve => setTimeout(resolve, 80));
           if (!visible() || !off()) return 'blur';
           return 'pass';
-        })()
-        """) { result, error in
-            guard error == nil, result as? String == "pass" else {
-                print("Quota pin visibility check failed: \(String(describing: result)) \(String(describing: error))")
+        """, arguments: [:], in: nil, in: .page) { result in
+            guard case .success(let value) = result, value as? String == "pass" else {
+                print("Quota pin visibility check failed: \(result)")
                 exit(1)
             }
             print("PASS: pinned battery countdown and focused pin never share visibility at 452pt.")
