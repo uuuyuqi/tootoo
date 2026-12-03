@@ -272,7 +272,7 @@ class TelemetryWebViewController: NSViewController, WKScriptMessageHandler, WKNa
         let config = WKWebViewConfiguration()
         config.userContentController.add(self, name: "tootoo")
         let wv = WKWebView(frame: NSRect(origin: .zero, size: preferredContentSize), configuration: config)
-        wv.setValue(false, forKey: "drawsBackground")
+        // Keep WebKit’s page-derived background for the scroll bounce area.
         wv.navigationDelegate = self
         self.webView = wv
         self.view = wv
