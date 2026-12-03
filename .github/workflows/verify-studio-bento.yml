@@ -1,0 +1,79 @@
+name: Verify TooToo Studio Bento migration
+on:
+  push:
+    branches: [verification/studio-bento-ci]
+    paths: [.github/workflows/verify-studio-bento.yml, .github/studio-bento.patch]
+permissions:
+  contents: read
+concurrency: tootoo-studio-bento
+env:
+  BASE: '7890b69a0c13403531719fe46d190bceee68aea2'
+jobs:
+  macos:
+    if: github.repository == 'uuuyuqi/tootoo' && github.ref == 'refs/heads/verification/studio-bento-ci'
+    runs-on: macos-15
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.14'
+      - name: Apply reviewed patch to the exact release source
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          git apply --check .github/studio-bento.patch
+          git apply .github/studio-bento.patch
+          git diff --check
+      - name: Python and UI regression tests
+        run: |
+          set -euo pipefail
+          python3 -W error::SyntaxWarning -m unittest discover -s tests
+          node --test tests/*.test.cjs
+          node - <<'JS'
+          const ui = require('node:fs').readFileSync('ui/index.html', 'utf8');
+          for (const [, js] of ui.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)) new (require('node:vm').Script)(js);
+          JS
+      - name: Compile native Release and Debug without installing
+        run: |
+          set -euo pipefail
+          NO_INSTALL=1 TOOTOO_DEBUG=0 UNIVERSAL=0 bash macos/build_app.sh
+          NO_INSTALL=1 TOOTOO_DEBUG=1 UNIVERSAL=0 bash macos/build_app.sh
+          codesign --verify --deep --strict dist/TooToo.app
+          codesign --verify --deep --strict dist/TooToo-Debug.app
+          ! grep -q 'TOOTOO_DEV_DEBUG_START' dist/TooToo.app/Contents/Resources/ui/index.html
+          grep -q 'TOOTOO_DEV_DEBUG_START' dist/TooToo-Debug.app/Contents/Resources/ui/index.html
+          grep -q 'id="telemetryDeck"' dist/TooToo.app/Contents/Resources/ui/index.html
+      - name: Verify 452px and desktop layouts in WebKit
+        run: |
+          set -euo pipefail
+          fixture="$(mktemp -d)"
+          npm --prefix "$fixture" install --ignore-scripts --no-audit --no-fund playwright@1.51.1
+          "$fixture/node_modules/.bin/playwright" install webkit
+          NODE_PATH="$fixture/node_modules" node tests/studio_layout_webkit.cjs
+          NODE_PATH="$fixture/node_modules" node tests/quota_pin_webkit.cjs
+  record-verified-source:
+    needs: macos
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+      - name: Store validated source without workflow or publishing a release
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          patch="$(mktemp)"
+          cp .github/studio-bento.patch "$patch"
+          git switch --detach "$BASE"
+          git apply --index "$patch"
+          git diff --cached --check
+          test "$(git diff --cached --name-only)" = "$(printf '%s\n' macos/main.swift tests/studio_layout_webkit.cjs ui/index.html)"
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Migrate the TooToo Studio telemetry deck and harness Bento layout"
+          git push origin HEAD:refs/heads/studio/telemetry-bento
