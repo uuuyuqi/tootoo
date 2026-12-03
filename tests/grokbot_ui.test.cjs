@@ -216,3 +216,22 @@ test('auto top quota treats matching unified CLI and Bot readings as one pool', 
   f.window.__onMenuBarFields(['tokens'],'grokbot');
   assert.equal(f.nodes.tqName.textContent,'Grok Bot 周');
 });
+
+test('MiniMax Code renders and filters like other tools without inventing a quota', () => {
+  const tool = {tool:'mcode', label:'MiniMax Code', short:'MCODE', accent:'#E72A51',
+    tokens:175, requests:1, cost:0.025, cache_hit:26.7, quota:null};
+  for (const isPopover of [false,true]) {
+    const f = fixture(isPopover);
+    const data = {kpi:{tokens:175}, tools:[tool], available_tools:[tool], quotas:{}};
+    f.ctx.renderToolChips(data);
+    assert.match(f.nodes.toolBar.innerHTML, /data-tool="mcode"[\s\S]*(?:MCODE|MiniMax Code)/);
+    f.click('mcode');
+    assert.deepEqual(f.actions.slice(-2), [['fetch','mcode'],['stream','mcode']]);
+    f.ctx.renderAgents(data);
+    for (const node of ['agentList','agentListPop']) {
+      const card = f.nodes[node].innerHTML;
+      assert.match(card, /agent-name-text">MiniMax Code[\s\S]*26\.7<em class="u">%/);
+      assert.doesNotMatch(card, /quota-batt|Grok Bot/);
+    }
+  }
+});

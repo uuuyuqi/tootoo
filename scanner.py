@@ -668,6 +668,7 @@ TOOL_META = {
     "qwencode": {"label": "Qwen Code", "short": "QWEN", "accent": "#6D28D9"},
     "kimicode": {"label": "Kimi Code", "short": "KIMI", "accent": "#0F766E"},
     "mimocode": {"label": "MiMoCode", "short": "MIMO", "accent": "#B45309"},
+    "mcode": {"label": "MiniMax Code", "short": "MCODE", "accent": "#E72A51"},
     "cline": {"label": "Cline / Roo", "short": "CLINE", "accent": "#BE123C"},
 }
 
@@ -2126,6 +2127,49 @@ def parse_hermes_db(path: str) -> dict[str, Any]:
     return {"events": events}
 
 
+# ---------- MiniMax Code SQLite Usage ----------
+
+def minimax_code_db_path() -> str:
+    # Match mcode's CLI data-directory precedence. Read only one live database,
+    # never backups or legacy copies that may contain the same usage.
+    root = (os.environ.get("MINIMAX_DATA_DIR", "").strip()
+            or os.environ.get("MAVIS_DATA_DIR", "").strip())
+    root = os.path.expanduser(root) if root else os.path.join(HOME, ".minimax")
+    return os.path.join(root, "v2", "sqlite", "runtime-state.sqlite")
+
+
+def parse_minimax_code_db(path: str) -> dict[str, Any] | None:
+    # Use the upstream per-call usage table, not transcripts or the raw column.
+    events: list[dict[str, Any]] = []
+    try:
+        conn = sqlite_open_ro(path)
+        try:
+            for sid, model, ms, inp, out, reason, cr, cw, cost in conn.execute(
+                """SELECT session_id, model, ts, input_tokens, output_tokens,
+                          reasoning_tokens, cache_read_tokens, cache_write_tokens, cost_usd
+                   FROM local_runtime_token_usage ORDER BY ts, id"""
+            ):
+                counts = (inp, out, reason, cr, cw)
+                if (not all(type(n) is int and n >= 0 for n in counts)
+                        or not any(counts) or type(ms) is not int or not 0 < ms < 253402214400000):
+                    continue
+                event = {
+                    "ts": ms / 1000.0, "model": nice_model(model),
+                    "in": inp, "out": out, "reason": reason, "cr": cr, "cw": cw,
+                    "session": sid, "gen": None, "ttft": None,
+                }
+                if isinstance(cost, (int, float)) and 0 < cost < math.inf:
+                    event["native_cost"] = cost
+                events.append(event)
+        finally:
+            conn.close()
+    except (sqlite3.Error, OSError):
+        # A writer may be migrating/checkpointing the database. Keep the
+        # prior cache and retry on the next scan instead of caching no usage.
+        return None
+    return {"events": events}
+
+
 # ---------- Kimi Code Wire JSONL Scanner ----------
 
 def parse_kimi_wire(path: str) -> dict[str, Any]:
@@ -2854,6 +2898,9 @@ def scan_all_events(force: bool = False, rebuild: bool = False) -> tuple[_Ranged
         if os.path.isdir(cop_state):
             for p in glob.glob(os.path.join(cop_state, "**", "events.jsonl"), recursive=True):
                 sources.append(("copilot", p))
+        mcode_db = minimax_code_db_path()
+        if os.path.isfile(mcode_db):
+            sources.append(("mcode", mcode_db))
         fac_sess = os.path.join(HOME, ".factory", "sessions")
         if os.path.isdir(fac_sess):
             for p in glob.glob(os.path.join(fac_sess, "**", "*.settings.json"), recursive=True):
@@ -2951,6 +2998,10 @@ def scan_all_events(force: bool = False, rebuild: bool = False) -> tuple[_Ranged
                 parsed = parse_copilot_file(path)
             elif tool == "droid":
                 parsed = parse_droid_settings(path)
+            elif tool == "mcode":
+                parsed = parse_minimax_code_db(path)
+                if parsed is None:
+                    continue
             elif tool == "grok":
                 parsed = parse_grok_log(path)
             elif tool in ("opencode", "mimocode"):
@@ -3462,7 +3513,7 @@ def _calc_rolling_bucket(
                     cache_write=ev.get("cw", 0),
                     reasoning=ev.get("reason", 0),
                     native_cost=ev.get("native_cost"),
-                    bill_reasoning=(tool in ("antigravity", "gemini", "codex")),
+                    bill_reasoning=(tool in ("antigravity", "gemini", "codex", "mcode")),
                 )
                 used_cost += c
 
@@ -3810,7 +3861,7 @@ def build_telemetry(
             cache_write=cw,
             reasoning=reas,
             native_cost=ev.get("native_cost"),
-            bill_reasoning=(tool in ("antigravity", "gemini", "codex")),
+            bill_reasoning=(tool in ("antigravity", "gemini", "codex", "mcode")),
         )
         tot_tok = inp + out + cr + cw + reas
 
@@ -4066,7 +4117,7 @@ def build_telemetry(
             cache_write=ev.get("cw", 0),
             reasoning=ev.get("reason", 0),
             native_cost=ev.get("native_cost"),
-            bill_reasoning=(ev["tool"] in ("antigravity", "gemini", "codex")),
+            bill_reasoning=(ev["tool"] in ("antigravity", "gemini", "codex", "mcode")),
         )
         recent_calls.append({
             "time": dt.strftime("%m-%d %H:%M:%S"),

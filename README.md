@@ -6,20 +6,20 @@
 
 **零外部依赖的本地 AI 编程遥测控制台 · macOS 原生菜单栏小兔桌宠**
 
-实时追踪 17 款 AI 编程工具的 Token 用量、输出速度（TPS）、首字延迟（TTFT）、缓存命中率、剩余额度与估算费用。<br/>
+实时追踪 18 款 AI 编程工具的 Token 用量、输出速度（TPS）、首字延迟（TTFT）、缓存命中率、剩余额度与估算费用。<br/>
 纯本地只读扫描 · 零代理零侵入 · 写代码养一只会进化的菜单栏小兔。
 
 [![macOS 13+](https://img.shields.io/badge/macOS-13%2B%20(Apple%20Silicon%20%26%20Intel)-181715?style=flat-square&logo=apple&logoColor=white)](https://github.com/uuuyuqi/tootoo/releases)
 [![Release](https://img.shields.io/github/v/release/uuuyuqi/tootoo?style=flat-square&color=E54826)](https://github.com/uuuyuqi/tootoo/releases)
 [![Zero Dependencies](https://img.shields.io/badge/Dependencies-0%20(Python%20Stdlib%20%2B%20Swift)-0E8A78?style=flat-square)](#架构说明)
-[![AI Tools](https://img.shields.io/badge/AI%20Tools-16%2B%20Supported-2563EB?style=flat-square)](#支持-16-款本地-ai-编程工具)
+[![AI Tools](https://img.shields.io/badge/AI%20Tools-18%20Supported-2563EB?style=flat-square)](#支持-18-款本地-ai-编程工具)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-D97706?style=flat-square)](LICENSE)
 
 ```bash
 brew install --cask uuuyuqi/tap/tootoo
 ```
 
-[✨ 核心亮点](#核心亮点) · [📦 安装方式](#安装方式) · [🛠️ 支持工具](#支持-16-款本地-ai-编程工具) · [🏠 写代码养兔兔](#写代码养兔兔可选可一键关闭) · [⌨️ CLI 用法](#cli-与浏览器模式) · [🔒 隐私与性能](#隐私与性能承诺)
+[✨ 核心亮点](#核心亮点) · [📦 安装方式](#安装方式) · [🛠️ 支持工具](#支持-18-款本地-ai-编程工具) · [🏠 写代码养兔兔](#写代码养兔兔可选可一键关闭) · [⌨️ CLI 用法](#cli-与浏览器模式) · [🔒 隐私与性能](#隐私与性能承诺)
 
 </div>
 
@@ -123,7 +123,7 @@ open /Applications/TooToo.app
 
 ---
 
-## 支持 17 款本地 AI 编程工具
+## 支持 18 款本地 AI 编程工具
 
 TooToo 启动后自动发现本机已安装工具的会话记录，零配置开箱即用：
 
@@ -133,7 +133,9 @@ TooToo 启动后自动发现本机已安装工具的会话记录，零配置开�
 | **Gemini CLI** | **GitHub Copilot CLI** | **Devin CLI** | **Cline / Roo** |
 | **Qwen Code** | **Kimi Code** | **MiMoCode** | **Qoder CLI** |
 | **Factory Droid** | **Grok CLI** | **Hermes** | **Oh My Pi (OMP)** |
-| **Pi** | | | |
+| **Pi** | **MiniMax Code (mcode)** | | |
+
+MiniMax Code 默认只读 `~/.minimax/v2/sqlite/runtime-state.sqlite` 的本地用量表，支持 `MINIMAX_DATA_DIR` 指定数据目录；不读会话正文或凭据，不把本地 Token 用量当作套餐剩余额度。
 
 ---
 
@@ -428,7 +430,7 @@ tootoo --refresh-pricing
 
 ```text
 tootoo/
-├── scanner.py             # 17 款工具本地日志 / SQLite 增量扫描引擎
+├── scanner.py             # 18 款工具本地日志 / SQLite 增量扫描引擎
 ├── pricing.py             # 4 层动态费用估算与 OpenRouter / LiteLLM 同步
 ├── server.py              # 零依赖 Python 3 本地 HTTP + SSE 服务与 CLI
 ├── tootoo                 # CLI 启动脚本（支持软链调用）
