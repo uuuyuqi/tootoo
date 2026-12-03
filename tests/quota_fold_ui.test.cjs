@@ -80,6 +80,11 @@ test("expanded timer and pin share a slot, including windows with no reset",()=>
   assert.match(html, /\.quota-batt-pin \{[^}]*opacity:0; pointer-events:none/);
   assert.match(html, /\.quota-batt-window:hover[^}]*visibility:hidden/);
   assert.match(html, /\.quota-batt-window:focus-within[^}]*opacity:1; pointer-events:auto/);
+  // Later theme styles must not make an already pinned button visible
+  // while its countdown is still occupying the same grid cell.
+  for (const [, declarations] of html.matchAll(/(?:^|\n)\s*\.quota-batt-pin\[aria-pressed="true"\]\s*\{([^}]*)\}/g)) {
+    assert.doesNotMatch(declarations, /\b(?:opacity|visibility|pointer-events)\s*:/);
+  }
 });
 
 test("all official harnesses share short period labels in both card states",()=>{

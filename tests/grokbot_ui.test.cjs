@@ -232,6 +232,7 @@ test('MiniMax Code renders and filters like other tools without inventing a quot
       const card = f.nodes[node].innerHTML;
       assert.match(card, /agent-name-text">MiniMax Code[\s\S]*26\.7<em class="u">%/);
       assert.doesNotMatch(card, /quota-batt|Grok Bot/);
+      assert.equal((card.match(/title="MiniMax Code 本地记录没有逐次生成计时">—/g)||[]).length, 2);
     }
   }
 });
