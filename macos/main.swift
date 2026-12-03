@@ -511,8 +511,13 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         if let saved = UserDefaults.standard.array(forKey: "tootoo_menubar_fields") as? [String] {
             menuBarFields = saved
         } else {
+            #if TOOTOO_DEBUG
+            // Keep TooToo-Debug compact (icon + "DBG") so it fits cleanly on the right side of notched menu bars
+            menuBarFields = []
+            #else
             // Default: Tokens · Cost (configurable anytime)
             menuBarFields = ["tokens", "cost"]
+            #endif
         }
         if let savedBar = UserDefaults.standard.string(forKey: "tootoo_menubar_quota_bar"),
            ALL_QUOTA_BAR_MODES.contains(where: { $0.key == savedBar }) {
@@ -828,7 +833,18 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     // MARK: Status Bar & Menu
 
     private func setupStatusItem() {
+        #if TOOTOO_DEBUG
+        let debugAutosave = "TooTooDebugStatusItem"
+        // Pin TooToo-Debug to the far-right third-party slot (smaller value = closer to right edge)
+        // so it stays visible to the right of the notch / menu bar organizers.
+        UserDefaults.standard.set(1.0, forKey: "NSStatusItem Preferred Position Item-0")
+        UserDefaults.standard.set(1.0, forKey: "NSStatusItem Preferred Position \(debugAutosave)")
+        UserDefaults.standard.set(true, forKey: "NSStatusItem Visible \(debugAutosave)")
+        #endif
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        #if TOOTOO_DEBUG
+        statusItem.autosaveName = debugAutosave
+        #endif
         guard let button = statusItem.button else { return }
         button.image = makeBunnyMenuBarIcon()
         button.imagePosition = .imageLeading
