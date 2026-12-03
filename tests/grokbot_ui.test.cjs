@@ -240,7 +240,7 @@ test('MiniMax Code renders and filters like other tools without inventing a quot
 test('MiniMax card uses official window data, not the local usage percentage', () => {
   const f = fixture(true);
   const tool = {tool:'mcode', label:'MiniMax Code', tokens:100, requests:1, cost:0,
-    quota:{source:'minimax_api', plan:'Plus', buckets:[
+    quota:{source:'mmx_cli', plan:'Plus', buckets:[
       {key:'mcode::300', window_minutes:300, used_percent:27},
       {key:'mcode::10080', window_minutes:10080, used_percent:100},
     ]}};
@@ -250,4 +250,9 @@ test('MiniMax card uses official window data, not the local usage percentage', (
   assert.match(card, /aria-label="5h额度剩余 73%"/);
   assert.match(card, /aria-label="周额度剩余 0%"/);
   assert.match(card, /MiniMax 官方额度/);
+});
+
+
+test('MiniMax quota no longer prompts TooToo users for an API key', () => {
+  assert.doesNotMatch(html, /(?:minimaxQuotaEdit|editMinimaxQuota|配置套餐 Key)/);
 });

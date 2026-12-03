@@ -3748,7 +3748,7 @@ def build_telemetry(
     elif "codex" in quotas:
         quotas = {key: value for key, value in quotas.items() if key != "codex"}
 
-    minimax_quota, minimax_status = fetch_minimax_quota(force=force or rebuild)
+    minimax_quota, minimax_status = fetch_minimax_quota(HOME, force=force or rebuild)
     if minimax_quota:
         quotas = {**quotas, "mcode": minimax_quota}
 

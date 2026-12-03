@@ -1,6 +1,7 @@
 import json
-import os
 from pathlib import Path
+import os
+import subprocess
 import tempfile
 import threading
 import time
@@ -12,87 +13,85 @@ import minimax_quota as mm
 
 class MiniMaxQuotaTests(unittest.TestCase):
     def setUp(self):
-        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        self.file = self.root / "minimax_token_plan.json"
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        self.home = self.root / "home"
+        self.profile = self.home / ".mmx"
+        self.profile.mkdir(parents=True)
+        self.config = self.profile / "config.json"
+        self.prefix = self.root / "npm"
+        self.link = self.prefix / "bin/mmx"
+        self.link.parent.mkdir(parents=True)
+        self.target = self.prefix / "lib/node_modules/mmx-cli/dist/mmx.mjs"
+        self.target.parent.mkdir(parents=True)
+        self.target.touch(mode=0o700)
+        self.link.symlink_to(self.target)
         self.enterContext(patch.object(mm, "_slot", None))
-        self.enterContext(patch.dict(os.environ, {"TOOTOO_MINIMAX_TOKEN_PLAN_KEY": "", "TOOTOO_MINIMAX_REGION": "global"}))
-        self.key = "sk-cp-" + "example_for_test_only"
+        self.enterContext(patch.object(mm, "_PREFIXES", (self.prefix,)))
+        self.enterContext(patch.dict(os.environ, {"MMX_CONFIG_DIR": "", "TOOTOO_MMX_QUOTA": ""}))
 
-    def configure(self, region="global"):
-        self.file.write_text(json.dumps({"region": region, "key": self.key}))
-        self.file.chmod(0o600)
+    def configure(self):
+        self.config.write_text("this is intentionally not parsed by TooToo")
+        self.config.chmod(0o600)
 
     def payload(self, now):
-        return {"base_resp": {"status_code": 0}, "model_remains": [{
+        return {"model_remains": [{
             "model_name": "general", "current_interval_remaining_percent": 73,
             "end_time": int((now + 120) * 1000), "current_weekly_status": 1,
             "current_weekly_total_count": 100, "current_weekly_usage_count": 0,
             "weekly_end_time": int((now + 5000) * 1000),
         }, {"model_name": "video", "current_interval_remaining_percent": 20}], "plan_name": "Plus"}
 
-    def test_windows_distinguish_zero_remaining_used_and_expired(self):
+    def test_real_mmx_json_shape_and_expired_windows(self):
         now = 1796281112
         q, error = mm._parse(self.payload(now), now)
-        self.assertEqual(error, "")
-        self.assertEqual(q["plan"], "Plus")
+        self.assertEqual((q["plan"], q["source"], error), ("Plus", "mmx_cli", ""))
         self.assertEqual([(b["window_minutes"], b["used_percent"], b["resets_at"]) for b in q["buckets"]],
                          [(300, 27, now + 120), (10080, 100, now + 5000)])
         row = self.payload(now)
         row["model_remains"][0].update(end_time=(now - 1)*1000, current_weekly_status=3)
         self.assertEqual(mm._parse(row, now), (None, "no_quota"))
-        row["model_remains"][0].update(end_time=(now + 120)*1000, current_interval_remaining_percent=100)
-        q, _ = mm._parse(row, now)
-        self.assertEqual(q["buckets"][0]["used_percent"], 0)
-        self.assertEqual(q["buckets"][0]["resets_at"], now + 120)
         self.assertEqual(mm._parse({"base_resp": {"status_code": 1004}}, now), (None, "auth"))
+        self.assertEqual(mm._parse({"available_amount": "123"}, now), (None, "no_quota"))
 
-    def test_opt_in_private_file_and_no_loading_unconfigured(self):
-        with patch.object(mm, "_request") as request:
-            self.assertEqual(mm.fetch_minimax_quota(self.root), (None, {"state": "not_configured"}))
+    def test_only_supported_installed_cli_with_existing_config_is_probed(self):
+        with patch.object(mm, "_run") as launch:
+            self.assertEqual(mm.fetch_minimax_quota(self.home), (None, {"state": "unconfigured"}))
             self.configure()
-            self.file.chmod(0o644)
-            self.assertEqual(mm.fetch_minimax_quota(self.root), (None, {"state": "invalid_config"}))
-            self.file.rename(self.root / "elsewhere")
-            self.file.symlink_to(self.root / "elsewhere")
-            self.assertEqual(mm.fetch_minimax_quota(self.root), (None, {"state": "invalid_config"}))
-            request.assert_not_called()
+            with patch.dict(os.environ, {"TOOTOO_MMX_QUOTA": "off"}):
+                self.assertEqual(mm.fetch_minimax_quota(self.home), (None, {"state": "off"}))
+            self.link.unlink()
+            self.link.symlink_to("/bin/sh")
+            self.assertEqual(mm.fetch_minimax_quota(self.home), (None, {"state": "unconfigured"}))
+            launch.assert_not_called()
 
-    def test_probe_keeps_good_data_then_clears_on_opt_out_and_wakes_sse(self):
-        self.configure("cn")
-        notifications = threading.Semaphore(0)
-        with patch.object(mm, "publish", notifications.release), patch.object(mm, "_request") as request:
-            request.return_value = (200, self.payload(time.time()))
-            q, state = mm.fetch_minimax_quota(self.root)
-            self.assertIsNone(q)
-            self.assertEqual(state["state"], "loading")
-            self.assertTrue(notifications.acquire(timeout=2))
-            q, state = mm.fetch_minimax_quota(self.root)
-            self.assertEqual(q["buckets"][0]["used_percent"], 27)
-            request.assert_called_once_with("api.minimaxi.com", "/v1/token_plan/remains", self.key)
-            self.assertNotIn(self.key, json.dumps([q, state]))
-            request.side_effect = OSError("timeout")
+    def test_command_is_noninteractive_and_receives_no_ambient_key(self):
+        self.configure()
+        with patch.dict(os.environ, {"MINIMAX_API_KEY": "dummy", "NODE_OPTIONS": "--dummy"}):
+            with patch.object(mm.subprocess, "run") as command:
+                mm._run(mm._settings(self.home)[0])
+        args, opts = command.call_args
+        self.assertEqual(args[0][1:], ["quota", "show", "--non-interactive", "--quiet",
+                                     "--output", "json", "--timeout", "6"])
+        self.assertEqual(opts["stdin"], subprocess.DEVNULL)
+        self.assertEqual(opts["stderr"], subprocess.DEVNULL)
+        self.assertEqual(set(opts["env"]), {"HOME", "MMX_CONFIG_DIR", "PATH", "CI"})
+
+    def test_no_cross_profile_cache_and_sse_notification(self):
+        self.configure()
+        notified = threading.Semaphore(0)
+        payload = json.dumps(self.payload(time.time())).encode()
+        with patch.object(mm, "publish", notified.release), patch.object(mm, "_run") as launch:
+            launch.return_value = subprocess.CompletedProcess([], 0, stdout=payload)
+            self.assertEqual(mm.fetch_minimax_quota(self.home), (None, {"state": "loading", "reason": ""}))
+            self.assertTrue(notified.acquire(timeout=2))
+            self.assertEqual(mm.fetch_minimax_quota(self.home)[0]["buckets"][0]["used_percent"], 27)
+            launch.side_effect = OSError("temporary")
             mm._slot["next"] = 0
-            self.assertEqual(mm.fetch_minimax_quota(self.root)[0]["buckets"], q["buckets"])
-            self.assertTrue(notifications.acquire(timeout=2))
-            self.assertEqual(mm.fetch_minimax_quota(self.root)[1], {"state": "cached", "reason": "network"})
-            self.file.unlink()
-            self.assertEqual(mm.fetch_minimax_quota(self.root), (None, {"state": "not_configured"}))
-
-    def test_only_explicit_environment_key_is_read_and_takes_precedence(self):
-        with patch.dict(os.environ, {"MINIMAX_API_KEY": self.key, "MINIMAX_CODING_API_KEY": self.key}):
-            self.assertEqual(mm._settings(self.root), (None, "not_configured"))
-        self.configure("global")
-        new = "sk-cp-a_different_fake_key"
-        with patch.dict(os.environ, {"TOOTOO_MINIMAX_TOKEN_PLAN_KEY": new, "TOOTOO_MINIMAX_REGION": "cn"}):
-            self.assertEqual(mm._settings(self.root)[0][1:], ("cn", new))
-        with patch.dict(os.environ, {"TOOTOO_MINIMAX_TOKEN_PLAN_KEY": new, "TOOTOO_MINIMAX_REGION": "untrusted"}):
-            self.assertEqual(mm._settings(self.root), (None, "invalid_config"))
-
-    def test_request_stops_at_redirect_without_forwarding_credentials(self):
-        with patch.object(mm.http.client, "HTTPSConnection") as connect:
-            conn = connect.return_value
-            conn.getresponse.return_value.status = 302
-            self.assertEqual(mm._request("www.minimax.io", "/v1/token_plan/remains", self.key), (302, None))
-            connect.assert_called_once_with("www.minimax.io", timeout=5)
-            conn.request.assert_called_once()
-            conn.close.assert_called_once()
+            self.assertIsNotNone(mm.fetch_minimax_quota(self.home)[0])
+            self.assertTrue(notified.acquire(timeout=2))
+            self.assertEqual(mm.fetch_minimax_quota(self.home)[1]["state"], "cached")
+            self.config.unlink()
+            self.assertEqual(mm.fetch_minimax_quota(self.home), (None, {"state": "unconfigured"}))
+            self.configure()
+            self.assertIsNone(mm.fetch_minimax_quota(self.home)[0])
+            self.assertTrue(notified.acquire(timeout=2))

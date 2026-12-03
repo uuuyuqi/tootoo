@@ -9874,12 +9874,6 @@
       </div>
     </div>
 
-    <section class="qcfg-row native-only" aria-labelledby="minimaxQuotaHeading">
-      <label id="minimaxQuotaHeading">MiniMax 套餐额度</label>
-      <div class="mb-cfg-chips"><button type="button" id="minimaxQuotaEdit">配置套餐 Key</button></div>
-      <small id="minimaxQuotaState">未配置 · 只显示本机用量</small>
-    </section>
-
     <section class="qcfg-row native-only" id="keepAwakeCfg" aria-labelledby="keepAwakeHeading" style="padding-top:8px;border-top:1px dashed var(--border)">
       <label id="keepAwakeHeading">保持电脑唤醒</label>
       <div class="mb-cfg-chips" id="keepAwakeModeChips" role="group" aria-label="唤醒模式">
@@ -10504,8 +10498,6 @@ if (isPopover) {
 if (isPopover || (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.tootoo)) {
   document.body.classList.add("native-app");
 }
-
-document.getElementById("minimaxQuotaEdit")?.addEventListener("click", () => postNative("editMinimaxQuota"));
 
 function postNative(action, extra = {}) {
   try {
@@ -13251,14 +13243,6 @@ function setAgyQuotaColdLoading(loading) {
 
 function renderTopQuota(d) {
   if (typeof renderMenuBarCfgChips === "function") renderMenuBarCfgChips();
-  const minimaxSource = document.getElementById("minimaxQuotaState");
-  if (minimaxSource) {
-    const mm = d?.quota_status?.mcode;
-    minimaxSource.textContent = mm?.reason === "auth" ? "Key 或地区不匹配，请检查套餐设置" :
-      ({not_configured:"可选 · 不配置也能查看本机用量", invalid_config:"设置无效 · 请重新配置",
-        loading:"读取官方额度中…", live:"已连接 MiniMax 官方套餐", cached:"当前为上次读取的额度",
-        unavailable:"暂未读到额度 · 不影响本机用量"})[mm?.state] || "未配置 · 只显示本机用量";
-  }
   const codexSource = document.getElementById("quotaSourceCodex");
   if (codexSource) codexSource.textContent = codexQuotaDiagnostic(d?.quota_status?.codex, d?.quotas?.codex);
   const agySource = document.getElementById("quotaSourceAgy");
@@ -14123,7 +14107,7 @@ function renderAgents(d) {
           const badgeHtml = isLocal
             ? `<span class="quota-badge">${t.quota.is_custom ? "自定义" : "本地估算"}</span>`
             : quotaSourceLabel ? `<span class="quota-badge">${esc(quotaSourceLabel)}</span>` : "";
-          const sourceName = t.tool === "mcode" ? "MiniMax 官方额度" : isOfficialAgy && /^cli(?:_|$)/.test(t.quota.source || "") ? "AGY CLI" : quotaSourceLabel;
+          const sourceName = t.tool === "mcode" ? "MiniMax 官方额度 · mmx" : isOfficialAgy && /^cli(?:_|$)/.test(t.quota.source || "") ? "AGY CLI" : quotaSourceLabel;
           const makeQuota = (obj, fallback, showSource) => {
             const usedPct = Math.max(0, Number(obj.used_percent || 0));
             const remPct = Math.max(0, Math.min(100, Math.round(100 - usedPct)));
