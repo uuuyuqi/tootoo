@@ -49,9 +49,9 @@ test("folded battery chooses lowest by default, supports pin, unpin and cycling 
   assert.equal(prefs.get("tootoo_qfold_codex"),"1");
   assert.match(draw(),/月<\/button>[\s\S]*28%[\s\S]*\+2项[\s\S]*aria-expanded="false"/);
   ctx.updateQuotaBatteryPreference("codex","cycle","",keys);
-  assert.match(draw(),/5h<\/button>[\s\S]*95%/);
+  assert.match(draw(),/5h<span class="quota-batt-pin-mark"[^>]*aria-label="已固定为折叠预览"[\s\S]*?<\/button>[\s\S]*95%/);
   ctx.updateQuotaBatteryPreference("codex","pin","10080",keys);
-  assert.match(draw(),/周<\/button>[\s\S]*88%[\s\S]*123/);
+  assert.match(draw(),/周<span class="quota-batt-pin-mark"[^>]*aria-label="已固定为折叠预览"[\s\S]*?<\/button>[\s\S]*88%[\s\S]*123/);
   ctx.updateQuotaBatteryPreference("codex","pin","10080",keys);
   assert.match(draw(),/月<\/button>[\s\S]*28%/);
   prefs.set("tootoo_qpin_codex","missing");

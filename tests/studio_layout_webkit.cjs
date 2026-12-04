@@ -122,10 +122,18 @@ const {webkit} = require('playwright');
     const pin = weekly.locator('.quota-batt-pin');
     const timer = weekly.locator('.quota-batt-meta');
     assert.equal(await pin.evaluate(n=>getComputedStyle(n).opacity),'0');
-    assert.notEqual(await timer.evaluate(n=>getComputedStyle(n).color),await timer.evaluate(n=>getComputedStyle(n.closest('.quota-batt-window')).color));
+    const normalTimer = list.locator('.quota-batt-window', {
+      has:page.locator('.quota-batt-pin[aria-pressed="false"]')
+    }).locator('.quota-batt-meta').first();
+    assert.equal(await timer.evaluate(n=>getComputedStyle(n).color),
+      await normalTimer.evaluate(n=>getComputedStyle(n).color), 'fixed timer uses normal countdown color');
+    const marker = weekly.locator('.quota-batt-pin-mark');
+    assert.equal(await marker.isVisible(),true);
+    assert.ok(await timer.evaluate(n=>n.scrollWidth <= n.clientWidth), 'countdown fits beside the pin and percentage');
     await weekly.hover();
     assert.equal(await pin.evaluate(n=>getComputedStyle(n).opacity),'1');
     assert.equal(await timer.evaluate(n=>getComputedStyle(n).visibility),'hidden');
+    assert.equal(await marker.isVisible(),false);
     const narrow = await list.locator('.quota-battery-line:not(.quota-battery-line--status), .quota-batt-pool .quota-batt-window').evaluateAll(rows =>
       rows.every(row=>{
         const meter=row.querySelector('.quota-batt-meter').getBoundingClientRect();
