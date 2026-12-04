@@ -1,0 +1,383 @@
+diff --git a/README.md b/README.md
+index 65cdaee..bcde1c5 100644
+--- a/README.md
++++ b/README.md
+@@ -106,7 +106,7 @@ brew upgrade --cask tootoo
+ 
+ ### 方式二：下载 GitHub Release 安装包
+ 
+-1. 前往 [**Releases**](https://github.com/uuuyuqi/tootoo/releases) 下载最新版 `TooToo-v0.2.55-macos-universal.zip`。
++1. 前往 [**Releases**](https://github.com/uuuyuqi/tootoo/releases) 下载最新版 `TooToo-v0.2.56-macos-universal.zip`。
+ 2. 解压后将 `TooToo.app` 拖入 `/Applications`。
+ 3. 此安装包使用 ad-hoc 签名，未经过 Apple 公证。首次安装或手动替换时，macOS 仍可能提示无法验证开发者。
+ 
+@@ -135,7 +135,7 @@ TooToo 启动后自动发现本机已安装工具的会话记录，零配置开
+ | **Factory Droid** | **Grok CLI** | **Hermes** | **Oh My Pi (OMP)** |
+ | **Pi** | **MiniMax Code (mcode)** | | |
+ 
+-MiniMax Code 默认只读 `~/.minimax/v2/sqlite/runtime-state.sqlite` 的本地用量表，支持 `MINIMAX_DATA_DIR` 指定数据目录；不读会话正文，不把本地用量换算成套餐余量。已有官方 npm 版 MiniMax CLI（`mmx`）且已登录时，TooToo 可用非交互额度命令读取 5 小时及周余量，无需在 TooToo 输入 Key；未安装或未登录时只显示本机用量。TooToo 不读取 mcode 或 mmx 的凭据；mmx 自行管理其账号。管理员可设置 `TOOTOO_MMX_QUOTA=off` 关闭代查。此前手动保存的 Key 不再使用。
++MiniMax Code 默认只读 `~/.minimax/v2/sqlite/runtime-state.sqlite` 的本地用量和已记录的解码计时，支持 `MINIMAX_DATA_DIR` 指定数据目录；不读会话正文，不把本地用量换算成套餐余量。已有官方 npm 版 MiniMax CLI（`mmx`）且已登录时，TooToo 可用非交互额度命令读取 5 小时及周余量，无需在 TooToo 输入 Key；未安装或未登录时只显示本机用量。TooToo 不读取 mcode 或 mmx 的凭据；mmx 自行管理其账号。管理员可设置 `TOOTOO_MMX_QUOTA=off` 关闭代查。此前手动保存的 Key 不再使用。
+ 
+ ---
+ 
+@@ -172,6 +172,10 @@ MiniMax Code 默认只读 `~/.minimax/v2/sqlite/runtime-state.sqlite` 的本地
+ - Codex 优先保留本地日志已有的有效额度。近期使用过且日志没有可用额度时，macOS 应用才会从标准 Homebrew 位置启动 Codex，后台只向当前 Codex CLI 账号读取额度，不合并不同来源的窗口。
+ - Codex 和 AGY 都默认按条件自动读取；设置仅显示来源，不重复显示额度列表。旧版明确保存的 AGY 关闭状态会保留。管理员可为应用进程设置 `TOOTOO_AGY_CLI=off` 或 `TOOTOO_CODEX_QUOTA_AUTO=off`，禁用新的后台读取。
+ 
++### v0.2.56 更新
++
++- MiniMax Code 显示可配对的本地生成速度（输出 Token ÷ 解码耗时）；缺少可靠计时的请求不参与计算。首字延迟与额度行为不变。
++
+ ### v0.2.55 更新
+ 
+ - Studio 控制栏与四栏遥测整合，窄弹窗的兑换按钮不再截断。
+diff --git a/VERSION b/VERSION
+index b98cb0f..df8332c 100644
+--- a/VERSION
++++ b/VERSION
+@@ -1 +1 @@
+-0.2.55
++0.2.56
+diff --git a/macos/build_app.sh b/macos/build_app.sh
+index 5845b01..753ca87 100644
+--- a/macos/build_app.sh
++++ b/macos/build_app.sh
+@@ -5,7 +5,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ DIST="$ROOT/dist"
+ VERSION="${VERSION:-$(cat "$ROOT/VERSION")}"
+ VERSION_CLEAN="${VERSION#v}"
+-BUILD_NUMBER="${BUILD_NUMBER:-57}"
++BUILD_NUMBER="${BUILD_NUMBER:-58}"
+ TOOTOO_DEBUG="${TOOTOO_DEBUG:-0}"
+ NO_INSTALL="${NO_INSTALL:-0}"
+ PACKAGE_ZIP="${PACKAGE_ZIP:-0}"
+diff --git a/scanner.py b/scanner.py
+index 09fa5c0..99789df 100644
+--- a/scanner.py
++++ b/scanner.py
+@@ -34,7 +34,7 @@ import threading
+ import time
+ import zlib
+ from bisect import bisect_left, bisect_right
+-from collections import defaultdict
++from collections import Counter, defaultdict
+ from contextlib import contextmanager
+ from datetime import date, datetime, timedelta, timezone
+ from pathlib import Path
+@@ -2139,17 +2139,86 @@ def minimax_code_db_path() -> str:
+     return os.path.join(root, "v2", "sqlite", "runtime-state.sqlite")
+ 
+ 
++_MCODE_PARSER_REV = 1
++
++
++def _minimax_decode_timings(
++    conn: sqlite3.Connection, usage_keys: Counter[tuple],
++) -> dict[tuple, float]:
++    """Read only timing and counters, never the full assistant message."""
++    if not usage_keys:
++        return {}
++    try:
++        rows = conn.execute("""
++            WITH messages AS (
++                SELECT session_id, turn_id,
++                       CASE WHEN json_valid(data_json) THEN data_json END AS data
++                  FROM local_runtime_message_rows
++                 WHERE role = 'assistant' AND turn_id IS NOT NULL
++            )
++            SELECT session_id, turn_id,
++                   CASE WHEN json_type(data, '$.usage.input_tokens') = 'integer'
++                        THEN json_extract(data, '$.usage.input_tokens') END,
++                   CASE WHEN json_type(data, '$.usage.output_tokens') = 'integer'
++                        THEN json_extract(data, '$.usage.output_tokens') END,
++                   CASE COALESCE(json_type(data, '$.usage.cache_read'), 'null')
++                        WHEN 'null' THEN 0
++                        WHEN 'integer' THEN json_extract(data, '$.usage.cache_read') END,
++                   CASE COALESCE(json_type(data, '$.usage.cache_write'), 'null')
++                        WHEN 'null' THEN 0
++                        WHEN 'integer' THEN json_extract(data, '$.usage.cache_write') END,
++                   CASE WHEN json_type(data, '$.usage.decode_duration_ms') IN ('integer', 'real')
++                        THEN json_extract(data, '$.usage.decode_duration_ms') END,
++                   json_type(data, '$.usage.request_duration_ms'),
++                   CASE WHEN json_type(data, '$.usage.request_duration_ms') IN ('integer', 'real')
++                        THEN json_extract(data, '$.usage.request_duration_ms') END
++              FROM messages
++             WHERE data IS NOT NULL
++        """)
++        seen: set[tuple] = set()
++        timings: dict[tuple, float] = {}
++        for sid, turn, inp, out, cr, cw, decode, request_type, request in rows:
++            if not all(type(n) is int and n >= 0 for n in (inp, out, cr, cw)):
++                continue
++            key = sid, turn, inp, out, cr, cw
++            if usage_keys[key] != 1:
++                continue
++            if key in seen:
++                timings.pop(key, None)
++                continue
++            seen.add(key)
++            if decode is None or not PERF_MIN_SECONDS < decode / 1000 <= PERF_MAX_SECONDS:
++                continue
++            if request_type not in (None, "null") and (
++                request_type not in ("integer", "real")
++                or not math.isfinite(request) or request < decode
++            ):
++                continue
++            timings[key] = decode / 1000
++        return timings
++    except sqlite3.OperationalError:
++        # Older mcode schemas or SQLite without JSON support still expose usage.
++        return {}
++
++
+ def parse_minimax_code_db(path: str) -> dict[str, Any] | None:
+-    # Use the upstream per-call usage table, not transcripts or the raw column.
+     events: list[dict[str, Any]] = []
+     try:
+         conn = sqlite_open_ro(path)
+         try:
+-            for sid, model, ms, inp, out, reason, cr, cw, cost in conn.execute(
+-                """SELECT session_id, model, ts, input_tokens, output_tokens,
+-                          reasoning_tokens, cache_read_tokens, cache_write_tokens, cost_usd
++            # Usage and optional timing must describe the same WAL snapshot.
++            conn.execute("BEGIN")
++            columns = {row[1] for row in conn.execute("PRAGMA table_info(local_runtime_token_usage)")}
++            turn_column = "turn_id" if "turn_id" in columns else "NULL"
++            usage = list(conn.execute(
++                f"""SELECT session_id, model, ts, input_tokens, output_tokens,
++                           reasoning_tokens, cache_read_tokens, cache_write_tokens, cost_usd, {turn_column}
+                    FROM local_runtime_token_usage ORDER BY ts, id"""
+-            ):
++            ))
++            keys = Counter((sid, turn, inp, out, cr, cw)
++                           for sid, _, _, inp, out, _, cr, cw, _, turn in usage if turn)
++            timings = _minimax_decode_timings(conn, keys)
++            for sid, model, ms, inp, out, reason, cr, cw, cost, turn in usage:
+                 counts = (inp, out, reason, cr, cw)
+                 if (not all(type(n) is int and n >= 0 for n in counts)
+                         or not any(counts) or type(ms) is not int or not 0 < ms < 253402214400000):
+@@ -2157,7 +2226,7 @@ def parse_minimax_code_db(path: str) -> dict[str, Any] | None:
+                 event = {
+                     "ts": ms / 1000.0, "model": nice_model(model),
+                     "in": inp, "out": out, "reason": reason, "cr": cr, "cw": cw,
+-                    "session": sid, "gen": None, "ttft": None,
++                    "session": sid, "gen": timings.get((sid, turn, inp, out, cr, cw)), "ttft": None,
+                 }
+                 if isinstance(cost, (int, float)) and 0 < cost < math.inf:
+                     event["native_cost"] = cost
+@@ -2980,7 +3049,8 @@ def scan_all_events(force: bool = False, rebuild: bool = False) -> tuple[_Ranged
+                 stale_droid = tool == "droid" and cached["data"].get("droid_parser_rev") != _DROID_PARSER_REV
+                 stale_grok = tool == "grok" and cached["data"].get("grok_parser_rev") != _GROK_PARSER_REV
+                 stale_qoder = tool == "qoder" and cached["data"].get("qoder_parser_rev") != _QODER_PARSER_REV
+-                if not (stale_codex or stale_droid or stale_grok or stale_qoder):
++                stale_mcode = tool == "mcode" and cached["data"].get("mcode_parser_rev") != _MCODE_PARSER_REV
++                if not (stale_codex or stale_droid or stale_grok or stale_qoder or stale_mcode):
+                     continue
+ 
+             if tool == "antigravity":
+@@ -3003,6 +3073,7 @@ def scan_all_events(force: bool = False, rebuild: bool = False) -> tuple[_Ranged
+                 parsed = parse_minimax_code_db(path)
+                 if parsed is None:
+                     continue
++                parsed["mcode_parser_rev"] = _MCODE_PARSER_REV
+             elif tool == "grok":
+                 parsed = parse_grok_log(path)
+             elif tool in ("opencode", "mimocode"):
+diff --git a/tests/grokbot_ui.test.cjs b/tests/grokbot_ui.test.cjs
+index 87fd911..e1d8cd8 100644
+--- a/tests/grokbot_ui.test.cjs
++++ b/tests/grokbot_ui.test.cjs
+@@ -232,11 +232,22 @@ test('MiniMax Code renders and filters like other tools without inventing a quot
+       const card = f.nodes[node].innerHTML;
+       assert.match(card, /agent-name-text">MiniMax Code[\s\S]*26\.7<em class="u">%/);
+       assert.doesNotMatch(card, /quota-batt|Grok Bot/);
+-      assert.equal((card.match(/title="MiniMax Code 本地记录没有逐次生成计时">—/g)||[]).length, 2);
++      assert.match(card, /title="所选范围内没有可匹配的 MiniMax Code 解码计时">—/);
++      assert.match(card, /title="MiniMax Code 未提供可直接核实的首字时间">—/);
+     }
+   }
+ });
+ 
++test('MiniMax card displays measured output speed without inventing first-token delay', () => {
++  const f = fixture(true);
++  const tool = {tool:'mcode', label:'MiniMax Code', tokens:100, requests:1, tps:25};
++  f.ctx.renderAgents({kpi:{tokens:100},tools:[tool]});
++  const card = f.nodes.agentListPop.innerHTML;
++  assert.match(card, /25[.]0<em class="u">[/]s<[/]em>/);
++  assert.doesNotMatch(card, /没有可匹配的 MiniMax Code 解码计时/);
++  assert.match(card, /title="MiniMax Code 未提供可直接核实的首字时间">—/);
++});
++
+ test('MiniMax card uses official window data, not the local usage percentage', () => {
+   const f = fixture(true);
+   const tool = {tool:'mcode', label:'MiniMax Code', tokens:100, requests:1, cost:0,
+diff --git a/tests/test_minimax_code.py b/tests/test_minimax_code.py
+index 39d4379..fdf189c 100644
+--- a/tests/test_minimax_code.py
++++ b/tests/test_minimax_code.py
+@@ -53,17 +53,107 @@ class MiniMaxCodeTests(unittest.TestCase):
+         self.conn.execute(DDL)
+         self.today = datetime.now().astimezone().replace(hour=0, minute=0, second=0, microsecond=0)
+ 
+-    def record(self, *, days=0, sid="test-session", counts=(100, 20, 5, 40, 10), cost=0.025):
++    def record(self, *, days=0, sid="test-session", turn=None, counts=(100, 20, 5, 40, 10), cost=0.025):
+         ts = self.today - timedelta(days=days)
+         self.conn.execute(
+             """INSERT INTO local_runtime_token_usage
+-               (session_id, agent_name, framework_type, model, ts, input_tokens, output_tokens,
++               (session_id, agent_name, framework_type, model, turn_id, ts, input_tokens, output_tokens,
+                 reasoning_tokens, cache_read_tokens, cache_write_tokens, cost_usd, raw)
+-               VALUES (?, 'mcode', 'pi-agent', 'minimax/MiniMax-M2.7', ?, ?, ?, ?, ?, ?, ?, ?)""",
+-            (sid, int(ts.timestamp() * 1000), *counts, cost, "not telemetry; never copy this"),
++               VALUES (?, 'mcode', 'pi-agent', 'minimax/MiniMax-M2.7', ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
++            (sid, turn, int(ts.timestamp() * 1000), *counts, cost, "not telemetry; never copy this"),
+         )
+         self.conn.commit()
+ 
++    def messages_table(self):
++        self.conn.execute("""CREATE TABLE local_runtime_message_rows (
++            session_id TEXT, turn_id TEXT, role TEXT, data_json TEXT
++        )""")
++
++    def reply(self, turn, *, sid="test-session", role="assistant", payload=None, **usage):
++        if payload is None:
++            fields = {"input_tokens": 100, "output_tokens": 20, "cache_read": 40,
++                      "cache_write": 10, **usage}
++            payload = json.dumps({"usage": fields, "content": "not telemetry; never copy this"})
++        self.conn.execute("INSERT INTO local_runtime_message_rows VALUES (?, ?, ?, ?)",
++                          (sid, turn, role, payload))
++        self.conn.commit()
++
++    def test_only_unambiguous_generation_timing(self):
++        self.messages_table()
++        cases = {
++            "valid": ({"decode_duration_ms": 500, "request_duration_ms": 2300}, 0.5),
++            "decode-only": ({"decode_duration_ms": 1000}, 1.0),
++            "request-only": ({"request_duration_ms": 2000}, None),
++            "inconsistent": ({"decode_duration_ms": 1000, "request_duration_ms": 500}, None),
++            "bad-type": ({"decode_duration_ms": "1000"}, None),
++            "bad-total-type": ({"decode_duration_ms": 1000, "request_duration_ms": True}, None),
++            "too-long": ({"decode_duration_ms": 1800001}, None),
++            "bad-counters": ({"decode_duration_ms": 1000, "cache_read": 41}, None),
++        }
++        for turn, (timing, _) in cases.items():
++            self.record(turn=turn)
++            self.reply(turn, **timing)
++        self.record(turn="zero-cache", counts=(100, 20, 5, 0, 0))
++        self.reply("zero-cache", cache_read=None, cache_write=None, decode_duration_ms=2500)
++        self.record(turn="duplicate-reply")
++        self.reply("duplicate-reply", decode_duration_ms=500)
++        self.reply("duplicate-reply")  # Untimed reply still makes identity ambiguous.
++        for _ in range(2):
++            self.record(turn="duplicate-usage")
++        self.reply("duplicate-usage", decode_duration_ms=1000)
++        for turn, sid, role, payload in (
++            ("bad-json", "test-session", "assistant", "{malformed"),
++            ("wrong-role", "test-session", "user", None),
++            ("wrong-session", "another", "assistant", None),
++        ):
++            self.record(turn=turn)
++            self.reply(turn, sid=sid, role=role, payload=payload, decode_duration_ms=1000)
++        events = scanner.parse_minimax_code_db(str(self.db))["events"]
++        self.assertEqual([row["gen"] for row in events],
++                         [expected for _, expected in cases.values()] + [2.5] + [None] * 6)
++        self.assertTrue(all(row["ttft"] is None for row in events))
++
++    def test_usage_survives_missing_turn_column_and_json_sql(self):
++        self.record(turn="valid")
++        self.messages_table()
++        self.reply("valid", decode_duration_ms=1000)
++        real_open = scanner.sqlite_open_ro
++
++        def no_json(path):
++            conn = real_open(path)
++            conn.create_function("json_valid", 1, None)
++            return conn
++
++        with patch.object(scanner, "sqlite_open_ro", side_effect=no_json):
++            events = scanner.parse_minimax_code_db(str(self.db))["events"]
++        self.assertIsNone(events[0]["gen"])
++        self.conn.execute("ALTER TABLE local_runtime_token_usage DROP COLUMN turn_id")
++        self.conn.commit()
++        events = scanner.parse_minimax_code_db(str(self.db))["events"]
++        self.assertEqual(len(events), 1)
++        self.assertIsNone(events[0]["gen"])
++
++    def test_speed_uses_only_paired_token_counts_and_refreshes_old_cache(self):
++        self.messages_table()
++        self.record(turn="fast")
++        self.reply("fast", decode_duration_ms=500, request_duration_ms=5000)
++        self.record(turn="slow", counts=(100, 60, 5, 40, 10))
++        self.reply("slow", output_tokens=60, decode_duration_ms=2000)
++        self.record(turn="none", counts=(100, 5000, 5, 40, 10))
++        self.reply("none", output_tokens=5000, request_duration_ms=5000)
++        with patch.object(scanner, "_minimax_decode_timings", return_value={}):
++            tool = scanner.build_telemetry("all", tool_filter="mcode", force=True)["tools"][0]
++        self.assertIsNone(tool["tps"])
++        cache = scanner._MEM_FILE_CACHE
++        del next(entry["data"] for key, entry in cache["files"].items()
++                 if key.startswith("mcode:"))["mcode_parser_rev"]
++        data = scanner.build_telemetry("all", tool_filter="mcode", force=True)
++        tool = data["tools"][0]
++        self.assertEqual(tool["tps"], 32.0)  # (20 + 60) / (0.5 + 2)
++        self.assertEqual(tool["perf_samples"], 2)
++        self.assertIsNone(tool["ttft_p50"])
++        self.assertEqual(tool["out"], 5080)
++
+     def test_ro_usage_columns_and_path_override(self):
+         self.record()
+         self.record(counts=(-1, 0, 0, 0, 0))
+@@ -82,8 +172,11 @@ class MiniMaxCodeTests(unittest.TestCase):
+             self.assertFalse(scanner.build_telemetry("all", force=True)["tools"])
+ 
+     def test_real_http_range_filter_and_wal_refresh(self):
+-        self.record()
+-        self.record(days=1, sid="older")
++        self.messages_table()
++        self.record(turn="today")
++        self.reply("today", decode_duration_ms=500, request_duration_ms=2500)
++        self.record(days=1, sid="older", turn="yesterday")
++        self.reply("yesterday", sid="older", decode_duration_ms=1500)
+         with server.TooTooServer(("127.0.0.1", 0), server.TooTooHandler) as http:
+             t = threading.Thread(target=http.serve_forever, daemon=True)
+             t.start()
+@@ -98,8 +191,10 @@ class MiniMaxCodeTests(unittest.TestCase):
+                 self.assertEqual(data["today_tokens"], 175)
+                 self.assertIsNone(tool["quota"])
+                 self.assertIsNone(tool["ttft_p50"])
++                self.assertEqual(tool["tps"], 40.0)
+                 self.assertNotIn("mcode", data["quotas"])
+-                self.assertEqual(read("range=all&tool=mcode")["tools"][0]["sessions"], 2)
++                all_mcode = read("range=all&tool=mcode")["tools"][0]
++                self.assertEqual((all_mcode["sessions"], all_mcode["tps"]), (2, 20.0))
+                 self.assertEqual(read("range=all&tool=codex")["tools"], [])
+                 self.record()
+                 self.assertEqual(read("range=today")["tools"][0]["tokens"], 350)
+diff --git a/ui/index.html b/ui/index.html
+index b007518..e6c5933 100644
+--- a/ui/index.html
++++ b/ui/index.html
+@@ -14599,7 +14599,8 @@ function renderAgents(d) {
+ 
+         // Semantic tones for instant numeric scannability
+         const tpsTone = t.tps == null ? "tone-muted" : t.tps >= 70 ? "tone-good" : t.tps < 25 ? "tone-warn" : "";
+-        const mcodeTimingNote = ' title="MiniMax Code 本地记录没有逐次生成计时"';
++        const mcodeSpeedNote = ' title="所选范围内没有可匹配的 MiniMax Code 解码计时"';
++        const mcodeFirstTokenNote = ' title="MiniMax Code 未提供可直接核实的首字时间"';
+         const tpsHtml = t.tps != null ? `${t.tps.toFixed(1)}<em class="u">/s</em>` : "—";
+ 
+         const ttftTone = t.ttft_p50 == null ? "tone-muted" : t.ttft_p50 <= 2.0 ? "tone-good" : t.ttft_p50 >= 6.0 ? "tone-bad" : t.ttft_p50 >= 3.5 ? "tone-warn" : "";
+@@ -14714,11 +14715,11 @@ function renderAgents(d) {
+           <div class="agent-stats">
+             <div class="stat-cell">
+               <span class="stat-lbl" title="速度"><span aria-hidden="true">速</span><span class="agent-label-full">速度</span></span>
+-              <strong class="stat-val ${tpsTone}"${t.tool === "mcode" && t.tps == null ? mcodeTimingNote : ""}>${tpsHtml}</strong>
++              <strong class="stat-val ${tpsTone}"${t.tool === "mcode" && t.tps == null ? mcodeSpeedNote : ""}>${tpsHtml}</strong>
+             </div>
+             <div class="stat-cell">
+               <span class="stat-lbl" title="首字"><span aria-hidden="true">首</span><span class="agent-label-full">首字</span></span>
+-              <strong class="stat-val ${ttftTone}"${t.tool === "mcode" && t.ttft_p50 == null ? mcodeTimingNote : ""}>${ttftHtml}</strong>
++              <strong class="stat-val ${ttftTone}"${t.tool === "mcode" && t.ttft_p50 == null ? mcodeFirstTokenNote : ""}>${ttftHtml}</strong>
+             </div>
+             <div class="stat-cell">
+               <span class="stat-lbl" title="缓存"><span aria-hidden="true">缓</span><span class="agent-label-full">缓存</span></span>
