@@ -1,0 +1,209 @@
+diff --git a/README.md b/README.md
+index 13ae6a7..7411d00 100644
+--- a/README.md
++++ b/README.md
+@@ -106,7 +106,7 @@ brew upgrade --cask tootoo
+ 
+ ### 方式二：下载 GitHub Release 安装包
+ 
+-1. 前往 [**Releases**](https://github.com/uuuyuqi/tootoo/releases) 下载最新版 `TooToo-v0.2.57-macos-universal.zip`。
++1. 前往 [**Releases**](https://github.com/uuuyuqi/tootoo/releases) 下载最新版 `TooToo-v0.2.58-macos-universal.zip`。
+ 2. 解压后将 `TooToo.app` 拖入 `/Applications`。
+ 3. 此安装包使用 ad-hoc 签名，未经过 Apple 公证。首次安装或手动替换时，macOS 仍可能提示无法验证开发者。
+ 
+@@ -172,6 +172,10 @@ MiniMax Code 默认只读 `~/.minimax/v2/sqlite/runtime-state.sqlite` 的本地
+ - Codex 优先保留本地日志已有的有效额度。近期使用过且日志没有可用额度时，macOS 应用才会从标准 Homebrew 位置启动 Codex，后台只向当前 Codex CLI 账号读取额度，不合并不同来源的窗口。
+ - Codex 和 AGY 都默认按条件自动读取；设置仅显示来源，不重复显示额度列表。旧版明确保存的 AGY 关闭状态会保留。管理员可为应用进程设置 `TOOTOO_AGY_CLI=off` 或 `TOOTOO_CODEX_QUOTA_AUTO=off`，禁用新的后台读取。
+ 
++### v0.2.58 更新
++
++- 额度重置时间保持中性色；固定的额度窗口用小图钉标识，不再把倒计时染成红色。
++
+ ### v0.2.57 更新
+ 
+ - 统一日期、工具筛选和内容页签的选中颜色与阴影，工具品牌色保留在小圆点。
+diff --git a/VERSION b/VERSION
+index 94b83d8..56c76c3 100644
+--- a/VERSION
++++ b/VERSION
+@@ -1 +1 @@
+-0.2.57
++0.2.58
+diff --git a/macos/build_app.sh b/macos/build_app.sh
+index 33cbf7a..c3bf03f 100644
+--- a/macos/build_app.sh
++++ b/macos/build_app.sh
+@@ -5,7 +5,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ DIST="$ROOT/dist"
+ VERSION="${VERSION:-$(cat "$ROOT/VERSION")}"
+ VERSION_CLEAN="${VERSION#v}"
+-BUILD_NUMBER="${BUILD_NUMBER:-59}"
++BUILD_NUMBER="${BUILD_NUMBER:-60}"
+ TOOTOO_DEBUG="${TOOTOO_DEBUG:-0}"
+ NO_INSTALL="${NO_INSTALL:-0}"
+ PACKAGE_ZIP="${PACKAGE_ZIP:-0}"
+diff --git a/tests/quota_fold_ui.test.cjs b/tests/quota_fold_ui.test.cjs
+index 9d0c685..bbcf391 100644
+--- a/tests/quota_fold_ui.test.cjs
++++ b/tests/quota_fold_ui.test.cjs
+@@ -49,9 +49,9 @@ test("folded battery chooses lowest by default, supports pin, unpin and cycling
+   assert.equal(prefs.get("tootoo_qfold_codex"),"1");
+   assert.match(draw(),/月<\/button>[\s\S]*28%[\s\S]*\+2项[\s\S]*aria-expanded="false"/);
+   ctx.updateQuotaBatteryPreference("codex","cycle","",keys);
+-  assert.match(draw(),/5h<\/button>[\s\S]*95%/);
++  assert.match(draw(),/5h<span class="quota-batt-pin-mark"[^>]*aria-label="已固定为折叠预览"[\s\S]*?<\/button>[\s\S]*95%/);
+   ctx.updateQuotaBatteryPreference("codex","pin","10080",keys);
+-  assert.match(draw(),/周<\/button>[\s\S]*88%[\s\S]*123/);
++  assert.match(draw(),/周<span class="quota-batt-pin-mark"[^>]*aria-label="已固定为折叠预览"[\s\S]*?<\/button>[\s\S]*88%[\s\S]*123/);
+   ctx.updateQuotaBatteryPreference("codex","pin","10080",keys);
+   assert.match(draw(),/月<\/button>[\s\S]*28%/);
+   prefs.set("tootoo_qpin_codex","missing");
+diff --git a/tests/quota_pin_webkit.cjs b/tests/quota_pin_webkit.cjs
+index 4e74e03..df576f7 100644
+--- a/tests/quota_pin_webkit.cjs
++++ b/tests/quota_pin_webkit.cjs
+@@ -8,12 +8,12 @@ const {webkit} = require('playwright');
+   const html = readFileSync('ui/index.html', 'utf8');
+   const css = [...html.matchAll(/<style>([\s\S]*?)<\/style>/g)].map(m => m[1]).join('\n');
+   const render = vm.createContext({
+-    localStorage: {getItem: key => key === 'tootoo_qpin_antigravity' ? 'gemini_7d' : null},
++    localStorage: {getItem: key => key === 'tootoo_qpin_antigravity' ? 'gemini_5h' : null},
+     esc: s => String(s).replaceAll('"', '&quot;'),
+   });
+   vm.runInContext(html.slice(html.indexOf('function quotaBatteryTone('), html.indexOf('function renderGrokCliQuota(')), render);
+   const tray = render.renderQuotaBattery('antigravity', 'AGY', [
+-    {name:'Gemini',short:'Gemini',items:[{key:'gemini_7d',period:'周',remain:64,resetAt:'4天22h'}]},
++    {name:'Gemini',short:'Gemini',items:[{key:'gemini_5h',period:'5h',remain:95,resetAt:'1h30m'}]},
+     {name:'Claude / GPT',short:'C/G',items:[{key:'cg_7d',period:'周',remain:80,resetAt:'2天'}]},
+   ]);
+   const browser = await webkit.launch();
+@@ -28,16 +28,28 @@ const {webkit} = require('playwright');
+       const icon = getComputedStyle(r.querySelector('.quota-batt-pin'));
+       return [timer.visibility, icon.opacity, icon.pointerEvents];
+     });
++    const neutralTimer = page.locator('.quota-batt-window', {
++      has:page.locator('.quota-batt-pin[aria-pressed="false"]')
++    }).locator('.quota-batt-meta');
++    const marker = row.locator('.quota-batt-pin-mark');
++    for (const theme of ['light', 'dark']) {
++      await page.evaluate(t=>{document.documentElement.dataset.theme=t;}, theme);
++      assert.equal(await row.locator('.quota-batt-meta').evaluate(n=>getComputedStyle(n).color),
++        await neutralTimer.evaluate(n=>getComputedStyle(n).color));
++      assert.equal(await marker.isVisible(),true);
++    }
+     const idle = ['visible', '0', 'none'], reveal = ['hidden', '1', 'auto'];
+     const outside = page.locator('#outside');
+     await outside.hover();
+     assert.deepEqual(await appearance(), idle);
+     await row.hover();
+     assert.deepEqual(await appearance(), reveal);
++    assert.equal(await marker.isVisible(),false);
+     await outside.hover();
+     assert.deepEqual(await appearance(), idle);
+     await pin.focus();
+     assert.deepEqual(await appearance(), reveal);
++    assert.equal(await marker.isVisible(),false);
+     await outside.focus();
+     assert.deepEqual(await appearance(), idle);
+     console.log('PASS: 452px WebKit countdown/pinned icon swap on hover and keyboard focus');
+diff --git a/tests/studio_layout_webkit.cjs b/tests/studio_layout_webkit.cjs
+index 44277e6..5218c31 100644
+--- a/tests/studio_layout_webkit.cjs
++++ b/tests/studio_layout_webkit.cjs
+@@ -122,10 +122,18 @@ const {webkit} = require('playwright');
+     const pin = weekly.locator('.quota-batt-pin');
+     const timer = weekly.locator('.quota-batt-meta');
+     assert.equal(await pin.evaluate(n=>getComputedStyle(n).opacity),'0');
+-    assert.notEqual(await timer.evaluate(n=>getComputedStyle(n).color),await timer.evaluate(n=>getComputedStyle(n.closest('.quota-batt-window')).color));
++    const normalTimer = list.locator('.quota-batt-window', {
++      has:page.locator('.quota-batt-pin[aria-pressed="false"]')
++    }).locator('.quota-batt-meta').first();
++    assert.equal(await timer.evaluate(n=>getComputedStyle(n).color),
++      await normalTimer.evaluate(n=>getComputedStyle(n).color), 'fixed timer uses normal countdown color');
++    const marker = weekly.locator('.quota-batt-pin-mark');
++    assert.equal(await marker.isVisible(),true);
++    assert.ok(await timer.evaluate(n=>n.scrollWidth <= n.clientWidth), 'countdown fits beside the pin and percentage');
+     await weekly.hover();
+     assert.equal(await pin.evaluate(n=>getComputedStyle(n).opacity),'1');
+     assert.equal(await timer.evaluate(n=>getComputedStyle(n).visibility),'hidden');
++    assert.equal(await marker.isVisible(),false);
+     const narrow = await list.locator('.quota-battery-line:not(.quota-battery-line--status), .quota-batt-pool .quota-batt-window').evaluateAll(rows =>
+       rows.every(row=>{
+         const meter=row.querySelector('.quota-batt-meter').getBoundingClientRect();
+diff --git a/ui/index.html b/ui/index.html
+index 4cecae1..255271b 100644
+--- a/ui/index.html
++++ b/ui/index.html
+@@ -6502,7 +6502,6 @@
+     border:1px solid var(--border); border-radius:5px; background:var(--surface-2);
+     color:var(--ink); font:700 10px/1.2 var(--font-sans); padding:2px 5px; cursor:pointer; white-space:nowrap;
+   }
+-  .quota-batt-chip.is-pinned { color:var(--blue); }
+   .quota-batt-head { display:flex; align-items:center; justify-content:space-between; gap:7px; margin-bottom:4px; }
+   .quota-batt-single-label { display:flex; align-items:baseline; min-width:0; }
+   .quota-batt-single-label > .quota-batt-group { max-width:76px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+@@ -9071,9 +9070,24 @@
+     color: var(--ink);
+   }
+   .quota-batt-chip.is-pinned {
+-    background: var(--active-bg);
+-    border-color: var(--active-border);
+-    color: var(--active-fg);
++    background: var(--seg-pill);
++    border-color: var(--border);
++    color: var(--ink);
++  }
++  .quota-batt-pin-mark {
++    display: inline-grid;
++    place-items: center;
++    inline-size: 12px;
++    block-size: 12px;
++    margin-inline-start: 3px;
++    vertical-align: -0.16em;
++    border-radius: 3px;
++    background: var(--seg-well);
++    color: var(--ink-soft);
++  }
++  .quota-batt-window:hover .quota-batt-pin-mark,
++  .quota-batt-window:focus-within .quota-batt-pin-mark {
++    visibility: hidden;
+   }
+   .quota-batt-all {
+     border: none;
+@@ -9093,14 +9107,10 @@
+     border-radius: 5px;
+     transition: background 0.14s ease, color 0.14s ease;
+   }
+-  /* Fix pin-over-countdown overlap: keep pinned countdown tinted & readable; reveal pin button on hover (or when countdown empty) */
++  /* On hover or keyboard focus, the pin button still replaces the reset time. */
+   .quota-batt-pin[aria-pressed="true"] {
+-    color: var(--accent);
+-    background: var(--active-bg);
+-  }
+-  .quota-batt-reveal:has(.quota-batt-pin[aria-pressed="true"]) > .quota-batt-meta {
+-    color: var(--active-fg);
+-    font-weight: 650;
++    color: var(--ink);
++    background: var(--seg-well);
+   }
+   .quota-batt-reveal:has(> .quota-batt-meta:empty) > .quota-batt-pin {
+     opacity: 1;
+@@ -14413,7 +14423,8 @@ function renderQuotaBattery(tool, label, pools, source = "", heading = "额度",
+   const chip = (it, contents, action, title)=>`<button type="button" class="${action==="pin" ? "quota-batt-pin" : "quota-batt-chip"+(pinned ? " is-pinned" : "")}" data-qb-tool="${esc(tool)}" data-qb-action="${action}" data-qb-key="${esc(it.key)}" title="${esc(title)}" aria-label="${esc(title)}"${action==="pin" ? ` aria-pressed="${pinned && it.key===chosen.key}"` : ""}>${contents}</button>`;
+   const pinIcon = '<svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16"><path d="m9 2 5 5m-1-1-3 3v3L4 6h3l3-3M7 9l-4 4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+   const pin = (it, name)=>chip(it,pinIcon,"pin",`钉选 ${name} ${it.period} 为折叠预览`);
+-  const labelHtml = it=>`<span class="quota-batt-label">${esc(it.period)}</span>`;
++  const pinMark = `<span class="quota-batt-pin-mark" role="img" aria-label="已固定为折叠预览" title="已固定为折叠预览">${pinIcon}</span>`;
++  const labelHtml = it=>`<span class="quota-batt-label">${esc(it.period)}${pinned && it.key===chosen.key && it.resetAt ? pinMark : ""}</span>`;
+   const singlePeriod = it => ({...it, period:it.label || it.period});
+   const inlineGroup = tool === "antigravity" ? pools[0].name : "";
+   const singleLabel = it => inlineGroup
+@@ -14422,7 +14433,7 @@ function renderQuotaBattery(tool, label, pools, source = "", heading = "额度",
+   const details = [tooltip || (source ? "来源："+source : ""), !more && tool==="antigravity" ? pools[0].name : "", !more ? single.title : ""].filter(Boolean).join(" · ");
+   let body;
+   if (folded) {
+-    body = `<div class="quota-battery-line quota-battery-line--compact">${more ? chip(chosen,esc(chosen.caption),"cycle","切换折叠预览（含自动最低余量）") : singleLabel(singlePeriod(chosen))}
++    body = `<div class="quota-battery-line quota-battery-line--compact">${more ? chip(chosen,esc(chosen.caption)+(pinned ? pinMark : ""),"cycle","切换折叠预览（含自动最低余量）") : singleLabel(singlePeriod(chosen))}
+       ${quotaBattery(chosen.remain,6)}${value(chosen)}<span class="quota-batt-meta quota-batt-more">${esc([historyLabel || chosen.resetAt,more ? "+"+more+"项" : ""].filter(Boolean).join(" · "))}</span>${toggle}</div>`;
+   } else if (!more) {
+     body = `<div class="quota-battery-line">${singleLabel(singlePeriod(single))}${quotaBattery(single.remain,14)}${value(single)}${historical ? `<span class="quota-batt-meta">${historyLabel}</span>` : timer(single)}${toggle}</div>`;
