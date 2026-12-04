@@ -43,13 +43,51 @@ const {webkit} = require('playwright');
       document.body.classList.add('popover-mode');
       document.body.classList.remove('is-booting');
       document.querySelector('#bootLoader').remove();
-      document.querySelector('#toolBar').innerHTML = '<button class="chip active">全部</button><button class="chip">Codex</button>';
+      document.querySelector('#toolBar').innerHTML =
+        '<button class="chip active" data-tool="all"><span class="dot" style="background:currentColor"></span>全部</button>' +
+        '<button class="chip" data-tool="codex"><span class="dot" style="background:#6555d9"></span>Codex</button>';
       document.querySelector('#kpiTokens').textContent = '826.54M';
       document.querySelector('#tokenCarrotBadge').textContent = '+83';
       document.querySelector('#tokenStack').innerHTML = '<div style="width:100%;background:var(--teal)"></div>';
       document.querySelector('#agentListPop').innerHTML = agents;
       document.querySelector('#agentList').innerHTML = agents;
     },agents);
+    // Compare the settled visual state without waiting for color transitions.
+    const noRailMotion = await page.addStyleTag({content:
+      '#rangeSeg button, #popTabs button, #toolBar .chip {transition:none !important}'});
+    for (const theme of ['light', 'dark']) {
+      const styles = await page.evaluate(theme => {
+        document.documentElement.dataset.theme = theme;
+        const read = selector => {
+          const style = getComputedStyle(document.querySelector(selector));
+          return [style.backgroundColor, style.color, style.boxShadow];
+        };
+        const dot = () => read('#toolBar [data-tool="codex"] .dot')[0];
+        const range = read('#rangeSeg button.active');
+        const section = read('#popTabs button.active');
+        const all = read('#toolBar [data-tool="all"]');
+        const brandBefore = dot();
+        const neutralDot = read('#toolBar [data-tool="all"] .dot')[0];
+        const allChip = document.querySelector('#toolBar [data-tool="all"]');
+        const codex = document.querySelector('#toolBar [data-tool="codex"]');
+        allChip.classList.remove('active');
+        codex.classList.add('active');
+        const selectedTool = read('#toolBar [data-tool="codex"]');
+        const unselected = read('#toolBar [data-tool="all"]');
+        const brandAfter = dot();
+        codex.classList.remove('active');
+        allChip.classList.add('active');
+        return {range, section, all, selectedTool, unselected, brandBefore, brandAfter, neutralDot};
+      }, theme);
+      assert.deepEqual(styles.all, styles.range, theme + ': All matches date selection');
+      assert.deepEqual(styles.selectedTool, styles.section, theme + ': tools match section selection');
+      assert.notEqual(styles.unselected[0], styles.selectedTool[0], theme + ': selected remains visible');
+      assert.equal(styles.brandBefore, 'rgb(101, 85, 217)', 'provider color stays on the dot');
+      assert.equal(styles.brandAfter, styles.brandBefore);
+      assert.equal(styles.neutralDot, styles.all[1], 'All has no provider color');
+    }
+    await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
+    await noRailMotion.evaluate(el => el.remove());
     const tile = page.locator('.hero-grid > .card').first();
     const read = await page.locator('.hero-grid > .card').evaluateAll(cards => cards.map(c => {
       const {x,y,width,height} = c.getBoundingClientRect(); return {x,y,width,height};

@@ -5839,12 +5839,6 @@
 
   .chip:hover { border-color: var(--border-strong); color: var(--ink); }
 
-  .chip.active {
-    background: var(--active-bg);
-    border-color: var(--active-border);
-    color: var(--active-fg);
-  }
-
   .chip .dot {
     width: 7px;
     height: 7px;
@@ -8124,20 +8118,11 @@
     color: var(--ink);
   }
   .chip.active {
-    background: var(--surface);
-    border-color: var(--active-border);
-    color: var(--active-fg);
+    background: var(--seg-pill);
+    border-color: transparent;
+    color: var(--ink);
     font-weight: 680;
-    box-shadow: 0 1px 4px color-mix(in srgb, var(--accent) 12%, rgba(24, 20, 15, 0.07)), inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  }
-  [data-theme="dark"] .chip.active {
-    background: color-mix(in srgb, var(--accent) 18%, var(--surface-2));
-    border-color: var(--active-border);
-    color: var(--active-fg);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.07);
-  }
-  .chip.active[data-tool="all"] .dot {
-    background: var(--accent) !important;
+    box-shadow: var(--seg-pill-shadow);
   }
   .chip .dot {
     width: 6px;
