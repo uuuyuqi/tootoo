@@ -106,7 +106,7 @@ brew upgrade --cask tootoo
 
 ### 方式二：下载 GitHub Release 安装包
 
-1. 前往 [**Releases**](https://github.com/uuuyuqi/tootoo/releases) 下载最新版 `TooToo-v0.2.55-macos-universal.zip`。
+1. 前往 [**Releases**](https://github.com/uuuyuqi/tootoo/releases) 下载最新版 `TooToo-v0.2.56-macos-universal.zip`。
 2. 解压后将 `TooToo.app` 拖入 `/Applications`。
 3. 此安装包使用 ad-hoc 签名，未经过 Apple 公证。首次安装或手动替换时，macOS 仍可能提示无法验证开发者。
 
@@ -135,7 +135,7 @@ TooToo 启动后自动发现本机已安装工具的会话记录，零配置开�
 | **Factory Droid** | **Grok CLI** | **Hermes** | **Oh My Pi (OMP)** |
 | **Pi** | **MiniMax Code (mcode)** | | |
 
-MiniMax Code 默认只读 `~/.minimax/v2/sqlite/runtime-state.sqlite` 的本地用量表，支持 `MINIMAX_DATA_DIR` 指定数据目录；不读会话正文，不把本地用量换算成套餐余量。已有官方 npm 版 MiniMax CLI（`mmx`）且已登录时，TooToo 可用非交互额度命令读取 5 小时及周余量，无需在 TooToo 输入 Key；未安装或未登录时只显示本机用量。TooToo 不读取 mcode 或 mmx 的凭据；mmx 自行管理其账号。管理员可设置 `TOOTOO_MMX_QUOTA=off` 关闭代查。此前手动保存的 Key 不再使用。
+MiniMax Code 默认只读 `~/.minimax/v2/sqlite/runtime-state.sqlite` 的本地用量和已记录的解码计时，支持 `MINIMAX_DATA_DIR` 指定数据目录；不读会话正文，不把本地用量换算成套餐余量。已有官方 npm 版 MiniMax CLI（`mmx`）且已登录时，TooToo 可用非交互额度命令读取 5 小时及周余量，无需在 TooToo 输入 Key；未安装或未登录时只显示本机用量。TooToo 不读取 mcode 或 mmx 的凭据；mmx 自行管理其账号。管理员可设置 `TOOTOO_MMX_QUOTA=off` 关闭代查。此前手动保存的 Key 不再使用。
 
 ---
 
@@ -171,6 +171,10 @@ MiniMax Code 默认只读 `~/.minimax/v2/sqlite/runtime-state.sqlite` 的本地�
 
 - Codex 优先保留本地日志已有的有效额度。近期使用过且日志没有可用额度时，macOS 应用才会从标准 Homebrew 位置启动 Codex，后台只向当前 Codex CLI 账号读取额度，不合并不同来源的窗口。
 - Codex 和 AGY 都默认按条件自动读取；设置仅显示来源，不重复显示额度列表。旧版明确保存的 AGY 关闭状态会保留。管理员可为应用进程设置 `TOOTOO_AGY_CLI=off` 或 `TOOTOO_CODEX_QUOTA_AUTO=off`，禁用新的后台读取。
+
+### v0.2.56 更新
+
+- MiniMax Code 显示可配对的本地生成速度（输出 Token ÷ 解码耗时）；缺少可靠计时的请求不参与计算。首字延迟与额度行为不变。
 
 ### v0.2.55 更新
 

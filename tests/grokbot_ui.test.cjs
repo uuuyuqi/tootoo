@@ -232,9 +232,20 @@ test('MiniMax Code renders and filters like other tools without inventing a quot
       const card = f.nodes[node].innerHTML;
       assert.match(card, /agent-name-text">MiniMax Code[\s\S]*26\.7<em class="u">%/);
       assert.doesNotMatch(card, /quota-batt|Grok Bot/);
-      assert.equal((card.match(/title="MiniMax Code 本地记录没有逐次生成计时">—/g)||[]).length, 2);
+      assert.match(card, /title="所选范围内没有可匹配的 MiniMax Code 解码计时">—/);
+      assert.match(card, /title="MiniMax Code 未提供可直接核实的首字时间">—/);
     }
   }
+});
+
+test('MiniMax card displays measured output speed without inventing first-token delay', () => {
+  const f = fixture(true);
+  const tool = {tool:'mcode', label:'MiniMax Code', tokens:100, requests:1, tps:25};
+  f.ctx.renderAgents({kpi:{tokens:100},tools:[tool]});
+  const card = f.nodes.agentListPop.innerHTML;
+  assert.match(card, /25[.]0<em class="u">[/]s<[/]em>/);
+  assert.doesNotMatch(card, /没有可匹配的 MiniMax Code 解码计时/);
+  assert.match(card, /title="MiniMax Code 未提供可直接核实的首字时间">—/);
 });
 
 test('MiniMax card uses official window data, not the local usage percentage', () => {

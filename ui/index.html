@@ -14599,7 +14599,8 @@ function renderAgents(d) {
 
         // Semantic tones for instant numeric scannability
         const tpsTone = t.tps == null ? "tone-muted" : t.tps >= 70 ? "tone-good" : t.tps < 25 ? "tone-warn" : "";
-        const mcodeTimingNote = ' title="MiniMax Code 本地记录没有逐次生成计时"';
+        const mcodeSpeedNote = ' title="所选范围内没有可匹配的 MiniMax Code 解码计时"';
+        const mcodeFirstTokenNote = ' title="MiniMax Code 未提供可直接核实的首字时间"';
         const tpsHtml = t.tps != null ? `${t.tps.toFixed(1)}<em class="u">/s</em>` : "—";
 
         const ttftTone = t.ttft_p50 == null ? "tone-muted" : t.ttft_p50 <= 2.0 ? "tone-good" : t.ttft_p50 >= 6.0 ? "tone-bad" : t.ttft_p50 >= 3.5 ? "tone-warn" : "";
@@ -14714,11 +14715,11 @@ function renderAgents(d) {
           <div class="agent-stats">
             <div class="stat-cell">
               <span class="stat-lbl" title="速度"><span aria-hidden="true">速</span><span class="agent-label-full">速度</span></span>
-              <strong class="stat-val ${tpsTone}"${t.tool === "mcode" && t.tps == null ? mcodeTimingNote : ""}>${tpsHtml}</strong>
+              <strong class="stat-val ${tpsTone}"${t.tool === "mcode" && t.tps == null ? mcodeSpeedNote : ""}>${tpsHtml}</strong>
             </div>
             <div class="stat-cell">
               <span class="stat-lbl" title="首字"><span aria-hidden="true">首</span><span class="agent-label-full">首字</span></span>
-              <strong class="stat-val ${ttftTone}"${t.tool === "mcode" && t.ttft_p50 == null ? mcodeTimingNote : ""}>${ttftHtml}</strong>
+              <strong class="stat-val ${ttftTone}"${t.tool === "mcode" && t.ttft_p50 == null ? mcodeFirstTokenNote : ""}>${ttftHtml}</strong>
             </div>
             <div class="stat-cell">
               <span class="stat-lbl" title="缓存"><span aria-hidden="true">缓</span><span class="agent-label-full">缓存</span></span>

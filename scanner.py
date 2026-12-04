@@ -34,7 +34,7 @@ import threading
 import time
 import zlib
 from bisect import bisect_left, bisect_right
-from collections import defaultdict
+from collections import Counter, defaultdict
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -2139,17 +2139,86 @@ def minimax_code_db_path() -> str:
     return os.path.join(root, "v2", "sqlite", "runtime-state.sqlite")
 
 
+_MCODE_PARSER_REV = 1
+
+
+def _minimax_decode_timings(
+    conn: sqlite3.Connection, usage_keys: Counter[tuple],
+) -> dict[tuple, float]:
+    """Read only timing and counters, never the full assistant message."""
+    if not usage_keys:
+        return {}
+    try:
+        rows = conn.execute("""
+            WITH messages AS (
+                SELECT session_id, turn_id,
+                       CASE WHEN json_valid(data_json) THEN data_json END AS data
+                  FROM local_runtime_message_rows
+                 WHERE role = 'assistant' AND turn_id IS NOT NULL
+            )
+            SELECT session_id, turn_id,
+                   CASE WHEN json_type(data, '$.usage.input_tokens') = 'integer'
+                        THEN json_extract(data, '$.usage.input_tokens') END,
+                   CASE WHEN json_type(data, '$.usage.output_tokens') = 'integer'
+                        THEN json_extract(data, '$.usage.output_tokens') END,
+                   CASE COALESCE(json_type(data, '$.usage.cache_read'), 'null')
+                        WHEN 'null' THEN 0
+                        WHEN 'integer' THEN json_extract(data, '$.usage.cache_read') END,
+                   CASE COALESCE(json_type(data, '$.usage.cache_write'), 'null')
+                        WHEN 'null' THEN 0
+                        WHEN 'integer' THEN json_extract(data, '$.usage.cache_write') END,
+                   CASE WHEN json_type(data, '$.usage.decode_duration_ms') IN ('integer', 'real')
+                        THEN json_extract(data, '$.usage.decode_duration_ms') END,
+                   json_type(data, '$.usage.request_duration_ms'),
+                   CASE WHEN json_type(data, '$.usage.request_duration_ms') IN ('integer', 'real')
+                        THEN json_extract(data, '$.usage.request_duration_ms') END
+              FROM messages
+             WHERE data IS NOT NULL
+        """)
+        seen: set[tuple] = set()
+        timings: dict[tuple, float] = {}
+        for sid, turn, inp, out, cr, cw, decode, request_type, request in rows:
+            if not all(type(n) is int and n >= 0 for n in (inp, out, cr, cw)):
+                continue
+            key = sid, turn, inp, out, cr, cw
+            if usage_keys[key] != 1:
+                continue
+            if key in seen:
+                timings.pop(key, None)
+                continue
+            seen.add(key)
+            if decode is None or not PERF_MIN_SECONDS < decode / 1000 <= PERF_MAX_SECONDS:
+                continue
+            if request_type not in (None, "null") and (
+                request_type not in ("integer", "real")
+                or not math.isfinite(request) or request < decode
+            ):
+                continue
+            timings[key] = decode / 1000
+        return timings
+    except sqlite3.OperationalError:
+        # Older mcode schemas or SQLite without JSON support still expose usage.
+        return {}
+
+
 def parse_minimax_code_db(path: str) -> dict[str, Any] | None:
-    # Use the upstream per-call usage table, not transcripts or the raw column.
     events: list[dict[str, Any]] = []
     try:
         conn = sqlite_open_ro(path)
         try:
-            for sid, model, ms, inp, out, reason, cr, cw, cost in conn.execute(
-                """SELECT session_id, model, ts, input_tokens, output_tokens,
-                          reasoning_tokens, cache_read_tokens, cache_write_tokens, cost_usd
+            # Usage and optional timing must describe the same WAL snapshot.
+            conn.execute("BEGIN")
+            columns = {row[1] for row in conn.execute("PRAGMA table_info(local_runtime_token_usage)")}
+            turn_column = "turn_id" if "turn_id" in columns else "NULL"
+            usage = list(conn.execute(
+                f"""SELECT session_id, model, ts, input_tokens, output_tokens,
+                           reasoning_tokens, cache_read_tokens, cache_write_tokens, cost_usd, {turn_column}
                    FROM local_runtime_token_usage ORDER BY ts, id"""
-            ):
+            ))
+            keys = Counter((sid, turn, inp, out, cr, cw)
+                           for sid, _, _, inp, out, _, cr, cw, _, turn in usage if turn)
+            timings = _minimax_decode_timings(conn, keys)
+            for sid, model, ms, inp, out, reason, cr, cw, cost, turn in usage:
                 counts = (inp, out, reason, cr, cw)
                 if (not all(type(n) is int and n >= 0 for n in counts)
                         or not any(counts) or type(ms) is not int or not 0 < ms < 253402214400000):
@@ -2157,7 +2226,7 @@ def parse_minimax_code_db(path: str) -> dict[str, Any] | None:
                 event = {
                     "ts": ms / 1000.0, "model": nice_model(model),
                     "in": inp, "out": out, "reason": reason, "cr": cr, "cw": cw,
-                    "session": sid, "gen": None, "ttft": None,
+                    "session": sid, "gen": timings.get((sid, turn, inp, out, cr, cw)), "ttft": None,
                 }
                 if isinstance(cost, (int, float)) and 0 < cost < math.inf:
                     event["native_cost"] = cost
@@ -2980,7 +3049,8 @@ def scan_all_events(force: bool = False, rebuild: bool = False) -> tuple[_Ranged
                 stale_droid = tool == "droid" and cached["data"].get("droid_parser_rev") != _DROID_PARSER_REV
                 stale_grok = tool == "grok" and cached["data"].get("grok_parser_rev") != _GROK_PARSER_REV
                 stale_qoder = tool == "qoder" and cached["data"].get("qoder_parser_rev") != _QODER_PARSER_REV
-                if not (stale_codex or stale_droid or stale_grok or stale_qoder):
+                stale_mcode = tool == "mcode" and cached["data"].get("mcode_parser_rev") != _MCODE_PARSER_REV
+                if not (stale_codex or stale_droid or stale_grok or stale_qoder or stale_mcode):
                     continue
 
             if tool == "antigravity":
@@ -3003,6 +3073,7 @@ def scan_all_events(force: bool = False, rebuild: bool = False) -> tuple[_Ranged
                 parsed = parse_minimax_code_db(path)
                 if parsed is None:
                     continue
+                parsed["mcode_parser_rev"] = _MCODE_PARSER_REV
             elif tool == "grok":
                 parsed = parse_grok_log(path)
             elif tool in ("opencode", "mimocode"):
