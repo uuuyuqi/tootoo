@@ -14420,6 +14420,39 @@ function chooseQuotaBattery(pools, pinnedKey) {
     (item.remain===best.remain && item.priority<best.priority) ? item : best, null), pinned:!!pin};
 }
 
+const GROK_HARNESS_MARK = `<circle cx="11.15" cy="12.7" r="5.65"/><path d="M8.05 16.55 19.55 4.35"/>`;
+
+// One monochrome mark per harness, same viewBox and weight. Quota details tile them; harnessIcon() is reusable elsewhere.
+const HARNESS_MARKS = {
+  antigravity: `<path fill="currentColor" stroke="none" d="M3.2 19.1C4.1 15.2 5.8 10.2 7.6 6.8 8.8 4.55 10.35 3.3 12 3.3 13.65 3.3 15.2 4.55 16.4 6.8 18.2 10.2 19.9 15.2 20.8 19.1 19.6 20.65 17.5 19.1 16.05 16.75 14.45 14.1 13.3 12.75 12 12.75 10.7 12.75 9.55 14.1 7.95 16.75 6.5 19.1 4.4 20.65 3.2 19.1Z"/>`,
+  codex: `<path d="M10.9 8.75V5.4c0-.95.5-1.45 1.1-1.45s1.1.5 1.1 1.45v3.35" transform="rotate(0 12 12)"/><path d="M10.9 8.75V5.4c0-.95.5-1.45 1.1-1.45s1.1.5 1.1 1.45v3.35" transform="rotate(60 12 12)"/><path d="M10.9 8.75V5.4c0-.95.5-1.45 1.1-1.45s1.1.5 1.1 1.45v3.35" transform="rotate(120 12 12)"/><path d="M10.9 8.75V5.4c0-.95.5-1.45 1.1-1.45s1.1.5 1.1 1.45v3.35" transform="rotate(180 12 12)"/><path d="M10.9 8.75V5.4c0-.95.5-1.45 1.1-1.45s1.1.5 1.1 1.45v3.35" transform="rotate(240 12 12)"/><path d="M10.9 8.75V5.4c0-.95.5-1.45 1.1-1.45s1.1.5 1.1 1.45v3.35" transform="rotate(300 12 12)"/>`,
+  omp: `<path stroke-width="2.05" stroke-linecap="square" stroke-linejoin="miter" d="M3.9 5.9h16.2M8.05 5.9v9.1M14.55 5.9v12.4"/>`,
+  pi: `<path fill="currentColor" stroke="none" d="M2.05 2.05h4.15v4.15h-4.15ZM7.30 2.05h4.15v4.15h-4.15ZM12.55 2.05h4.15v4.15h-4.15ZM2.05 7.30h4.15v4.15h-4.15ZM12.55 7.30h4.15v4.15h-4.15ZM2.05 12.55h4.15v4.15h-4.15ZM7.30 12.55h4.15v4.15h-4.15ZM17.80 12.55h4.15v4.15h-4.15ZM2.05 17.80h4.15v4.15h-4.15ZM17.80 17.80h4.15v4.15h-4.15Z"/>`,
+  devin: `<rect x="4.7" y="3.35" width="8.1" height="17.3" rx="4.05" fill="currentColor" stroke="none"/><rect x="9.3" y="8.55" width="10.5" height="6.9" rx="3.45" fill="currentColor" stroke="none"/>`,
+  qoder: `<path fill="currentColor" fill-rule="evenodd" stroke="none" d="M3.7 12a6.55 7.35 0 1 0 13.1 0 6.55 7.35 0 1 0-13.1 0zm3.35 0a3.2 3.6 0 1 1 6.4 0 3.2 3.6 0 1 1-6.4 0z"/><path d="M16.55 6.55c2.6 1.75 3.85 3.85 3.85 5.45s-1.25 3.7-3.85 5.45"/>`,
+  copilot: `<circle cx="12" cy="12.4" r="7.15"/><circle cx="9.05" cy="11.45" r="2.15"/><circle cx="14.95" cy="11.45" r="2.15"/><path d="M11.2 11.45h1.6"/><circle cx="10.35" cy="15.25" r=".55" fill="currentColor" stroke="none"/><circle cx="13.65" cy="15.25" r=".55" fill="currentColor" stroke="none"/><path d="M5.55 11.15c-1.05.55-1.6 1.7-1.25 2.8M18.45 11.15c1.05.55 1.6 1.7 1.25 2.8"/>`,
+  droid: `<path fill="currentColor" stroke="none" d="M11.06 9.90Q11.88 5.80 13.02 3.51Q15.09 6.06 13.26 10.08ZM12.82 9.85Q16.30 7.53 18.73 6.72Q18.39 9.99 14.25 11.53ZM14.10 11.06Q18.20 11.88 20.49 13.02Q17.94 15.09 13.92 13.26ZM14.15 12.82Q16.47 16.30 17.28 18.73Q14.01 18.39 12.47 14.25ZM12.94 14.10Q12.12 18.20 10.98 20.49Q8.91 17.94 10.74 13.92ZM11.18 14.15Q7.70 16.47 5.27 17.28Q5.61 14.01 9.75 12.47ZM9.90 12.94Q5.80 12.12 3.51 10.98Q6.06 8.91 10.08 10.74ZM9.85 11.18Q7.53 7.70 6.72 5.27Q9.99 5.61 11.53 9.75Z"/>`,
+  opencode: `<rect x="5.35" y="3.15" width="13.3" height="17.7" stroke-width="2.3" stroke-linejoin="miter" stroke-linecap="square"/>`,
+  grok: GROK_HARNESS_MARK,
+  claude: `<path stroke-width="1.75" d="M12.00 9.85L12.00 2.95M13.52 10.48L16.49 7.51M14.15 12.00L21.05 12.00M13.52 13.52L16.49 16.49M12.00 14.15L12.00 21.05M10.48 13.52L7.51 16.49M9.85 12.00L2.95 12.00M10.48 10.48L7.51 7.51"/>`,
+  gemini: `<path fill="currentColor" stroke="none" d="M12 2.15C12.7 8.2 13.5 9.6 21.85 12 13.5 14.4 12.7 15.8 12 21.85 11.3 15.8 10.5 14.4 2.15 12 10.5 9.6 11.3 8.2 12 2.15Z"/>`,
+  hermes: `<path d="M6.35 12.85V11.4a5.65 5.65 0 0 1 11.3 0v1.45"/><rect x="4.15" y="12.4" width="2.7" height="3.7" rx="1.2"/><rect x="17.15" y="12.4" width="2.7" height="3.7" rx="1.2"/><path d="M7.9 12.2c.25-2.7 1.9-4.7 4.1-4.7s3.85 2 4.1 4.7M8.05 12.55c-.05 2.55.45 4.55 1.4 5.55M15.95 12.55c.05 2.55-.45 4.55-1.4 5.55M9.35 18.35c.75.55 1.6.8 2.65.8s1.9-.25 2.65-.8"/><circle cx="10.25" cy="14.15" r=".45" fill="currentColor" stroke="none"/><circle cx="13.75" cy="14.15" r=".45" fill="currentColor" stroke="none"/>`,
+  qwencode: `<path fill="currentColor" stroke="none" d="M12.00 2.65L15.70 6.35L12.00 10.05L8.30 6.35ZM7.05 12.50L10.50 16.05L7.05 19.60L3.60 16.05ZM16.95 12.50L20.40 16.05L16.95 19.60L13.50 16.05Z"/>`,
+  kimicode: `<path stroke-width="2.1" stroke-linejoin="miter" d="M5.55 3.9v16.3M5.55 12.2 15.15 4.55M5.55 12.2 17.05 20.1"/><circle cx="18.7" cy="4.15" r="1.45" fill="currentColor" stroke="none"/>`,
+  mimocode: `<path stroke-width="1.95" stroke-linecap="square" stroke-linejoin="miter" d="M4.15 18.9V5.2L12 13.4 19.85 5.2v13.7"/>`,
+  mcode: `<path stroke-width="1.9" d="M4.35 18.7V13.2M7.5 18.7V8.1M10.65 18.7V5.7M13.8 18.7V9.3M16.95 18.7V4.9M20.05 18.7v-6.6"/>`,
+  cline: `<rect x="4.55" y="7.05" width="14.9" height="12.7" rx="3.8"/><circle cx="12" cy="4.4" r="1.45" fill="currentColor" stroke="none"/><path d="M12 5.85V7.1"/><rect x="7.9" y="10.7" width="2.45" height="5.05" rx="1.22" fill="currentColor" stroke="none"/><rect x="13.65" y="10.7" width="2.45" height="5.05" rx="1.22" fill="currentColor" stroke="none"/>`,
+  grokbot: GROK_HARNESS_MARK,
+};
+
+function harnessIcon(tool, tile = false) {
+  const known = Object.prototype.hasOwnProperty.call(HARNESS_MARKS, tool);
+  const mark = known ? HARNESS_MARKS[tool] : `<circle cx="12" cy="12" r="3.25"/>`;
+  const svg = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${mark}</svg>`;
+  if (!tile) return svg;
+  return `<span class="quota-detail-icon" data-harness-icon="${known ? tool : "unknown"}" aria-hidden="true">${svg}</span>`;
+}
+
 function renderQuotaBattery(tool, label, pools, source = "", heading = "额度", tooltip = "", historical = false) {
   const {flat, chosen, pinned} = chooseQuotaBattery(pools, localStorage.getItem(`tootoo_qpin_${tool}`));
   if (!chosen) return "";
@@ -14439,7 +14472,7 @@ function renderQuotaBattery(tool, label, pools, source = "", heading = "额度",
   const displayPeriod = period => ({周:"每周",日:"每日",月:"每月"}[period] || period.replace(/^(\d+)h$/,"$1 小时"));
   const detailReset = it => !it.resetAt ? "未提供重置时间" : !/^\d/.test(it.resetAt) || !/[天hm]/.test(it.resetAt) ? it.resetAt :
     it.resetAt.replace(/(\d+)天/g,"$1 天 ").replace(/(\d+)h/g,"$1 小时 ").replace(/(\d+)m/g,"$1 分 ").trim()+"后重置";
-  const toolMark = tool==="antigravity" ? '<span class="quota-detail-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 30 16 10q4-7 8 0l11 20M9 28q11-12 22 0"/></svg></span>' : "";
+  const toolMark = harnessIcon(tool, true);
   const template = multi ? `<template data-quota-detail><section class="quota-inspector" aria-label="${esc(label)}${esc(heading)}明细">
     <div class="quota-detail-nav"><button type="button" class="quota-detail-back">‹ 工具总览</button><strong>TooToo</strong></div>
     <div class="quota-detail-identity">${toolMark}<div><h3 class="quota-detail-title">${esc(displayLabel)}</h3><p class="quota-detail-caption">${tool==="antigravity" ? "模型" : ""}${esc(heading)}明细${historical ? " · 上次读取" : ""}</p></div></div>
