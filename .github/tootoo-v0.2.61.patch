@@ -1,0 +1,308 @@
+diff --git a/README.md b/README.md
+index b4f3cd5..dac9a44 100644
+--- a/README.md
++++ b/README.md
+@@ -106,7 +106,7 @@ brew upgrade --cask tootoo
+ 
+ ### 方式二：下载 GitHub Release 安装包
+ 
+-1. 前往 [**Releases**](https://github.com/uuuyuqi/tootoo/releases) 下载最新版 `TooToo-v0.2.60-macos-universal.zip`。
++1. 前往 [**Releases**](https://github.com/uuuyuqi/tootoo/releases) 下载最新版 `TooToo-v0.2.61-macos-universal.zip`。
+ 2. 解压后将 `TooToo.app` 拖入 `/Applications`。
+ 3. 此安装包使用 ad-hoc 签名，未经过 Apple 公证。首次安装或手动替换时，macOS 仍可能提示无法验证开发者。
+ 
+@@ -172,6 +172,10 @@ MiniMax Code 默认只读 `~/.minimax/v2/sqlite/runtime-state.sqlite` 的本地
+ - Codex 优先保留本地日志已有的有效额度。近期使用过且日志没有可用额度时，macOS 应用才会从标准 Homebrew 位置启动 Codex，后台只向当前 Codex CLI 账号读取额度，不合并不同来源的窗口。
+ - Codex 和 AGY 都默认按条件自动读取；设置仅显示来源，不重复显示额度列表。旧版明确保存的 AGY 关闭状态会保留。管理员可为应用进程设置 `TOOTOO_AGY_CLI=off` 或 `TOOTOO_CODEX_QUOTA_AUTO=off`，禁用新的后台读取。
+ 
++### v0.2.61 更新
++
++- 重做额度明细：沿用暖白和墨绿，把同一模型组的不同额度窗口并排；图表仍留在总览。
++
+ ### v0.2.60 更新
+ 
+ - 修复额度明细被旧样式横向挤在一起的问题，恢复标题、指标和额度分组的纵向布局。
+diff --git a/VERSION b/VERSION
+index 9cc5016..f3e748b 100644
+--- a/VERSION
++++ b/VERSION
+@@ -1 +1 @@
+-0.2.60
++0.2.61
+diff --git a/macos/build_app.sh b/macos/build_app.sh
+index a22aedd..6a98c3f 100644
+--- a/macos/build_app.sh
++++ b/macos/build_app.sh
+@@ -5,7 +5,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ DIST="$ROOT/dist"
+ VERSION="${VERSION:-$(cat "$ROOT/VERSION")}"
+ VERSION_CLEAN="${VERSION#v}"
+-BUILD_NUMBER="${BUILD_NUMBER:-62}"
++BUILD_NUMBER="${BUILD_NUMBER:-63}"
+ TOOTOO_DEBUG="${TOOTOO_DEBUG:-0}"
+ NO_INSTALL="${NO_INSTALL:-0}"
+ PACKAGE_ZIP="${PACKAGE_ZIP:-0}"
+diff --git a/tests/agy_quota_ui.test.cjs b/tests/agy_quota_ui.test.cjs
+index 43b2afe..4fedd3b 100644
+--- a/tests/agy_quota_ui.test.cjs
++++ b/tests/agy_quota_ui.test.cjs
+@@ -47,8 +47,8 @@ test('official AGY rows show plain-text periods; missing reset leaves no fake da
+     assert.match(node.innerHTML, source==="local" ? /class="quota-list"/ : /class="quota-battery-tray"/);
+     assert.doesNotMatch(node.innerHTML, /agy-quota-period/);
+     assert.match(node.innerHTML,/Claude and GPT models · Weekly/); // original tooltip
+-    assert.equal(node.innerHTML.includes('<h4>Claude / GPT<span>'), aligned);
+-    assert.equal(node.innerHTML.includes('<h4>Gemini<span>'), aligned);
++    assert.equal(node.innerHTML.includes('<h5>Claude / GPT</h5>'), aligned);
++    assert.equal(node.innerHTML.includes('<h5>Gemini</h5>'), aligned);
+     assert.match(node.innerHTML,/(?:周额度剩余 100%|剩<\/span> <span class="quota-pct-value">100%)/);
+     assert.equal(((node.innerHTML.split("<template")[1] || node.innerHTML).match(/title="额度重置/g)||[]).length,source==="local" ? 2 : 1);
+   }
+@@ -290,10 +290,10 @@ test('official AGY pairs each model without hiding unmatched windows or inventin
+   };
+   const grouped = render([['gemini_7d',29,10], ['gemini_5h',4], ['cg_7d',20], ['cg_5h',0], ['argon_7d',100]]);
+   assert.equal((grouped.match(/class="quota-detail-group"/g)||[]).length,3);
+-  assert.match(grouped, /Gemini<span>[\s\S]*5h额度剩余 96%[\s\S]*周额度剩余 71%/);
+-  assert.match(grouped, /Claude \/ GPT<span>[\s\S]*5h额度剩余 100%[\s\S]*周额度剩余 80%/);
++  assert.match(grouped, /Gemini<\/h5>[\s\S]*5 小时额度剩余 96%[\s\S]*每周额度剩余 71%/);
++  assert.match(grouped, /Claude \/ GPT<\/h5>[\s\S]*5 小时额度剩余 100%[\s\S]*每周额度剩余 80%/);
+   assert.equal((grouped.match(/title="额度重置/g)||[]).length,1);
+-  assert.match(grouped, /quota-detail-group"><h4>Gemini 4 Argon[\s\S]*周额度剩余 0%/);
++  assert.match(grouped, /quota-detail-group"><h5>Gemini 4 Argon[\s\S]*每周额度剩余 0%/);
+   const single = render([['cg_5h',0]]);
+   assert.doesNotMatch(single,/title="额度重置|Gemini 4 Argon/);
+   assert.equal((single.match(/class="quota-batt-shell"/g)||[]).length,1);
+diff --git a/tests/grokbot_ui.test.cjs b/tests/grokbot_ui.test.cjs
+index 3125c52..d116362 100644
+--- a/tests/grokbot_ui.test.cjs
++++ b/tests/grokbot_ui.test.cjs
+@@ -258,7 +258,7 @@ test('MiniMax card uses official window data, not the local usage percentage', (
+   f.ctx.renderAgents({kpi:{tokens:2000},tools:[tool]});
+   const card = f.nodes.agentListPop.innerHTML;
+   assert.match(card, /agent-plan" title="Plus"/);
+-  assert.match(card, /aria-label="5h额度剩余 73%"/);
++  assert.match(card, /aria-label="5 小时额度剩余 73%"/);
+   assert.match(card, /aria-label="周额度剩余 0%"/);
+   assert.match(card, /MiniMax 官方额度/);
+ });
+diff --git a/tests/quota_fold_ui.test.cjs b/tests/quota_fold_ui.test.cjs
+index bc58399..b5bda97 100644
+--- a/tests/quota_fold_ui.test.cjs
++++ b/tests/quota_fold_ui.test.cjs
+@@ -34,7 +34,7 @@ test("single quota uses a fixed battery; multiple windows use a separate detail
+   prefs.delete("tootoo_qfold_codex");
+   const multi=draw(buckets);
+   assert.match(multi,/class="quota-detail-open"/);
+-  assert.deepEqual([...multi.matchAll(/aria-label="([^"]+额度剩余 \d+%)"/g)].map(x=>x[1]),["月额度剩余 28%","5h额度剩余 95%","周额度剩余 88%","月额度剩余 28%"]);
++  assert.deepEqual([...multi.matchAll(/aria-label="([^"]+额度剩余 \d+%)"/g)].map(x=>x[1]),["月额度剩余 28%","5 小时额度剩余 95%","每周额度剩余 88%","每月额度剩余 28%"]);
+   assert.equal([...multi.matchAll(/title="额度重置/g)].length,1);
+   assert.match(multi,/template data-quota-detail/);
+   assert.equal(ctx.quotaLedgerPeriod({window_minutes:43200}),"30天");
+@@ -74,7 +74,7 @@ test("detail pins have an explicit state and do not replace reset timers",()=>{
+   const markup=ctx.renderQuotaBattery("codex","Codex",ctx.quotaBatteryPools(buckets,false,"Codex")).split("<template")[1];
+   assert.equal((markup.match(/class="quota-detail-pin"/g)||[]).length,3);
+   assert.match(markup,/class="quota-batt-meta" title="额度重置：123">123<\/span>\s*<button[^>]*data-quota-pin="10080"[^>]*aria-pressed="true"/);
+-  assert.match(markup,/class="quota-batt-meta"><\/span>\s*<button[^>]*data-quota-pin="300"/);
++  assert.match(markup,/class="quota-batt-meta">未提供重置时间<\/span>\s*<button[^>]*data-quota-pin="300"/);
+   assert.doesNotMatch(markup,/quota-batt-reveal/);
+ });
+ 
+diff --git a/tests/quota_pin_webkit.cjs b/tests/quota_pin_webkit.cjs
+index ae40876..c2b73f9 100644
+--- a/tests/quota_pin_webkit.cjs
++++ b/tests/quota_pin_webkit.cjs
+@@ -1,20 +1,21 @@
+ // Actual TooToo renderer and controller, with fixture-only inputs, on WebKit.
+ const assert = require('node:assert/strict');
+ const {readFileSync} = require('node:fs');
+-const {webkit} = require('playwright');
++const {webkit, chromium} = require('playwright');
+ 
+ (async () => {
+   const html = readFileSync(process.env.TOOTOO_QUOTA_UI || 'ui/index.html', 'utf8');
+   const css = [...html.matchAll(/<style>([\s\S]*?)<\/style>/g)].map(m => m[1]).join('\n');
+   const code = html.slice(html.indexOf('function quotaBatteryTone('), html.indexOf('function renderGrokCliQuota('));
+-  const browser = await webkit.launch();
++  const browser = await (process.env.TOOTOO_TEST_CHROMIUM ? chromium : webkit).launch();
+   try {
+     const page = await browser.newPage({viewport:{width:452,height:550}});
+     await page.route('http://tootoo.test/',route=>route.fulfill({body:'<html></html>',contentType:'text/html'}));
+     await page.goto('http://tootoo.test/');
+-    await page.setContent('<meta charset="utf-8"><style>'+css+'</style><main style="height:480px;overflow:auto" id="scroll"><div style="height:250px"></div><div id="filter" data-date="week" data-tool="all"></div><div class="agent-list" id="fixture"></div><div style="height:250px"></div></main>');
++    await page.setContent('<meta charset="utf-8"><style>'+css+'</style><main style="height:480px;overflow:auto" id="scroll"><div style="height:250px"></div><div id="filter" data-date="week" data-tool="all"></div><div id="telemetryDeck">Global numbers</div><nav id="popTabs">Tabs</nav><section id="agentCardPop"><div class="card-head">All tools</div><div class="agent-list" id="agentListPop"></div></section><div id="globalChart" data-pop-panel="overview">Global chart</div><div style="height:250px"></div></main>');
+     await page.evaluate(code=>{
+       document.body.classList.add('popover-mode');
++      document.body.dataset.popTab='overview';
+       window.eval(code+`
+         function esc(s){return String(s).replaceAll('"','&quot;').replaceAll('<','&lt;');}
+         const windowData = (key,period,remain,resetAt)=>({key,period,remain,resetAt});
+@@ -22,7 +23,7 @@ const {webkit} = require('playwright');
+           {name:'Gemini',short:'Gemini',items:[windowData('g5','5h',95,'1h30m'),windowData('gw','周',63,'3天14h')]},
+           {name:'Claude / GPT',short:'C/G',items:[windowData('c5','5h',100,'7m'),windowData('cw','周',80,'5天')]}
+         ];
+-        const list=document.getElementById('fixture');
++        const list=document.getElementById('agentListPop');
+         window.renderFixture=()=>{
+           const current=list.querySelector('.quota-inspector :focus');
+           const focus=current ? {back:current.matches('.quota-detail-back'),key:current.dataset.quotaPin} : null;
+@@ -37,9 +38,11 @@ const {webkit} = require('playwright');
+     for (const theme of ['light','dark']) for (const width of [452,350]) {
+       await page.setViewportSize({width,height:550});
+       await page.evaluate(theme=>{document.documentElement.dataset.theme=theme;document.querySelector('#scroll').scrollTop=130;},theme);
+-      const list=page.locator('#fixture'), cards=list.locator('.agent-item'), trigger=list.locator('.quota-detail-open');
++      const list=page.locator('#agentListPop'), cards=list.locator('.agent-item'), trigger=list.locator('.quota-detail-open');
+       const before=await cards.nth(1).boundingBox();
+       assert.equal(await trigger.count(),1);
++      assert.equal(await page.locator('#telemetryDeck').isVisible(),true);
++      assert.equal(await page.locator('#globalChart').isVisible(),true);
+       assert.equal(await cards.nth(1).locator('.quota-batt-shell > i').count(),12);
+       assert.equal(await cards.nth(1).locator('button').count(),0);
+       const scroll=await page.locator('#scroll').evaluate(e=>e.scrollTop);
+@@ -47,6 +50,16 @@ const {webkit} = require('playwright');
+       assert.equal(await cards.first().isVisible(),false);
+       assert.equal(await list.locator(':scope > .quota-inspector').count(),1);
+       assert.equal(await list.locator('.quota-detail-row').count(),4);
++      for (const sel of ['#telemetryDeck','#popTabs','#globalChart','#agentCardPop > .card-head']) {
++        assert.equal(await page.locator(sel).isVisible(),false,sel+' must not surround the tool detail');
++      }
++      const rows=await list.locator('.quota-detail-row').evaluateAll(rows=>rows.map(e=>{const r=e.getBoundingClientRect();return [r.left,r.top];}));
++      assert.equal(rows[0][1],rows[1][1]);
++      assert.equal(rows[2][1],rows[3][1]);
++      assert.ok(rows[0][0]<rows[1][0] && rows[0][1]<rows[2][1]);
++      assert.equal(await list.locator('.quota-detail-row .quota-batt-shell > i').count(),48);
++      if (process.env.TOOTOO_QUOTA_SCREENSHOTS) await list.locator('.quota-inspector').screenshot({path:'/tmp/tootoo61-detail-'+width+'-'+theme+'.png'});
++
+       const bounds=await list.locator(':scope > .quota-inspector').evaluate(panel=>{
+         const rect=e=>e.getBoundingClientRect();
+         const root=rect(panel), list=rect(panel.parentElement);
+@@ -60,7 +73,7 @@ const {webkit} = require('playwright');
+           count:children.length,
+         };
+       });
+-      assert.deepEqual(bounds,{contained:true,stacked:true,fits:true,count:7},
++      assert.deepEqual(bounds,{contained:true,stacked:true,fits:true,count:4},
+         'title, stats, all groups and the pin controls must fit and stack in the actual panel');
+       assert.equal(await list.locator('.quota-detail-back:focus').count(),1);
+       const timers=await list.locator('.quota-detail-row .quota-batt-meta').evaluateAll(xs=>xs.map(x=>getComputedStyle(x).color));
+@@ -72,6 +85,7 @@ const {webkit} = require('playwright');
+       assert.equal(await list.locator('[aria-pressed="true"][data-quota-pin="'+choice+'"]').count(),1);
+       await page.keyboard.press('Escape');
+       assert.equal(await trigger.isVisible(),true);
++      assert.equal(await page.locator('#globalChart').isVisible(),true);
+       assert.equal(await list.locator('.quota-detail-open:focus').count(),1);
+       assert.equal(await list.locator('.quota-inspector').count(),0);
+       assert.equal(await page.locator('#scroll').evaluate(e=>e.scrollTop),scroll);
+diff --git a/ui/index.html b/ui/index.html
+index c100c7a..d8acfab 100644
+--- a/ui/index.html
++++ b/ui/index.html
+@@ -8591,28 +8591,47 @@
+     border:0; border-radius:6px; cursor:pointer; white-space:nowrap; line-height:1.4;
+     background:var(--seg-well); color:var(--ink-soft);
+   }
+-  .quota-detail-back { padding:4px 8px; margin-bottom:9px; font-size:10px; }
+   .quota-detail-open { padding:1px 4px; font-size:8.5px; background:var(--bg-subtle); color:var(--teal); }
+   .quota-detail-open:hover,.quota-detail-back:hover { color:var(--ink); background:var(--surface-2); }
+   .quota-detail-open:focus-visible,.quota-detail-back:focus-visible,.quota-detail-pin:focus-visible { outline:2px solid var(--teal); outline-offset:2px; }
+-  .quota-detail-title { overflow-wrap:anywhere; margin:0; color:var(--ink); font-size:20px; line-height:1.1; letter-spacing:-.03em; }
+-  .quota-detail-caption { color:var(--muted); font-size:10px; margin:3px 0 10px; }
+-  .quota-detail-stats { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; padding:6px;
+-    background:var(--bg-subtle); border-radius:8px; margin:0 0 9px; }
+-  .quota-detail-stats[hidden] { display:none; }
+-  .quota-detail-stat { display:grid; justify-items:center; gap:1px; min-width:0; color:var(--muted); font-size:9px; }
+-  .quota-detail-stat strong { color:var(--ink); font-size:10px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+-  .quota-detail-group { border:1px solid var(--border); border-radius:9px; background:var(--surface); padding:6px 8px 3px; margin-top:7px; }
+-  .quota-detail-group h4 { display:flex; justify-content:space-between; align-items:baseline; gap:4px; font-size:11px; margin:0 0 4px; }
+-  .quota-detail-group h4 span { color:var(--muted); font-size:9px; font-weight:500; }
+-  .quota-detail-row { min-height:29px; display:grid; align-items:center; gap:5px; border-top:1px solid var(--border);
+-    grid-template-columns:minmax(25px,38px) minmax(30px,1fr) max-content minmax(42px,max-content) 23px; }
+-  .quota-detail-row .quota-batt-shell { height:8px; padding:1px; gap:1px; }
++  body.popover-mode[data-pop-tab="overview"]:has(#agentListPop > .quota-inspector) :is(
++    .topbar,#telemetryDeck,#popTabs,.pop-footer,[data-pop-panel~="overview"]:not(#agentCardPop),#agentCardPop > .card-head
++  ) { display:none !important; }
++  body.popover-mode #agentCardPop:has(.quota-inspector) { background:none; border:0; box-shadow:none; padding:0; }
++  .quota-detail-nav { display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--border);
++    padding:7px 1px 9px; margin-bottom:13px; color:var(--ink-soft); font-size:11px; }
++  .quota-detail-back { background:transparent; padding:3px 5px; font-size:11px; }
++  .quota-detail-title { overflow-wrap:anywhere; margin:0; color:var(--ink); font-size:21px; line-height:1.12; letter-spacing:-.03em; }
++  .quota-detail-identity { display:flex; align-items:center; gap:10px; padding:2px; }
++  .quota-detail-icon { display:grid; place-items:center; flex:0 0 33px; height:33px; border-radius:9px;
++    color:var(--ink-soft); background:var(--surface); border:1px solid var(--border); box-shadow:var(--shadow); }
++  .quota-detail-caption { color:var(--ink-soft); font-size:10px; margin:3px 0 0; }
++  .quota-detail-heading { display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin:14px 2px 8px; }
++  .quota-detail-heading h4 { font-size:13px; color:var(--ink); margin:0; }
++  .quota-detail-help { color:var(--ink-soft); font-size:10px; }
++  .quota-detail-board { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; box-shadow:var(--shadow); }
++  .quota-detail-group+.quota-detail-group { border-top:1px solid var(--border); }
++  .quota-detail-group h5 { display:flex; align-items:center; gap:7px; overflow-wrap:anywhere; font-size:12px; margin:0; padding:9px 12px 5px; }
++  .quota-detail-group h5::before { content:""; flex:0 0 6px; height:6px; border-radius:50%; background:var(--good); }
++  .quota-detail-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:9px; padding:0 0 10px; }
++  .quota-detail-row { min-width:0; position:relative; padding:2px 12px 0; display:grid; gap:4px; align-content:start; }
++  .quota-detail-row:nth-child(even) { border-left:1px solid var(--border); }
++  .quota-detail-row .quota-batt-label { padding-right:26px; color:var(--ink-soft); font-size:10px; overflow-wrap:anywhere; }
++  .quota-detail-row .quota-batt-value { font:720 22px/1.1 var(--font-mono); letter-spacing:-.04em; color:var(--ink); text-align:left; }
++  .quota-detail-row .quota-batt-value small { font-size:12px; letter-spacing:0; }
++  .quota-detail-row .quota-batt-meter { width:100%; min-width:0; }
++  .quota-detail-row .quota-batt-shell { height:6px; padding:0; gap:2px; border:0; background:none; }
+   .quota-detail-row .quota-batt-meter::after { display:none; }
+-  .quota-detail-pin { background:none; border:0; cursor:pointer; color:var(--muted); border-radius:5px; padding:3px; display:grid; place-items:center; }
+-  .quota-detail-pin[aria-pressed="true"] { color:var(--teal); background:var(--bg-subtle); }
++  .quota-detail-row .quota-batt-meta { min-width:0; color:var(--ink-soft); font:10px/1.4 var(--font-sans); white-space:normal; text-align:left; }
++  .quota-detail-pin { position:absolute; top:0; right:8px; width:25px; height:25px; background:none; border:0; cursor:pointer;
++    color:var(--ink-soft); border-radius:7px; display:grid; place-items:center; }
+   .quota-detail-pin:hover { color:var(--ink); background:var(--surface-2); }
+-  .quota-detail-help { color:var(--muted); font-size:9px; margin:8px 1px 0; }
++  .quota-detail-pin[aria-pressed="true"] { color:var(--good); background:color-mix(in srgb,var(--good) 10%,var(--surface)); }
++  .quota-detail-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(56px,1fr)); row-gap:6px; padding:8px 0;
++    background:var(--surface-2); border-radius:var(--radius); }
++  .quota-detail-stat { display:grid; justify-items:center; gap:2px; min-width:0; padding:0 3px; color:var(--ink-soft); font-size:9px; text-align:center; }
++  .quota-detail-stat+.quota-detail-stat { border-left:1px solid var(--border); }
++  .quota-detail-stat strong { color:var(--ink); font:700 10px var(--font-mono); overflow-wrap:anywhere; }
+   .agent-item.agent-usage {
+     min-width: 0;
+     display: flex;
+@@ -14416,13 +14435,21 @@ function renderQuotaBattery(tool, label, pools, source = "", heading = "额度",
+   const trigger = multi ? `<button type="button" class="quota-detail-open" aria-label="查看 ${esc(label)}${esc(heading)}明细">明细 ›</button>` : "";
+   const summary = `<div class="quota-battery-line quota-battery-line--${multi ? "compact" : "single"}"><span class="quota-batt-label">${esc(caption)}${inlineGroup}${mark}</span>
+     ${quotaBattery(chosen.remain,12,"",true)}${value(chosen)}${timer(chosen,true)}${trigger}</div>`;
++  const displayLabel = tool==="antigravity" ? label.replace(/\s*\(agy\)$/i,"") : label;
++  const displayPeriod = period => ({周:"每周",日:"每日",月:"每月"}[period] || period.replace(/^(\d+)h$/,"$1 小时"));
++  const detailReset = it => !it.resetAt ? "未提供重置时间" : !/^\d/.test(it.resetAt) || !/[天hm]/.test(it.resetAt) ? it.resetAt :
++    it.resetAt.replace(/(\d+)天/g,"$1 天 ").replace(/(\d+)h/g,"$1 小时 ").replace(/(\d+)m/g,"$1 分 ").trim()+"后重置";
++  const toolMark = tool==="antigravity" ? '<span class="quota-detail-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 30 16 10q4-7 8 0l11 20M9 28q11-12 22 0"/></svg></span>' : "";
+   const template = multi ? `<template data-quota-detail><section class="quota-inspector" aria-label="${esc(label)}${esc(heading)}明细">
+-    <button type="button" class="quota-detail-back">‹ 返回总览</button>
+-    <h3 class="quota-detail-title">${esc(label)}</h3><p class="quota-detail-caption">${esc(heading)}明细${historical ? " · 上次读取" : ""}</p><div class="quota-detail-stats" hidden></div>
+-    ${pools.map(pool=>`<div class="quota-detail-group"><h4>${esc(pool.name)}<span>剩余 / 重置</span></h4>${pool.items.map(it=>`<div class="quota-detail-row"${it.title ? ` title="${esc(it.title)}"` : ""}>
+-      <span class="quota-batt-label">${esc(it.period)}</span>${quotaBattery(it.remain,12,"",true)}${value(it)}${timer(it)}
+-      <button type="button" class="quota-detail-pin" data-quota-pin="${esc(it.key)}" aria-label="固定 ${esc(pool.name)} ${esc(it.period)}到总览" aria-pressed="${pinned && it.key===chosen.key}">${icon}</button></div>`).join("")}</div>`).join("")}
+-    <p class="quota-detail-help">点图钉，把这个额度放到总览。</p></section></template>` : "";
++    <div class="quota-detail-nav"><button type="button" class="quota-detail-back">‹ 工具总览</button><strong>TooToo</strong></div>
++    <div class="quota-detail-identity">${toolMark}<div><h3 class="quota-detail-title">${esc(displayLabel)}</h3><p class="quota-detail-caption">${tool==="antigravity" ? "模型" : ""}${esc(heading)}明细${historical ? " · 上次读取" : ""}</p></div></div>
++    <section aria-label="剩余${esc(heading)}"><div class="quota-detail-heading"><h4>剩余${esc(heading)}</h4><span class="quota-detail-help">点图钉固定到总览</span></div>
++    <div class="quota-detail-board">${pools.map(pool=>`<div class="quota-detail-group"><h5>${esc(pool.name)}</h5><div class="quota-detail-pair">${pool.items.map(it=>`<div class="quota-detail-row"${it.title ? ` title="${esc(it.title)}"` : ""}>
++      <span class="quota-batt-label">${esc(displayPeriod(it.period))}</span>
++      <strong class="quota-batt-value" aria-label="${esc(displayPeriod(it.period))}额度剩余 ${it.remain}%">${it.remain}<small>%</small></strong>
++      ${quotaBattery(it.remain,12,"",true)}<span class="quota-batt-meta"${it.resetAt ? ` title="${esc(it.metaTitle || "额度重置："+it.resetAt)}"` : ""}>${esc(detailReset(it))}</span>
++      <button type="button" class="quota-detail-pin" data-quota-pin="${esc(it.key)}" aria-label="固定 ${esc(pool.name)} ${esc(displayPeriod(it.period))}到总览" aria-pressed="${pinned && it.key===chosen.key}">${icon}</button></div>`).join("")}</div></div>`).join("")}</div></section>
++    <section class="quota-detail-usage" hidden><div class="quota-detail-heading"><h4>使用统计</h4></div><div class="quota-detail-stats"></div></section></section></template>` : "";
+   return `<div class="quota-battery-tray"${multi ? ` data-quota-tool="${esc(tool)}"` : ""}${detailTitle ? ` title="${esc(detailTitle)}"` : ""}>${summary}${template}</div>`;
+ }
+ 
+@@ -14463,7 +14490,7 @@ function mountQuotaDetails(list, rerender, previousFocus) {
+       item.className="quota-detail-stat"; strong.textContent=val;
+       item.append(strong,document.createTextNode(name)); stats.append(item);
+     }
+-    stats.hidden=!stats.childElementCount;
++    detail.querySelector(".quota-detail-usage").hidden=!stats.childElementCount;
+     cards.forEach(card=>{card.hidden=true;});
+     list.append(detail);
+     const back = detail.querySelector(".quota-detail-back");
+@@ -14477,7 +14504,7 @@ function mountQuotaDetails(list, rerender, previousFocus) {
+       rerender();
+     };
+     if (focus==="entry") {
+-      detail.scrollIntoView({block:"nearest"});
++      back.scrollIntoView({block:"nearest"});
+       back.focus({preventScroll:true});
+     } else if (focus?.back) back.focus({preventScroll:true});
+     else if (focus?.key) pins.find(pin=>pin.dataset.quotaPin===focus.key)?.focus({preventScroll:true});
