@@ -44,6 +44,14 @@ test("the quota cell stays free of the local week line", () => {
   assert.match(detail, /本周期本机 <strong>1\.84M<\/strong> Token/);
   assert.match(detail, /quota-local-week-range/);
   assert.equal((detail.match(/class="quota-local-week"/g) || []).length, 1);
+  const rows = detail.split('<div class="quota-detail-row"').slice(1).map(chunk => chunk.split("</div>")[0]);
+  assert.equal(rows.length, 2);
+  assert.ok(rows.every(row => !row.includes("本周期本机")));
+  assert.match(detail, /<\/div><\/div><p class="quota-local-week">本周期本机 <strong>1\.84M<\/strong> Token<span class="quota-local-week-range">/);
+  const css = html.slice(html.indexOf(".quota-local-week {"), html.indexOf(".quota-detail-pin {"));
+  assert.match(css, /\.quota-local-week-range \{[^}]*display:\s*inline/);
+  assert.doesNotMatch(css, /display:\s*block/);
+  assert.match(html, /\.quota-detail-pair:has\(> \.quota-detail-row:only-child\) > \.quota-detail-row \{[^}]*grid-column:\s*1 \/ -1/);
 });
 
 test("an unknown week renders an em dash and a covered zero stays zero", () => {

@@ -1977,29 +1977,34 @@ def _parse_grok_log_quota(ctx: dict[str, Any], ts: float) -> dict[str, Any] | No
     end = parse_iso_ts(period.get("end")) or parse_iso_ts(cfg.get("billingPeriodEnd"))
     if end is None or end <= 0:
         return None
+    period_start = parse_iso_ts(period.get("start"))
     kind = period.get("type")
     if kind == "USAGE_PERIOD_TYPE_WEEKLY":
         ident, minutes, label = "weekly", 10080, "周额度"
     elif kind == "USAGE_PERIOD_TYPE_MONTHLY":
         ident, minutes, label = "monthly", 43200, "月额度"
     else:
-        start = parse_iso_ts(period.get("start"))
-        minutes = round((end - start) / 60) if start is not None and end > start else None
+        minutes = round((end - period_start) / 60) if period_start is not None and end > period_start else None
         ident, label = "current", "当前额度"
     plan = ctx.get("subscriptionTier")
+    bucket = {
+        "id": ident,
+        "key": f"grok:{ident}",
+        "label": label,
+        "window_minutes": minutes,
+        "used_percent": float(max(0, min(100, used))),
+        "resets_at": end,
+    }
+    # Weekly and unknown periods carry the official opening. A later reset
+    # replaces this start, so the next count follows the new cycle immediately.
+    if ident != "monthly" and period_start is not None and period_start < end:
+        bucket["starts_at"] = period_start
     return {
         "source": "session_log",
         "ts": ts,
         "plan": plan.strip() if isinstance(plan, str) else "",
         "unified_billing": cfg.get("isUnifiedBillingUser") is True,
-        "buckets": [{
-            "id": ident,
-            "key": f"grok:{ident}",
-            "label": label,
-            "window_minutes": minutes,
-            "used_percent": float(max(0, min(100, used))),
-            "resets_at": end,
-        }],
+        "buckets": [bucket],
     }
 
 
@@ -3563,14 +3568,32 @@ def _event_tokens(ev: dict[str, Any]) -> int:
     return ev.get("in", 0) + ev.get("out", 0) + ev.get("cr", 0) + ev.get("cw", 0) + ev.get("reason", 0)
 
 
-def _week_bounds(resets_at: Any, now: float) -> tuple[float, float] | None:
-    """Official week is [next reset - 7 days, next reset). An expired reset cannot be used."""
-    if isinstance(resets_at, bool) or not isinstance(resets_at, (int, float)):
+def _finite_stamp(value: Any) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
-    end = float(resets_at)
-    if not math.isfinite(end) or end <= now:
+    stamp = float(value)
+    if not math.isfinite(stamp) or stamp <= 0:
         return None
-    return end - _WEEK_SECONDS, end
+    return stamp
+
+
+def _week_bounds(bucket: dict[str, Any], now: float) -> tuple[float, float] | None:
+    """Current official week, opened the moment resets_at (and Grok's start) move.
+
+    Grok prefers currentPeriod.start. Every other weekly window opens at
+    resets_at minus its window, or 7 days when the length is missing.
+    An expired reset, or a start that is not strictly before the reset, cannot be used.
+    """
+    end = _finite_stamp(bucket.get("resets_at"))
+    if end is None or end <= now:
+        return None
+    start = _finite_stamp(bucket.get("starts_at"))
+    if start is None or start >= end:
+        minutes = _finite_stamp(bucket.get("window_minutes"))
+        start = end - (minutes * 60 if minutes is not None else _WEEK_SECONDS)
+    if start >= end:
+        return None
+    return start, end
 
 
 def _is_weekly_bucket(bucket: Any) -> bool:
@@ -3634,15 +3657,29 @@ def _local_week_record(bucket: dict[str, Any], slot: str | None, start, end, tok
     return row
 
 
-def _annotate_local_weeks(quotas: dict[str, Any], events, *, history_pending: bool, now: float) -> dict[str, Any]:
+def _annotate_local_weeks(
+    quotas: dict[str, Any],
+    events,
+    *,
+    history_pending: bool,
+    history_unavailable: int = 0,
+    now: float,
+) -> dict[str, Any]:
     """Attach this week's local token total. Does not mutate cached quota objects.
 
     Only weekly windows of Codex, Antigravity (Gemini and Claude/GPT), Grok CLI
-    and MiniMax are counted, on [resets_at - 7 days, resets_at). Anything that
-    cannot be counted is tokens=None so the detail can show an em dash.
-    Codex history that is still loading is not counted: the popup does not wait
-    for the archive, and a partial week would look like a real total.
+    and MiniMax are counted. The window is whatever the latest official reset
+    says, so an early renewal drops the previous cycle immediately.
+    tokens is None when the number would be incomplete: Codex history is still
+    loading or has unavailable archive rows, or this tool's own events do not
+    reach back before the window opened. A covered window with no events is 0.
     """
+    if isinstance(events, _RangedEvents):
+        history_pending = history_pending or bool(events.history_pending)
+        history_unavailable = max(int(history_unavailable or 0), int(events.history_unavailable or 0))
+    else:
+        history_unavailable = int(history_unavailable or 0)
+    codex_archive_ready = not history_pending and history_unavailable <= 0
     if not isinstance(quotas, dict):
         return quotas
     plans = []
@@ -3653,9 +3690,10 @@ def _annotate_local_weeks(quotas: dict[str, Any], events, *, history_pending: bo
             continue
         records = []
         for bucket, pool, slot in _weekly_bucket_rows(tool, quota):
-            bounds = _week_bounds(bucket.get("resets_at"), now)
+            bounds = _week_bounds(bucket, now)
             record = _local_week_record(bucket, slot, *(bounds or (None, None)), None)
-            if bounds is not None and not (tool == "codex" and history_pending):
+            # A partial Codex archive must not be presented as the whole week.
+            if bounds is not None and not (tool == "codex" and not codex_archive_ready):
                 record["tokens"] = 0
                 plans.append((tool, pool, bounds[0], bounds[1], record))
             records.append(record)
@@ -3663,15 +3701,16 @@ def _annotate_local_weeks(quotas: dict[str, Any], events, *, history_pending: bo
             annotated[tool] = {**quota, "local_weeks": records}
     if not plans:
         return annotated
-    earliest = min(item[2] for item in plans)
     latest = max(item[3] for item in plans)
-    min_day = datetime.fromtimestamp(earliest).astimezone().date().isoformat()
     max_day = datetime.fromtimestamp(latest).astimezone().date().isoformat()
-    for ev in _iter_window(events, min_day, max_day):
+    earliest: dict[str, float] = {}
+    for ev in _iter_window(events, "0000-01-01", max_day):
         ts = ev.get("ts")
         if isinstance(ts, bool) or not isinstance(ts, (int, float)) or not math.isfinite(ts):
             continue
         tool = ev.get("tool")
+        if tool not in earliest or ts < earliest[tool]:
+            earliest[tool] = ts
         tokens = _event_tokens(ev)
         if not tokens:
             continue
@@ -3682,6 +3721,15 @@ def _annotate_local_weeks(quotas: dict[str, Any], events, *, history_pending: bo
             if pool is not None and model_pool != pool:
                 continue
             record["tokens"] += tokens
+    archive_floor = now - _CODEX_ARCHIVE_DAYS * 86400
+    for tool, _pool, start, _end, record in plans:
+        # Codex's loaded 7-day archive covers a live week. Other tools need one
+        # real event from before the official opening, or the head of the log is missing.
+        covered = tool == "codex" and codex_archive_ready and start >= archive_floor
+        if not covered and earliest.get(tool, start) < start:
+            covered = True
+        if not covered:
+            record["tokens"] = None
     return annotated
 
 
@@ -4220,7 +4268,10 @@ def build_telemetry(
         })
     models_out.sort(key=lambda x: x["tokens"], reverse=True)
 
-    quotas = _annotate_local_weeks(quotas, events, history_pending=history_pending, now=now.timestamp())
+    history_unavailable = events.history_unavailable if isinstance(events, _RangedEvents) else 0
+    quotas = _annotate_local_weeks(
+        quotas, events, history_pending=history_pending,
+        history_unavailable=history_unavailable, now=now.timestamp())
 
     # Show the current quota/budget even when the selected range has no calls.
     quota_only_tools = set()

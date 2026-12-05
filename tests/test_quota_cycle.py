@@ -1,7 +1,11 @@
 import unittest
-from datetime import datetime
+from datetime import datetime, timezone
 
 import scanner
+
+
+def _utc(*parts):
+    return datetime(*parts, tzinfo=timezone.utc).timestamp()
 
 
 def _at(ts, tool="codex", out=0, model="gpt-5", **extra):
@@ -30,9 +34,10 @@ class LocalWeekTests(unittest.TestCase):
         bucket.update(extra)
         return bucket
 
-    def annotate(self, quotas, events, history_pending=False):
+    def annotate(self, quotas, events, history_pending=False, history_unavailable=0):
         return scanner._annotate_local_weeks(
-            quotas, events, history_pending=history_pending, now=self.now)
+            quotas, events, history_pending=history_pending,
+            history_unavailable=history_unavailable, now=self.now)
 
     def test_window_includes_start_and_excludes_reset_across_midnight(self):
         # The reset is three days ahead, so the start falls on an earlier calendar day.
@@ -71,16 +76,23 @@ class LocalWeekTests(unittest.TestCase):
         self.assertEqual(pending["codex"]["local_weeks"][0]["start"], self.start)
         self.assertTrue(all(row["tokens"] is None for row in pending["codex"]["local_weeks"][1:]))
 
-        counted = self.annotate({"mcode": {"buckets": [live]}}, [_at(self.start + 5, tool="mcode", out=4)],
-                                 history_pending=True)
+        counted = self.annotate({"mcode": {"buckets": [live]}}, [
+            _at(self.start - 5, tool="mcode", out=1),
+            _at(self.start + 5, tool="mcode", out=4),
+        ], history_pending=True)
         self.assertEqual(counted["mcode"]["local_weeks"][0]["tokens"], 4)
 
-    def test_empty_covered_window_is_zero(self):
-        row = self.annotate({"grok": {"buckets": [{
-            "id": "weekly", "key": "grok:weekly", "window_minutes": 10080, "resets_at": self.end,
-        }]}}, [])["grok"]["local_weeks"][0]
-        self.assertEqual(row["tokens"], 0)
-        self.assertEqual(row["key"], "grok:weekly")
+    def test_empty_log_is_unknown_until_an_event_proves_coverage(self):
+        bucket = {"id": "weekly", "key": "grok:weekly", "window_minutes": 10080, "resets_at": self.end}
+        empty = self.annotate({"grok": {"buckets": [bucket]}}, [])["grok"]["local_weeks"][0]
+        self.assertIsNone(empty["tokens"])
+        self.assertEqual(empty["key"], "grok:weekly")
+        # A zero-token event before the opening still proves the log reaches it.
+        covered = self.annotate({"grok": {"buckets": [bucket]}}, [
+            _at(self.start - 1, tool="grok", out=0),
+        ])["grok"]["local_weeks"][0]
+        self.assertEqual(covered["tokens"], 0)
+        self.assertEqual(covered["start"], self.start)
 
     def test_grok_month_and_minimax_five_hour_are_skipped(self):
         quotas = {
@@ -91,7 +103,9 @@ class LocalWeekTests(unittest.TestCase):
             ]},
         }
         result = self.annotate(quotas, [
+            _at(self.start - 1, tool="grok", out=1),
             _at(self.start + 1, tool="grok", out=8),
+            _at(self.start - 1, tool="mcode", out=1),
             _at(self.start + 1, tool="mcode", out=6),
         ])
         self.assertNotIn("local_weeks", result["grok"])
@@ -125,6 +139,81 @@ class LocalWeekTests(unittest.TestCase):
         ranged.seal()
         row = self.annotate({"codex": {"primary": self.week()}}, ranged)["codex"]["local_weeks"][0]
         self.assertEqual(row["tokens"], 104)
+
+    def test_unavailable_codex_archive_is_unknown_without_blocking_other_tools(self):
+        ranged = scanner._RangedEvents(history_unavailable=2)
+        ranged.add_hot(0, [_at(self.start + 5, out=50)])
+        ranged.seal()
+        codex = self.annotate({"codex": {"primary": self.week()}}, ranged)["codex"]["local_weeks"][0]
+        self.assertIsNone(codex["tokens"])
+        self.assertEqual(codex["start"], self.start)
+        counted = self.annotate(
+            {"mcode": {"buckets": [self.week(key="mcode::10080")]}},
+            [_at(self.start - 2, tool="mcode", out=1), _at(self.start + 5, tool="mcode", out=4)],
+            history_unavailable=2,
+        )["mcode"]["local_weeks"][0]
+        self.assertEqual(counted["tokens"], 4)
+
+    def test_log_that_starts_inside_the_window_is_unknown(self):
+        bucket = {"id": "weekly", "key": "grok:weekly", "window_minutes": 10080, "resets_at": self.end}
+        late = self.annotate({"grok": {"buckets": [bucket]}}, [
+            _at(self.start, tool="grok", out=9),
+            _at(self.start + 10, tool="grok", out=4),
+        ])["grok"]["local_weeks"][0]
+        self.assertIsNone(late["tokens"])
+        covered = self.annotate({"grok": {"buckets": [bucket]}}, [
+            _at(self.start - 1, tool="grok", out=0),
+            _at(self.start + 10, tool="grok", out=4),
+        ])["grok"]["local_weeks"][0]
+        self.assertEqual(covered["tokens"], 4)
+
+    def test_early_official_reset_drops_the_previous_cycle(self):
+        # Original week would have been Dec 1 12:00 → Dec 8 12:00. On Dec 5 the
+        # official reset moves to Dec 12, so the new window opens at Dec 5 12:00.
+        now = _utc(2026, 12, 5, 12, 0)
+        new_end = _utc(2026, 12, 12, 12, 0)
+        new_start = new_end - scanner._WEEK_SECONDS
+        self.assertEqual(new_start, now)
+        events = [
+            _at(_utc(2026, 12, 1, 12, 0), tool="mcode", out=100),
+            _at(_utc(2026, 12, 5, 11, 0), tool="mcode", out=40),
+            _at(new_start, tool="mcode", out=7),
+            _at(_utc(2026, 12, 7, 12, 0), tool="mcode", out=3),
+            _at(new_end, tool="mcode", out=9),
+        ]
+        row = scanner._annotate_local_weeks(
+            {"mcode": {"buckets": [self.week(key="mcode::10080", resets_at=new_end)]}},
+            events, history_pending=False, now=now,
+        )["mcode"]["local_weeks"][0]
+        self.assertEqual(row["start"], new_start)
+        self.assertEqual(row["end"], new_end)
+        self.assertEqual(row["tokens"], 10)
+
+    def test_grok_official_start_wins_over_the_seven_day_fallback(self):
+        now = _utc(2026, 12, 5, 12, 0)
+        new_end = _utc(2026, 12, 12, 12, 0)
+        official = _utc(2026, 12, 6, 9, 0)
+        self.assertNotEqual(official, new_end - scanner._WEEK_SECONDS)
+        events = [
+            _at(_utc(2026, 12, 4, 12, 0), tool="grok", out=1),
+            _at(_utc(2026, 12, 5, 18, 0), tool="grok", out=50),
+            _at(official, tool="grok", out=9),
+        ]
+        bucket = {
+            "id": "weekly", "key": "grok:weekly", "window_minutes": 10080,
+            "resets_at": new_end, "starts_at": official,
+        }
+        row = scanner._annotate_local_weeks(
+            {"grok": {"buckets": [bucket]}}, events, history_pending=False, now=now,
+        )["grok"]["local_weeks"][0]
+        self.assertEqual(row["start"], official)
+        self.assertEqual(row["tokens"], 9)
+        invalid = dict(bucket, starts_at=new_end)
+        fallback = scanner._annotate_local_weeks(
+            {"grok": {"buckets": [invalid]}}, events, history_pending=False, now=now,
+        )["grok"]["local_weeks"][0]
+        self.assertEqual(fallback["start"], new_end - scanner._WEEK_SECONDS)
+        self.assertEqual(fallback["tokens"], 59)
 
 
 if __name__ == "__main__":

@@ -8614,6 +8614,8 @@
   .quota-detail-group h5 { display:flex; align-items:center; gap:7px; overflow-wrap:anywhere; font-size:12px; margin:0; padding:9px 12px 5px; }
   .quota-detail-group h5::before { content:""; flex:0 0 6px; height:6px; border-radius:50%; background:var(--good); }
   .quota-detail-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:9px; padding:0 0 10px; }
+  .quota-detail-pair:has(> .quota-detail-row:only-child) > .quota-detail-row { grid-column:1 / -1; }
+  .quota-detail-group:has(> .quota-local-week) > .quota-detail-pair { padding-bottom:2px; }
   .quota-detail-row { min-width:0; position:relative; padding:2px 12px 0; display:grid; gap:4px; align-content:start; }
   .quota-detail-row:nth-child(even) { border-left:1px solid var(--border); }
   .quota-detail-row .quota-batt-label { padding-right:26px; color:var(--ink-soft); font-size:10px; overflow-wrap:anywhere; }
@@ -8623,9 +8625,9 @@
   .quota-detail-row .quota-batt-shell { height:6px; padding:0; gap:2px; border:0; background:none; }
   .quota-detail-row .quota-batt-meter::after { display:none; }
   .quota-detail-row .quota-batt-meta { min-width:0; color:var(--ink-soft); font:10px/1.4 var(--font-sans); white-space:normal; text-align:left; }
-  .quota-local-week { margin:1px 0 0; color:var(--ink-soft); font-size:10px; line-height:1.35; }
-  .quota-local-week strong { color:var(--ink); font:700 11px var(--font-mono); letter-spacing:-.02em; }
-  .quota-local-week-range { display:block; color:var(--muted); font:9px/1.35 var(--font-mono); font-variant-numeric:tabular-nums; }
+  .quota-local-week { margin:0 12px 8px; color:var(--ink-soft); font:10px/1.4 var(--font-sans); }
+  .quota-local-week strong { color:var(--ink); font:650 10px var(--font-mono); letter-spacing:-.02em; }
+  .quota-local-week-range { display:inline; margin-left:8px; color:var(--muted); font:500 9px/1.4 var(--font-mono); font-variant-numeric:tabular-nums; }
   .quota-detail-pin { position:absolute; top:0; right:8px; width:25px; height:25px; background:none; border:0; cursor:pointer;
     color:var(--ink-soft); border-radius:7px; display:grid; place-items:center; }
   .quota-detail-pin:hover { color:var(--ink); background:var(--surface-2); }
@@ -14522,7 +14524,7 @@ function renderQuotaBattery(tool, label, pools, source = "", heading = "额度",
       <span class="quota-batt-label">${esc(displayPeriod(it.period))}</span>
       <strong class="quota-batt-value" aria-label="${esc(displayPeriod(it.period))}额度剩余 ${it.remain}%">${it.remain}<small>%</small></strong>
       ${quotaBattery(it.remain,12,"",true)}<span class="quota-batt-meta"${it.resetAt ? ` title="${esc(it.metaTitle || "额度重置："+it.resetAt)}"` : ""}>${esc(detailReset(it))}</span>
-      <button type="button" class="quota-detail-pin" data-quota-pin="${esc(it.key)}" aria-label="固定 ${esc(pool.name)} ${esc(displayPeriod(it.period))}到总览" aria-pressed="${pinned && it.key===chosen.key}">${icon}</button>${quotaLocalWeekHtml(it.localWeek)}</div>`).join("")}</div></div>`).join("")}</div></section>
+      <button type="button" class="quota-detail-pin" data-quota-pin="${esc(it.key)}" aria-label="固定 ${esc(pool.name)} ${esc(displayPeriod(it.period))}到总览" aria-pressed="${pinned && it.key===chosen.key}">${icon}</button></div>`).join("")}</div>${pool.items.map(it=>quotaLocalWeekHtml(it.localWeek)).join("")}</div>`).join("")}</div></section>
     <section class="quota-detail-usage" hidden><div class="quota-detail-heading"><h4>使用统计</h4></div><div class="quota-detail-stats"></div></section></section></template>` : "";
   return `<div class="quota-battery-tray"${showDetail ? ` data-quota-tool="${esc(tool)}"` : ""}${detailTitle ? ` title="${esc(detailTitle)}"` : ""}>${summary}${template}</div>`;
 }
