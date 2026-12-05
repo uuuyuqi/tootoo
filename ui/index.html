@@ -8591,28 +8591,47 @@
     border:0; border-radius:6px; cursor:pointer; white-space:nowrap; line-height:1.4;
     background:var(--seg-well); color:var(--ink-soft);
   }
-  .quota-detail-back { padding:4px 8px; margin-bottom:9px; font-size:10px; }
   .quota-detail-open { padding:1px 4px; font-size:8.5px; background:var(--bg-subtle); color:var(--teal); }
   .quota-detail-open:hover,.quota-detail-back:hover { color:var(--ink); background:var(--surface-2); }
   .quota-detail-open:focus-visible,.quota-detail-back:focus-visible,.quota-detail-pin:focus-visible { outline:2px solid var(--teal); outline-offset:2px; }
-  .quota-detail-title { overflow-wrap:anywhere; margin:0; color:var(--ink); font-size:20px; line-height:1.1; letter-spacing:-.03em; }
-  .quota-detail-caption { color:var(--muted); font-size:10px; margin:3px 0 10px; }
-  .quota-detail-stats { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; padding:6px;
-    background:var(--bg-subtle); border-radius:8px; margin:0 0 9px; }
-  .quota-detail-stats[hidden] { display:none; }
-  .quota-detail-stat { display:grid; justify-items:center; gap:1px; min-width:0; color:var(--muted); font-size:9px; }
-  .quota-detail-stat strong { color:var(--ink); font-size:10px; font-variant-numeric:tabular-nums; white-space:nowrap; }
-  .quota-detail-group { border:1px solid var(--border); border-radius:9px; background:var(--surface); padding:6px 8px 3px; margin-top:7px; }
-  .quota-detail-group h4 { display:flex; justify-content:space-between; align-items:baseline; gap:4px; font-size:11px; margin:0 0 4px; }
-  .quota-detail-group h4 span { color:var(--muted); font-size:9px; font-weight:500; }
-  .quota-detail-row { min-height:29px; display:grid; align-items:center; gap:5px; border-top:1px solid var(--border);
-    grid-template-columns:minmax(25px,38px) minmax(30px,1fr) max-content minmax(42px,max-content) 23px; }
-  .quota-detail-row .quota-batt-shell { height:8px; padding:1px; gap:1px; }
+  body.popover-mode[data-pop-tab="overview"]:has(#agentListPop > .quota-inspector) :is(
+    .topbar,#telemetryDeck,#popTabs,.pop-footer,[data-pop-panel~="overview"]:not(#agentCardPop),#agentCardPop > .card-head
+  ) { display:none !important; }
+  body.popover-mode #agentCardPop:has(.quota-inspector) { background:none; border:0; box-shadow:none; padding:0; }
+  .quota-detail-nav { display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--border);
+    padding:7px 1px 9px; margin-bottom:13px; color:var(--ink-soft); font-size:11px; }
+  .quota-detail-back { background:transparent; padding:3px 5px; font-size:11px; }
+  .quota-detail-title { overflow-wrap:anywhere; margin:0; color:var(--ink); font-size:21px; line-height:1.12; letter-spacing:-.03em; }
+  .quota-detail-identity { display:flex; align-items:center; gap:10px; padding:2px; }
+  .quota-detail-icon { display:grid; place-items:center; flex:0 0 33px; height:33px; border-radius:9px;
+    color:var(--ink-soft); background:var(--surface); border:1px solid var(--border); box-shadow:var(--shadow); }
+  .quota-detail-caption { color:var(--ink-soft); font-size:10px; margin:3px 0 0; }
+  .quota-detail-heading { display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin:14px 2px 8px; }
+  .quota-detail-heading h4 { font-size:13px; color:var(--ink); margin:0; }
+  .quota-detail-help { color:var(--ink-soft); font-size:10px; }
+  .quota-detail-board { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; box-shadow:var(--shadow); }
+  .quota-detail-group+.quota-detail-group { border-top:1px solid var(--border); }
+  .quota-detail-group h5 { display:flex; align-items:center; gap:7px; overflow-wrap:anywhere; font-size:12px; margin:0; padding:9px 12px 5px; }
+  .quota-detail-group h5::before { content:""; flex:0 0 6px; height:6px; border-radius:50%; background:var(--good); }
+  .quota-detail-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:9px; padding:0 0 10px; }
+  .quota-detail-row { min-width:0; position:relative; padding:2px 12px 0; display:grid; gap:4px; align-content:start; }
+  .quota-detail-row:nth-child(even) { border-left:1px solid var(--border); }
+  .quota-detail-row .quota-batt-label { padding-right:26px; color:var(--ink-soft); font-size:10px; overflow-wrap:anywhere; }
+  .quota-detail-row .quota-batt-value { font:720 22px/1.1 var(--font-mono); letter-spacing:-.04em; color:var(--ink); text-align:left; }
+  .quota-detail-row .quota-batt-value small { font-size:12px; letter-spacing:0; }
+  .quota-detail-row .quota-batt-meter { width:100%; min-width:0; }
+  .quota-detail-row .quota-batt-shell { height:6px; padding:0; gap:2px; border:0; background:none; }
   .quota-detail-row .quota-batt-meter::after { display:none; }
-  .quota-detail-pin { background:none; border:0; cursor:pointer; color:var(--muted); border-radius:5px; padding:3px; display:grid; place-items:center; }
-  .quota-detail-pin[aria-pressed="true"] { color:var(--teal); background:var(--bg-subtle); }
+  .quota-detail-row .quota-batt-meta { min-width:0; color:var(--ink-soft); font:10px/1.4 var(--font-sans); white-space:normal; text-align:left; }
+  .quota-detail-pin { position:absolute; top:0; right:8px; width:25px; height:25px; background:none; border:0; cursor:pointer;
+    color:var(--ink-soft); border-radius:7px; display:grid; place-items:center; }
   .quota-detail-pin:hover { color:var(--ink); background:var(--surface-2); }
-  .quota-detail-help { color:var(--muted); font-size:9px; margin:8px 1px 0; }
+  .quota-detail-pin[aria-pressed="true"] { color:var(--good); background:color-mix(in srgb,var(--good) 10%,var(--surface)); }
+  .quota-detail-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(56px,1fr)); row-gap:6px; padding:8px 0;
+    background:var(--surface-2); border-radius:var(--radius); }
+  .quota-detail-stat { display:grid; justify-items:center; gap:2px; min-width:0; padding:0 3px; color:var(--ink-soft); font-size:9px; text-align:center; }
+  .quota-detail-stat+.quota-detail-stat { border-left:1px solid var(--border); }
+  .quota-detail-stat strong { color:var(--ink); font:700 10px var(--font-mono); overflow-wrap:anywhere; }
   .agent-item.agent-usage {
     min-width: 0;
     display: flex;
@@ -14416,13 +14435,21 @@ function renderQuotaBattery(tool, label, pools, source = "", heading = "额度",
   const trigger = multi ? `<button type="button" class="quota-detail-open" aria-label="查看 ${esc(label)}${esc(heading)}明细">明细 ›</button>` : "";
   const summary = `<div class="quota-battery-line quota-battery-line--${multi ? "compact" : "single"}"><span class="quota-batt-label">${esc(caption)}${inlineGroup}${mark}</span>
     ${quotaBattery(chosen.remain,12,"",true)}${value(chosen)}${timer(chosen,true)}${trigger}</div>`;
+  const displayLabel = tool==="antigravity" ? label.replace(/\s*\(agy\)$/i,"") : label;
+  const displayPeriod = period => ({周:"每周",日:"每日",月:"每月"}[period] || period.replace(/^(\d+)h$/,"$1 小时"));
+  const detailReset = it => !it.resetAt ? "未提供重置时间" : !/^\d/.test(it.resetAt) || !/[天hm]/.test(it.resetAt) ? it.resetAt :
+    it.resetAt.replace(/(\d+)天/g,"$1 天 ").replace(/(\d+)h/g,"$1 小时 ").replace(/(\d+)m/g,"$1 分 ").trim()+"后重置";
+  const toolMark = tool==="antigravity" ? '<span class="quota-detail-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 30 16 10q4-7 8 0l11 20M9 28q11-12 22 0"/></svg></span>' : "";
   const template = multi ? `<template data-quota-detail><section class="quota-inspector" aria-label="${esc(label)}${esc(heading)}明细">
-    <button type="button" class="quota-detail-back">‹ 返回总览</button>
-    <h3 class="quota-detail-title">${esc(label)}</h3><p class="quota-detail-caption">${esc(heading)}明细${historical ? " · 上次读取" : ""}</p><div class="quota-detail-stats" hidden></div>
-    ${pools.map(pool=>`<div class="quota-detail-group"><h4>${esc(pool.name)}<span>剩余 / 重置</span></h4>${pool.items.map(it=>`<div class="quota-detail-row"${it.title ? ` title="${esc(it.title)}"` : ""}>
-      <span class="quota-batt-label">${esc(it.period)}</span>${quotaBattery(it.remain,12,"",true)}${value(it)}${timer(it)}
-      <button type="button" class="quota-detail-pin" data-quota-pin="${esc(it.key)}" aria-label="固定 ${esc(pool.name)} ${esc(it.period)}到总览" aria-pressed="${pinned && it.key===chosen.key}">${icon}</button></div>`).join("")}</div>`).join("")}
-    <p class="quota-detail-help">点图钉，把这个额度放到总览。</p></section></template>` : "";
+    <div class="quota-detail-nav"><button type="button" class="quota-detail-back">‹ 工具总览</button><strong>TooToo</strong></div>
+    <div class="quota-detail-identity">${toolMark}<div><h3 class="quota-detail-title">${esc(displayLabel)}</h3><p class="quota-detail-caption">${tool==="antigravity" ? "模型" : ""}${esc(heading)}明细${historical ? " · 上次读取" : ""}</p></div></div>
+    <section aria-label="剩余${esc(heading)}"><div class="quota-detail-heading"><h4>剩余${esc(heading)}</h4><span class="quota-detail-help">点图钉固定到总览</span></div>
+    <div class="quota-detail-board">${pools.map(pool=>`<div class="quota-detail-group"><h5>${esc(pool.name)}</h5><div class="quota-detail-pair">${pool.items.map(it=>`<div class="quota-detail-row"${it.title ? ` title="${esc(it.title)}"` : ""}>
+      <span class="quota-batt-label">${esc(displayPeriod(it.period))}</span>
+      <strong class="quota-batt-value" aria-label="${esc(displayPeriod(it.period))}额度剩余 ${it.remain}%">${it.remain}<small>%</small></strong>
+      ${quotaBattery(it.remain,12,"",true)}<span class="quota-batt-meta"${it.resetAt ? ` title="${esc(it.metaTitle || "额度重置："+it.resetAt)}"` : ""}>${esc(detailReset(it))}</span>
+      <button type="button" class="quota-detail-pin" data-quota-pin="${esc(it.key)}" aria-label="固定 ${esc(pool.name)} ${esc(displayPeriod(it.period))}到总览" aria-pressed="${pinned && it.key===chosen.key}">${icon}</button></div>`).join("")}</div></div>`).join("")}</div></section>
+    <section class="quota-detail-usage" hidden><div class="quota-detail-heading"><h4>使用统计</h4></div><div class="quota-detail-stats"></div></section></section></template>` : "";
   return `<div class="quota-battery-tray"${multi ? ` data-quota-tool="${esc(tool)}"` : ""}${detailTitle ? ` title="${esc(detailTitle)}"` : ""}>${summary}${template}</div>`;
 }
 
@@ -14463,7 +14490,7 @@ function mountQuotaDetails(list, rerender, previousFocus) {
       item.className="quota-detail-stat"; strong.textContent=val;
       item.append(strong,document.createTextNode(name)); stats.append(item);
     }
-    stats.hidden=!stats.childElementCount;
+    detail.querySelector(".quota-detail-usage").hidden=!stats.childElementCount;
     cards.forEach(card=>{card.hidden=true;});
     list.append(detail);
     const back = detail.querySelector(".quota-detail-back");
@@ -14477,7 +14504,7 @@ function mountQuotaDetails(list, rerender, previousFocus) {
       rerender();
     };
     if (focus==="entry") {
-      detail.scrollIntoView({block:"nearest"});
+      back.scrollIntoView({block:"nearest"});
       back.focus({preventScroll:true});
     } else if (focus?.back) back.focus({preventScroll:true});
     else if (focus?.key) pins.find(pin=>pin.dataset.quotaPin===focus.key)?.focus({preventScroll:true});

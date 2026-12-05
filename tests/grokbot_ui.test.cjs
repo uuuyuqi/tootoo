@@ -258,7 +258,7 @@ test('MiniMax card uses official window data, not the local usage percentage', (
   f.ctx.renderAgents({kpi:{tokens:2000},tools:[tool]});
   const card = f.nodes.agentListPop.innerHTML;
   assert.match(card, /agent-plan" title="Plus"/);
-  assert.match(card, /aria-label="5h额度剩余 73%"/);
+  assert.match(card, /aria-label="5 小时额度剩余 73%"/);
   assert.match(card, /aria-label="周额度剩余 0%"/);
   assert.match(card, /MiniMax 官方额度/);
 });

@@ -47,8 +47,8 @@ test('official AGY rows show plain-text periods; missing reset leaves no fake da
     assert.match(node.innerHTML, source==="local" ? /class="quota-list"/ : /class="quota-battery-tray"/);
     assert.doesNotMatch(node.innerHTML, /agy-quota-period/);
     assert.match(node.innerHTML,/Claude and GPT models · Weekly/); // original tooltip
-    assert.equal(node.innerHTML.includes('<h4>Claude / GPT<span>'), aligned);
-    assert.equal(node.innerHTML.includes('<h4>Gemini<span>'), aligned);
+    assert.equal(node.innerHTML.includes('<h5>Claude / GPT</h5>'), aligned);
+    assert.equal(node.innerHTML.includes('<h5>Gemini</h5>'), aligned);
     assert.match(node.innerHTML,/(?:周额度剩余 100%|剩<\/span> <span class="quota-pct-value">100%)/);
     assert.equal(((node.innerHTML.split("<template")[1] || node.innerHTML).match(/title="额度重置/g)||[]).length,source==="local" ? 2 : 1);
   }
@@ -290,10 +290,10 @@ test('official AGY pairs each model without hiding unmatched windows or inventin
   };
   const grouped = render([['gemini_7d',29,10], ['gemini_5h',4], ['cg_7d',20], ['cg_5h',0], ['argon_7d',100]]);
   assert.equal((grouped.match(/class="quota-detail-group"/g)||[]).length,3);
-  assert.match(grouped, /Gemini<span>[\s\S]*5h额度剩余 96%[\s\S]*周额度剩余 71%/);
-  assert.match(grouped, /Claude \/ GPT<span>[\s\S]*5h额度剩余 100%[\s\S]*周额度剩余 80%/);
+  assert.match(grouped, /Gemini<\/h5>[\s\S]*5 小时额度剩余 96%[\s\S]*每周额度剩余 71%/);
+  assert.match(grouped, /Claude \/ GPT<\/h5>[\s\S]*5 小时额度剩余 100%[\s\S]*每周额度剩余 80%/);
   assert.equal((grouped.match(/title="额度重置/g)||[]).length,1);
-  assert.match(grouped, /quota-detail-group"><h4>Gemini 4 Argon[\s\S]*周额度剩余 0%/);
+  assert.match(grouped, /quota-detail-group"><h5>Gemini 4 Argon[\s\S]*每周额度剩余 0%/);
   const single = render([['cg_5h',0]]);
   assert.doesNotMatch(single,/title="额度重置|Gemini 4 Argon/);
   assert.equal((single.match(/class="quota-batt-shell"/g)||[]).length,1);

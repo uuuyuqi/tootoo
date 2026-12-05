@@ -34,7 +34,7 @@ test("single quota uses a fixed battery; multiple windows use a separate detail 
   prefs.delete("tootoo_qfold_codex");
   const multi=draw(buckets);
   assert.match(multi,/class="quota-detail-open"/);
-  assert.deepEqual([...multi.matchAll(/aria-label="([^"]+额度剩余 \d+%)"/g)].map(x=>x[1]),["月额度剩余 28%","5h额度剩余 95%","周额度剩余 88%","月额度剩余 28%"]);
+  assert.deepEqual([...multi.matchAll(/aria-label="([^"]+额度剩余 \d+%)"/g)].map(x=>x[1]),["月额度剩余 28%","5 小时额度剩余 95%","每周额度剩余 88%","每月额度剩余 28%"]);
   assert.equal([...multi.matchAll(/title="额度重置/g)].length,1);
   assert.match(multi,/template data-quota-detail/);
   assert.equal(ctx.quotaLedgerPeriod({window_minutes:43200}),"30天");
@@ -74,7 +74,7 @@ test("detail pins have an explicit state and do not replace reset timers",()=>{
   const markup=ctx.renderQuotaBattery("codex","Codex",ctx.quotaBatteryPools(buckets,false,"Codex")).split("<template")[1];
   assert.equal((markup.match(/class="quota-detail-pin"/g)||[]).length,3);
   assert.match(markup,/class="quota-batt-meta" title="额度重置：123">123<\/span>\s*<button[^>]*data-quota-pin="10080"[^>]*aria-pressed="true"/);
-  assert.match(markup,/class="quota-batt-meta"><\/span>\s*<button[^>]*data-quota-pin="300"/);
+  assert.match(markup,/class="quota-batt-meta">未提供重置时间<\/span>\s*<button[^>]*data-quota-pin="300"/);
   assert.doesNotMatch(markup,/quota-batt-reveal/);
 });
 
