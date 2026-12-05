@@ -118,30 +118,14 @@ const {webkit} = require('playwright');
     assert.equal(box[0].y,box[1].y);
     assert.equal(box[0].x,box[2].x);
     assert.ok(box[1].x>box[0].x && box[1].width===box[0].width);
-    const weekly = list.locator('.quota-batt-window', {has:page.locator('[aria-pressed="true"]')}).first();
-    const pin = weekly.locator('.quota-batt-pin');
-    const timer = weekly.locator('.quota-batt-meta');
-    assert.equal(await pin.evaluate(n=>getComputedStyle(n).opacity),'0');
-    const normalTimer = list.locator('.quota-batt-window', {
-      has:page.locator('.quota-batt-pin[aria-pressed="false"]')
-    }).locator('.quota-batt-meta').first();
-    assert.equal(await timer.evaluate(n=>getComputedStyle(n).color),
-      await normalTimer.evaluate(n=>getComputedStyle(n).color), 'fixed timer uses normal countdown color');
-    const marker = weekly.locator('.quota-batt-pin-mark');
-    assert.equal(await marker.isVisible(),true);
-    assert.ok(await timer.evaluate(n=>n.scrollWidth <= n.clientWidth), 'countdown fits beside the pin and percentage');
-    await weekly.hover();
-    assert.equal(await pin.evaluate(n=>getComputedStyle(n).opacity),'1');
-    assert.equal(await timer.evaluate(n=>getComputedStyle(n).visibility),'hidden');
-    assert.equal(await marker.isVisible(),false);
-    const narrow = await list.locator('.quota-battery-line:not(.quota-battery-line--status), .quota-batt-pool .quota-batt-window').evaluateAll(rows =>
-      rows.every(row=>{
-        const meter=row.querySelector('.quota-batt-meter').getBoundingClientRect();
-        const label=row.querySelector('.quota-batt-label').getBoundingClientRect();
-        const r=row.getBoundingClientRect();
-        return meter.y>=label.bottom && Math.abs(meter.width-r.width)<0.7;
-      }));
-    assert.ok(narrow,'single, folded and multi-pool meters span the complete second row');
+    const [first,second,third] = await Promise.all([0,1,2].map(i=>cards.nth(i).boundingBox()));
+    assert.equal(first.height,second.height,"summary row stays aligned");
+    assert.ok(Math.abs(third.y - (first.y + first.height + 8)) < 1,"rows have only the grid gutter");
+    const singles = list.locator('.quota-battery-line--single');
+    assert.equal(await singles.count(), 3);
+    assert.equal(await singles.locator('button').count(), 0);
+    assert.equal(await list.locator('.quota-detail-open').count(), 1);
+    assert.equal(await singles.first().locator('.quota-batt-shell > i').count(), 12);
     await list.evaluate(n=>[...n.children].slice(1).forEach(c=>c.remove()));
     const cardWidth = (await cards.first().boundingBox()).width;
     assert.equal(cardWidth,(await list.boundingBox()).width);
@@ -158,7 +142,7 @@ const {webkit} = require('playwright');
     assert.equal(await page.locator('.tc-label-short').isVisible(),false);
     assert.ok((await page.locator('#agentList .agent-usage').nth(1).boundingBox()).x >
       (await page.locator('#agentList .agent-usage').first().boundingBox()).x);
-    console.log('PASS: 452px telemetry deck, contained carrot, Bento quotas, pin swap, solo/filter, desktop dark layout');
+    console.log('PASS: 452px telemetry deck, contained carrot, stable quota cards, solo/filter, desktop dark layout');
   } finally {
     await browser.close();
   }

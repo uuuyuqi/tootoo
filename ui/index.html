@@ -8584,9 +8584,35 @@
   .agent-list > .empty {
     grid-column: 1 / -1;
   }
-  .agent-list > .agent-item:only-child {
-    grid-column: 1 / -1;
+  .agent-list > .agent-item:only-child { grid-column: 1 / -1; }
+  .agent-list > .agent-item[hidden] { display:none !important; }
+  .quota-detail { grid-column:1 / -1; min-width:0; padding:2px 0; }
+  .quota-detail-back,.quota-detail-open {
+    border:0; border-radius:6px; cursor:pointer; white-space:nowrap; line-height:1.4;
+    background:var(--seg-well); color:var(--ink-soft);
   }
+  .quota-detail-back { padding:4px 8px; margin-bottom:9px; font-size:10px; }
+  .quota-detail-open { padding:1px 4px; font-size:8.5px; background:var(--bg-subtle); color:var(--teal); }
+  .quota-detail-open:hover,.quota-detail-back:hover { color:var(--ink); background:var(--surface-2); }
+  .quota-detail-open:focus-visible,.quota-detail-back:focus-visible,.quota-detail-pin:focus-visible { outline:2px solid var(--teal); outline-offset:2px; }
+  .quota-detail-title { margin:0; color:var(--ink); font-size:20px; line-height:1.1; letter-spacing:-.03em; }
+  .quota-detail-caption { color:var(--muted); font-size:10px; margin:3px 0 10px; }
+  .quota-detail-stats { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; padding:6px;
+    background:var(--bg-subtle); border-radius:8px; margin:0 0 9px; }
+  .quota-detail-stats[hidden] { display:none; }
+  .quota-detail-stat { display:grid; justify-items:center; gap:1px; min-width:0; color:var(--muted); font-size:9px; }
+  .quota-detail-stat strong { color:var(--ink); font-size:10px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .quota-detail-group { border:1px solid var(--border); border-radius:9px; background:var(--surface); padding:6px 8px 3px; margin-top:7px; }
+  .quota-detail-group h4 { display:flex; justify-content:space-between; align-items:baseline; gap:4px; font-size:11px; margin:0 0 4px; }
+  .quota-detail-group h4 span { color:var(--muted); font-size:9px; font-weight:500; }
+  .quota-detail-row { min-height:29px; display:grid; align-items:center; gap:5px; border-top:1px solid var(--border);
+    grid-template-columns:minmax(25px,38px) minmax(30px,1fr) max-content minmax(42px,max-content) 23px; }
+  .quota-detail-row .quota-batt-shell { height:8px; padding:1px; gap:1px; }
+  .quota-detail-row .quota-batt-meter::after { display:none; }
+  .quota-detail-pin { background:none; border:0; cursor:pointer; color:var(--muted); border-radius:5px; padding:3px; display:grid; place-items:center; }
+  .quota-detail-pin[aria-pressed="true"] { color:var(--teal); background:var(--bg-subtle); }
+  .quota-detail-pin:hover { color:var(--ink); background:var(--surface-2); }
+  .quota-detail-help { color:var(--muted); font-size:9px; margin:8px 1px 0; }
   .agent-item.agent-usage {
     min-width: 0;
     display: flex;
@@ -8755,67 +8781,8 @@
     font-size: 10.5px;
   }
 
-  /* Grok Bot 2-Column Tile Harmony */
-  .agent-item[data-agent="grokbot"] .agent-plan {
-    max-width: 68%;
-  }
-  .agent-item[data-agent="grokbot"] .grokbot-stats {
-    gap: 0;
-    margin-top: 2px;
-  }
-  .agent-item[data-agent="grokbot"] .grokbot-stats .stat-cell {
-    padding: 1px 8px;
-  }
-  .agent-item[data-agent="grokbot"] .grokbot-stats .stat-cell:first-child {
-    padding-left: 0;
-  }
-  .agent-item[data-agent="grokbot"] .grokbot-stats .stat-cell:last-child {
-    padding-right: 0;
-  }
-  .agent-list:not(:has(> .agent-item:only-child)) .agent-item[data-agent="grokbot"] .agent-top > .agent-identity {
-    grid-column: 1 / -1;
-    justify-content: space-between;
-  }
-  .agent-list:not(:has(> .agent-item:only-child)) .agent-item[data-agent="grokbot"] .agent-plan {
-    max-width: 84px;
-  }
-  .agent-list:not(:has(> .agent-item:only-child)) .agent-item[data-agent="grokbot"] .grokbot-stats {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    display: grid;
-    grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
-    gap: 3px 0;
-    width: 100%;
-    margin: 4px 0 0;
-    padding: 5px 0 2px;
-    border-top: 1px solid var(--border);
-  }
-  .agent-list:not(:has(> .agent-item:only-child)) .agent-item[data-agent="grokbot"] .grokbot-stats .stat-cell {
-    flex-wrap: nowrap;
-    justify-content: space-between;
-    padding: 1px 0;
-    border-left: none;
-  }
-  .agent-list:not(:has(> .agent-item:only-child)) .agent-item[data-agent="grokbot"] .grokbot-stats .stat-cell:nth-child(1) {
-    grid-column: 1;
-    grid-row: 1;
-    padding-right: 7px;
-  }
-  .agent-list:not(:has(> .agent-item:only-child)) .agent-item[data-agent="grokbot"] .grokbot-stats .stat-cell:nth-child(3) {
-    grid-column: 2;
-    grid-row: 1;
-    padding-left: 7px;
-    border-left: 1px solid var(--border);
-  }
-  .agent-list:not(:has(> .agent-item:only-child)) .agent-item[data-agent="grokbot"] .grokbot-stats .stat-cell:nth-child(2) {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    padding-top: 2px;
-  }
-  .agent-list:not(:has(> .agent-item:only-child)) .agent-item[data-agent="grokbot"] .grokbot-stats .stat-val {
-    font-size: 10.5px;
-  }
-
+  .agent-item[data-agent="grokbot"] .agent-plan { max-width: 84px; }
+  .agent-item[data-agent="grokbot"] .agent-vol .u { font-size: 9px; letter-spacing: 0; }
   /* Credit & Quota Trays Anchored Cleanly to Card Bottom */
   .agent-usage .quota-row {
     margin-top: auto;
@@ -8854,7 +8821,7 @@
 
   /* Recessed Stone Quota Well inside Elevated White Bento Tile (Popover) / Porcelain inside Stone (Desktop) */
   .quota-battery-tray {
-    margin-top: auto;
+    margin-top: 0;
     padding: 5px 7px;
     border: 1px solid var(--border);
     border-radius: 8px;
@@ -8862,7 +8829,6 @@
     box-shadow: 0 1px 2px rgba(24, 20, 15, 0.02);
   }
   body.popover-mode #agentCardPop .quota-battery-tray {
-    margin-top: auto;
     background: var(--bg-subtle);
     box-shadow: none;
   }
@@ -8870,10 +8836,6 @@
   [data-theme="dark"] body.popover-mode #agentCardPop .quota-battery-tray {
     background: #11141a;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
-  }
-  .agent-usage .agent-stats + .quota-battery-tray,
-  .agent-usage .agent-top + .quota-battery-tray {
-    margin-top: auto;
   }
   .agent-usage .agent-stats {
     margin-bottom: 6px;
@@ -8912,6 +8874,18 @@
     border-radius: 1.5px;
     background: color-mix(in srgb, var(--ink) 7%, transparent);
   }
+  .quota-battery-line.quota-battery-line--single {
+    grid-template-columns: auto auto minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    gap: 3px;
+  }
+  .quota-battery-line--single > .quota-batt-value { grid-area: 1 / 2; }
+  .quota-battery-line--single > .quota-batt-meta { grid-area: 1 / 3; justify-self: end; min-width: 0; }
+  .quota-battery-line--single > .quota-batt-meter { grid-area: 2 / 1 / auto / -1; }
+  .quota-batt-shell > .is-partial {
+    background: linear-gradient(to right, var(--batt-color) var(--batt-fill),
+      color-mix(in srgb, var(--ink) 7%, transparent) var(--batt-fill));
+  }
   .quota-batt-pool .quota-batt-shell {
     height: 9.5px;
     gap: 1px;
@@ -8934,8 +8908,18 @@
     color: var(--muted);
   }
 
+  .quota-battery-line.quota-battery-line--compact {
+    grid-template-columns:minmax(0,max-content) auto minmax(30px,1fr) max-content;
+    grid-template-rows:auto auto;
+    gap:3px;
+  }
+  .quota-battery-line--compact > .quota-batt-value { grid-area:1 / 2; }
+  .quota-battery-line--compact > .quota-batt-meta { grid-area:1 / 3; }
+  .quota-battery-line--compact > .quota-detail-open { grid-area:1 / 4; }
+  .quota-battery-line--compact > .quota-batt-meter { grid-area:2 / 1 / auto / -1; }
+  .quota-battery-line--compact > .quota-batt-label { overflow:hidden; text-overflow:ellipsis; }
   /* 2-Column Tile Quota Battery Geometry: Full-width bars & side-by-side AGY pools with ZERO cramping */
-  .agent-list:not(:has(> .agent-item:only-child)) .quota-battery-line:not(.quota-battery-line--status) {
+  .agent-list:not(:has(> .agent-item:only-child)) .quota-battery-line:not(.quota-battery-line--status, .quota-battery-line--single, .quota-battery-line--compact) {
     display: grid;
     grid-template-columns: auto auto minmax(0, 1fr) 16px;
     grid-template-rows: auto auto;
@@ -14367,7 +14351,16 @@ function quotaBatteryTone(remain) {
   return remain <= 15 ? "bad" : remain <= 35 ? "warn" : "good";
 }
 
-function quotaBattery(remain, segments, mode = "") {
+function quotaBattery(remain, segments, mode = "", proportional = false) {
+  if (proportional) {
+    const filled = Math.max(0, Math.min(segments, Number(remain) * segments / 100 || 0));
+    const ticks = Array.from({length:segments}, (_, i) => {
+      const percent = Math.round(Math.min(1, Math.max(0, filled-i))*100);
+      return percent===100 ? '<i class="is-lit"></i>' : percent
+        ? `<i class="is-partial" style="--batt-fill:${percent}%"></i>` : '<i></i>';
+    }).join("");
+    return `<span class="quota-batt-meter quota-batt-${quotaBatteryTone(remain)}${filled ? "" : " quota-batt-meter--empty"}" aria-hidden="true"><span class="quota-batt-shell" style="--batt-count:${segments}">${ticks}</span></span>`;
+  }
   const lit = mode === "loading" ? Math.floor(segments * 0.45) :
     mode ? 0 : remain > 0 ? Math.max(1, Math.round(remain * segments / 100)) : 0;
   const visualMode = mode || (remain === 0 ? "empty" : "");
@@ -14409,52 +14402,98 @@ function chooseQuotaBattery(pools, pinnedKey) {
 }
 
 function renderQuotaBattery(tool, label, pools, source = "", heading = "额度", tooltip = "", historical = false) {
-  const folded = localStorage.getItem(`tootoo_qfold_${tool}`) === "1";
-  const pinKey = localStorage.getItem(`tootoo_qpin_${tool}`);
-  const {flat, chosen, pinned} = chooseQuotaBattery(pools, pinKey);
+  const {flat, chosen, pinned} = chooseQuotaBattery(pools, localStorage.getItem(`tootoo_qpin_${tool}`));
   if (!chosen) return "";
-  const more = flat.length - 1;
-  const single = pools[0].items[0];
-  const toggleLabel = `${label} · ${folded ? "展开" : "收起"}${heading}`;
-  const toggle = `<button type="button" class="quota-batt-control" data-qb-tool="${esc(tool)}" data-qb-action="toggle" aria-label="${esc(toggleLabel)}" title="${esc(toggleLabel)}" aria-expanded="${!folded}"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 12 12"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+  const multi = flat.length > 1;
+  const history = historical ? "上次读取" : "";
   const value = it=>`<strong class="quota-batt-value quota-batt-${quotaBatteryTone(it.remain)}" aria-label="${esc(it.period)}额度剩余 ${it.remain}%">${it.remain}%</strong>`;
-  const historyLabel = historical ? "上次读取" : "";
-  const timer = it=>`<span class="quota-batt-meta"${it.resetAt ? ` title="${esc(it.metaTitle || "额度重置："+it.resetAt)}"` : ""}>${esc(it.resetAt || "")}</span>`;
-  const chip = (it, contents, action, title)=>`<button type="button" class="${action==="pin" ? "quota-batt-pin" : "quota-batt-chip"+(pinned ? " is-pinned" : "")}" data-qb-tool="${esc(tool)}" data-qb-action="${action}" data-qb-key="${esc(it.key)}" title="${esc(title)}" aria-label="${esc(title)}"${action==="pin" ? ` aria-pressed="${pinned && it.key===chosen.key}"` : ""}>${contents}</button>`;
-  const pinIcon = '<svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16"><path d="m9 2 5 5m-1-1-3 3v3L4 6h3l3-3M7 9l-4 4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const pin = (it, name)=>chip(it,pinIcon,"pin",`钉选 ${name} ${it.period} 为折叠预览`);
-  const pinMark = `<span class="quota-batt-pin-mark" role="img" aria-label="已固定为折叠预览" title="已固定为折叠预览">${pinIcon}</span>`;
-  const labelHtml = it=>`<span class="quota-batt-label">${esc(it.period)}${pinned && it.key===chosen.key && it.resetAt ? pinMark : ""}</span>`;
-  const singlePeriod = it => ({...it, period:it.label || it.period});
-  const inlineGroup = tool === "antigravity" ? pools[0].name : "";
-  const singleLabel = it => inlineGroup
-    ? `<span class="quota-batt-single-label">${labelHtml(it)}<span class="quota-batt-group">${esc(inlineGroup)}</span></span>`
-    : labelHtml(it);
-  const details = [tooltip || (source ? "来源："+source : ""), !more && tool==="antigravity" ? pools[0].name : "", !more ? single.title : ""].filter(Boolean).join(" · ");
-  let body;
-  if (folded) {
-    body = `<div class="quota-battery-line quota-battery-line--compact">${more ? chip(chosen,esc(chosen.caption)+(pinned ? pinMark : ""),"cycle","切换折叠预览（含自动最低余量）") : singleLabel(singlePeriod(chosen))}
-      ${quotaBattery(chosen.remain,6)}${value(chosen)}<span class="quota-batt-meta quota-batt-more">${esc([historyLabel || chosen.resetAt,more ? "+"+more+"项" : ""].filter(Boolean).join(" · "))}</span>${toggle}</div>`;
-  } else if (!more) {
-    body = `<div class="quota-battery-line">${singleLabel(singlePeriod(single))}${quotaBattery(single.remain,14)}${value(single)}${historical ? `<span class="quota-batt-meta">${historyLabel}</span>` : timer(single)}${toggle}</div>`;
-  } else {
-    const slot = (it, pool)=>`<span class="quota-batt-reveal">${timer(it)}${pin(it,pool.name)}</span>`;
-    const head = `<div class="quota-batt-head"><span><strong class="quota-batt-label">${heading}</strong>${historical ? ` <span class="quota-batt-meta">${historyLabel}</span>` : ""}</span>${toggle}</div>`;
-    const windowCell = (it,pool,stacked,segments)=>`<div class="quota-batt-window"${it.title ? ` title="${esc(it.title)}"` : ""}>${stacked
-      ? `<div class="quota-batt-window-top">${labelHtml(it)}${slot(it,pool)}${value(it)}</div>${quotaBattery(it.remain,segments)}`
-      : `${labelHtml(it)}${quotaBattery(it.remain,segments)}${value(it)}${slot(it,pool)}`}</div>`;
-    if (pools.length===1) {
-      const items=pools[0].items;
-      const rows=Array.from({length:Math.ceil(items.length/3)},(_,i)=>items.slice(i*3,i*3+3));
-      body=head+rows.map(row=>`<div class="quota-batt-windows" style="--quota-lanes:${row.length}">${row.map(it=>windowCell(it,pools[0],true,row.length>=3 ? 7 : 10)).join("")}</div>`).join("");
-    } else {
-      body=head+`<div class="quota-batt-pools">${pools.map((pool,i)=>{
-        const wide=pools.length%2===1 && i===pools.length-1;
-        return `<div class="quota-batt-pool${wide ? " quota-batt-pool--wide" : ""}"><strong class="quota-batt-pool-name">${esc(pool.name)}</strong>${pool.items.map(it=>windowCell(it,pool,false,wide ? 14 : 8)).join("")}</div>`;
-      }).join("")}</div>`;
-    }
+  const timer = (it, summary = false)=>`<span class="quota-batt-meta"${it.resetAt ? ` title="${esc(it.metaTitle || "额度重置："+it.resetAt)}"` : ""}>${esc(summary && history ? history : it.resetAt || "")}</span>`;
+  const icon = '<svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16"><path d="m9 2 5 5m-1-1-3 3v3L4 6h3l3-3M7 9l-4 4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const mark = pinned ? `<span class="quota-batt-pin-mark" role="img" aria-label="已固定到总览" title="已固定到总览">${icon}</span>` : "";
+  const inlineGroup = !multi && tool === "antigravity" ? `<span class="quota-batt-group">${esc(pools[0].name)}</span>` : "";
+  const caption = multi ? chosen.caption : chosen.label || chosen.period;
+  const detailTitle = [tooltip || (source ? "来源："+source : ""), !multi && tool==="antigravity" ? pools[0].name : "", !multi ? chosen.title : ""].filter(Boolean).join(" · ");
+  const trigger = multi ? `<button type="button" class="quota-detail-open" aria-label="查看 ${esc(label)}${esc(heading)}明细">明细 ›</button>` : "";
+  const summary = `<div class="quota-battery-line quota-battery-line--${multi ? "compact" : "single"}"><span class="quota-batt-label">${esc(caption)}${inlineGroup}${mark}</span>
+    ${quotaBattery(chosen.remain,12,"",true)}${value(chosen)}${timer(chosen,true)}${trigger}</div>`;
+  const template = multi ? `<template data-quota-detail><section class="quota-detail" aria-label="${esc(label)}${esc(heading)}明细">
+    <button type="button" class="quota-detail-back">‹ 返回总览</button>
+    <h3 class="quota-detail-title">${esc(label)}</h3><p class="quota-detail-caption">${esc(heading)}明细${historical ? " · 上次读取" : ""}</p><div class="quota-detail-stats" hidden></div>
+    ${pools.map(pool=>`<div class="quota-detail-group"><h4>${esc(pool.name)}<span>剩余 / 重置</span></h4>${pool.items.map(it=>`<div class="quota-detail-row"${it.title ? ` title="${esc(it.title)}"` : ""}>
+      <span class="quota-batt-label">${esc(it.period)}</span>${quotaBattery(it.remain,12,"",true)}${value(it)}${timer(it)}
+      <button type="button" class="quota-detail-pin" data-quota-pin="${esc(it.key)}" aria-label="固定 ${esc(pool.name)} ${esc(it.period)}到总览" aria-pressed="${pinned && it.key===chosen.key}">${icon}</button></div>`).join("")}</div>`).join("")}
+    <p class="quota-detail-help">点图钉，把这个额度放到总览。</p></section></template>` : "";
+  return `<div class="quota-battery-tray"${multi ? ` data-quota-tool="${esc(tool)}"` : ""}${detailTitle ? ` title="${esc(detailTitle)}"` : ""}>${summary}${template}</div>`;
+}
+
+const quotaViews = new WeakMap();
+
+function quotaScrollHost(list) {
+  for (let node=list.parentElement; node; node=node.parentElement) {
+    if (/(auto|scroll)/.test(getComputedStyle(node).overflowY)) return node;
   }
-  return `<div class="quota-battery-tray" data-qb-foldable="${esc(tool)}" data-qb-keys="${esc(JSON.stringify(flat.map(it=>it.key)))}"${details ? ` title="${esc(details)}"` : ""}>${body}</div>`;
+  return document.scrollingElement;
+}
+
+function mountQuotaDetails(list, rerender, previousFocus) {
+  const cards = [...list.querySelectorAll(":scope > .agent-item")];
+  const sources = [...list.querySelectorAll("[data-quota-tool]")];
+  let active = quotaViews.get(list);
+  const restore = (view, trigger) => {
+    quotaViews.delete(list);
+    list.querySelector(":scope > .quota-detail")?.remove();
+    cards.forEach(card=>{card.hidden=false;});
+    if (view.host) view.host.scrollTop=view.scrollTop;
+    trigger?.focus({preventScroll:true});
+  };
+  const show = (source, focus) => {
+    const view = quotaViews.get(list);
+    if (!view) return;
+    const detail = source.querySelector("template[data-quota-detail]").content.firstElementChild.cloneNode(true);
+    const card = source.closest(".agent-item");
+    const total = card.querySelector(".agent-vol-num")?.textContent.trim();
+    const metrics = [...card.querySelectorAll(".agent-stats .stat-cell")].map(cell=>[
+      cell.querySelector(".stat-lbl")?.title || cell.querySelector(".stat-lbl")?.textContent.trim(),
+      cell.querySelector(".stat-val")?.textContent.trim()
+    ]);
+    if (total) metrics.unshift(["用量",total]);
+    const stats = detail.querySelector(".quota-detail-stats");
+    for (const [name,val] of metrics) if (name && val) {
+      const item = document.createElement("div"), strong = document.createElement("strong");
+      item.className="quota-detail-stat"; strong.textContent=val;
+      item.append(strong,document.createTextNode(name)); stats.append(item);
+    }
+    stats.hidden=!stats.childElementCount;
+    cards.forEach(card=>{card.hidden=true;});
+    list.append(detail);
+    const back = detail.querySelector(".quota-detail-back");
+    const close = ()=>restore(view,source.querySelector(".quota-detail-open"));
+    back.onclick=close;
+    detail.onkeydown=e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();close();}};
+    const pins = [...detail.querySelectorAll("[data-quota-pin]")];
+    for (const pin of pins) pin.onclick=()=>{
+      const key=pin.dataset.quotaPin, pref=`tootoo_qpin_${view.tool}`;
+      localStorage.setItem(pref,localStorage.getItem(pref)===key ? "" : key);
+      rerender();
+    };
+    if (focus==="entry") {
+      detail.scrollIntoView({block:"nearest"});
+      back.focus({preventScroll:true});
+    } else if (focus?.back) back.focus({preventScroll:true});
+    else if (focus?.key) pins.find(pin=>pin.dataset.quotaPin===focus.key)?.focus({preventScroll:true});
+  };
+  for (const source of sources) {
+    source.querySelector(".quota-detail-open").onclick=()=>{
+      const host = quotaScrollHost(list);
+      quotaViews.set(list,{tool:source.dataset.quotaTool,host,scrollTop:host?.scrollTop ?? 0});
+      show(source,"entry");
+    };
+  }
+  if (active) {
+    const source=sources.find(source=>source.dataset.quotaTool===active.tool);
+    if (source) show(source,previousFocus);
+    else restore(active);
+  }
 }
 
 function renderGrokCliQuota(t, now = Date.now()/1000) {
@@ -14470,21 +14509,6 @@ function renderGrokCliQuota(t, now = Date.now()/1000) {
 
 function renderQuotaBatteryStatus(label, text, mode) {
   return `<div class="quota-battery-tray"><div class="quota-battery-line quota-battery-line--status" role="status"><span class="quota-batt-label">${esc(label)}</span>${quotaBattery(0,12,mode)}<span class="quota-batt-meta">${esc(text)}</span></div></div>`;
-}
-
-function updateQuotaBatteryPreference(tool, action, key, keys) {
-  if (action==="toggle") {
-    const pref=`tootoo_qfold_${tool}`;
-    localStorage.setItem(pref,localStorage.getItem(pref)==="1" ? "0" : "1");
-    return;
-  }
-  const pref=`tootoo_qpin_${tool}`;
-  const now=localStorage.getItem(pref) || "";
-  if (action==="pin") localStorage.setItem(pref,now===key ? "" : key);
-  if (action==="cycle") {
-    const choices=["",...keys];
-    localStorage.setItem(pref,choices[(choices.indexOf(now)+1)%choices.length]);
-  }
 }
 
 function renderAgentIdentity(label, quota, tool = "") {
@@ -14518,15 +14542,17 @@ function renderGrokBotAgent(g, q) {
   const resetAt = bucket ? fmtResetTime(bucket.resets_at) : "";
   const rem = bucket ? Math.max(0, Math.min(100, 100-bucket.used_percent)) : null;
   const warn = bucket && q.would_refuse_send === true ? '<div class="grokbot-warning">Grok Bot 可能暂时拒绝发送消息，请留意周额度。</div>' : "";
-  const val = (label, value) => `<div class="stat-cell"><span class="stat-lbl">${label}</span><strong class="stat-val">${value}</strong></div>`;
+  const val = (label, value, tooltip = "") => `<div class="stat-cell"><span class="stat-lbl"${tooltip ? ` title="${esc(tooltip)}"` : ""}>${label}</span><strong class="stat-val">${value}</strong></div>`;
   return `<div class="agent-item agent-usage" data-agent="grokbot" style="--tool-ink:var(--grok-accent)">
     <div class="agent-top">
       ${renderAgentIdentity("Grok Bot", q)}
-      <div class="grokbot-stats" title="${last ? "最近活跃 " + esc(last) : "本地消息记录"}">
-        ${val("会话",Number.isFinite(g?.sessions) && g.sessions >= 0 ? count(g.sessions)+" 个" : "—")}
-        ${val("交互", Number.isFinite(g?.user_messages) && Number.isFinite(g?.bot_replies) ? `${count(g.user_messages)} 问 / ${count(g.bot_replies)} 答` : "—")}
-        ${val("回复中位",latency)}
-      </div>
+      <span class="agent-vol"><span class="agent-vol-num">${count(g?.sessions)}<em class="u">个会话</em></span></span>
+    </div>
+    <div class="agent-stats" title="本地消息记录">
+      ${val("提问",count(g?.user_messages))}
+      ${val("回复",count(g?.bot_replies))}
+      ${val("回复中位",latency)}
+      ${val("最近",last ? esc(last.slice(-5)) : "—",last ? "最近活跃："+last : "暂无最近活跃时间")}
     </div>
     ${bucket ? renderQuotaBattery("grokbot","Grok Bot",[{name:"Grok Bot",items:[
       {key:"weekly",period:"周",remain:Number(rem.toFixed(1)),resetAt,metaTitle:"周额度重置时间"}
@@ -14734,9 +14760,12 @@ function renderAgents(d) {
   for (const [el, pill, foldAll] of targets) {
     if (pill) pill.textContent = `${tools.filter(t => (t.tool !== "grok" && t.tool !== "qoder") || t.requests > 0).length + (hasGrokBot && d.grokbot?.sessions > 0 ? 1 : 0)} 个活跃`;
     if (el) {
+      const focused = el.querySelectorAll(".quota-detail :focus")[0];
+      const previousFocus = focused ? {back:focused.matches(".quota-detail-back"),key:focused.dataset.quotaPin} : null;
       el.innerHTML = html + grokHtml;
+      mountQuotaDetails(el,()=>renderAgents(d),previousFocus);
       if (foldAll?.id?.startsWith("agentQuotaFoldAll")) {
-        const quotaTools=[...new Set([...el.querySelectorAll("[data-qb-foldable], .quota-fold-btn")].map(
+        const quotaTools=[...new Set([...el.querySelectorAll(".quota-fold-btn")].map(
           node=>node.dataset.qbFoldable || node.dataset.qfoldBtn))];
         const allFolded=quotaTools.every(tool=>localStorage.getItem(`tootoo_qfold_${tool}`)==="1");
         foldAll.hidden=!quotaTools.length;
@@ -14756,16 +14785,6 @@ function renderAgents(d) {
         btn.disabled = true;
         fetchTelemetry(true).finally(()=>{ btn.disabled = false; });
       }));
-      el.querySelectorAll("[data-qb-action]").forEach(btn=>btn.addEventListener("click",()=>{
-        const {qbTool:tool,qbAction:action,qbKey:key}=btn.dataset;
-        const keys=JSON.parse(btn.closest("[data-qb-foldable]").dataset.qbKeys);
-        updateQuotaBatteryPreference(tool,action,key,keys);
-        renderAgents(d);
-        const card=[...el.querySelectorAll("[data-qb-foldable]")].find(node=>node.dataset.qbFoldable===tool);
-        const next=[...(card?.querySelectorAll("[data-qb-action]") || [])].find(node=>
-          node.dataset.qbAction===action && (action!=="pin" || node.dataset.qbKey===key));
-        next?.focus({preventScroll:true});
-      }));
       el.querySelectorAll(".quota-fold-btn").forEach(btn => {
         btn.addEventListener("click", (e) => {
           e.stopPropagation();
@@ -14779,7 +14798,7 @@ function renderAgents(d) {
           localStorage.setItem(`tootoo_qfold_${toolKey}`, nextCollapsed ? "1" : "0");
           for (const [list, , allBtn] of targets) {
             if (!allBtn?.id?.startsWith("agentQuotaFoldAll") || allBtn.hidden || !list) continue;
-            allBtn.textContent = [...list.querySelectorAll(".quota-batt-control, .quota-fold-btn")]
+            allBtn.textContent = [...list.querySelectorAll(".quota-fold-btn")]
               .every(control=>control.getAttribute("aria-expanded")==="false") ? "全部展开" : "全部折叠";
           }
         });
