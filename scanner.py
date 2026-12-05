@@ -3554,6 +3554,137 @@ def _agy_pool(model: str) -> str:
     return "gemini"
 
 
+_WEEK_SECONDS = 7 * 86400
+_WEEK_MINUTES = 10080
+_LOCAL_WEEK_TOOLS = ("codex", "antigravity", "grok", "mcode")
+
+
+def _event_tokens(ev: dict[str, Any]) -> int:
+    return ev.get("in", 0) + ev.get("out", 0) + ev.get("cr", 0) + ev.get("cw", 0) + ev.get("reason", 0)
+
+
+def _week_bounds(resets_at: Any, now: float) -> tuple[float, float] | None:
+    """Official week is [next reset - 7 days, next reset). An expired reset cannot be used."""
+    if isinstance(resets_at, bool) or not isinstance(resets_at, (int, float)):
+        return None
+    end = float(resets_at)
+    if not math.isfinite(end) or end <= now:
+        return None
+    return end - _WEEK_SECONDS, end
+
+
+def _is_weekly_bucket(bucket: Any) -> bool:
+    if not isinstance(bucket, dict):
+        return False
+    if bucket.get("window_minutes") == _WEEK_MINUTES:
+        return True
+    ident = str(bucket.get("id") or bucket.get("key") or "")
+    return ident == "weekly" or ident.endswith("_7d") or ident.endswith(":weekly")
+
+
+def _agy_week_pool(bucket: dict[str, Any]) -> str | None:
+    ident = f"{bucket.get('key') or ''} {bucket.get('id') or ''}".lower()
+    if "argon" in ident or not _is_weekly_bucket(bucket):
+        return None
+    if "gemini" in ident:
+        return "gemini"
+    if "cg" in ident or "3p" in ident:
+        return "cg"
+    return None
+
+
+def _cycle_model_pool(model: str) -> str | None:
+    # Argon is its own allowance and must not land in the Gemini week pool.
+    if "argon" in (model or "").lower():
+        return None
+    pool = _agy_pool(model)
+    return pool if pool in ("gemini", "cg") else None
+
+
+def _weekly_bucket_rows(tool: str, quota: dict[str, Any]):
+    rows = []
+    seen: set[int] = set()
+
+    def add(bucket: Any, slot: str | None) -> None:
+        if not isinstance(bucket, dict) or id(bucket) in seen or not _is_weekly_bucket(bucket):
+            return
+        pool = None
+        if tool == "antigravity":
+            pool = _agy_week_pool(bucket)
+            if pool is None:
+                return
+        seen.add(id(bucket))
+        rows.append((bucket, pool, slot))
+
+    if tool == "codex":
+        for slot in ("primary", "secondary"):
+            add(quota.get(slot), slot)
+    for bucket in quota.get("buckets") or []:
+        add(bucket, None)
+    return rows
+
+
+def _local_week_record(bucket: dict[str, Any], slot: str | None, start, end, tokens) -> dict[str, Any]:
+    row: dict[str, Any] = {"start": start, "end": end, "tokens": tokens}
+    key = bucket.get("key") or bucket.get("id") or slot
+    if key:
+        row["key"] = str(key)
+    if slot:
+        row["slot"] = slot
+    return row
+
+
+def _annotate_local_weeks(quotas: dict[str, Any], events, *, history_pending: bool, now: float) -> dict[str, Any]:
+    """Attach this week's local token total. Does not mutate cached quota objects.
+
+    Only weekly windows of Codex, Antigravity (Gemini and Claude/GPT), Grok CLI
+    and MiniMax are counted, on [resets_at - 7 days, resets_at). Anything that
+    cannot be counted is tokens=None so the detail can show an em dash.
+    Codex history that is still loading is not counted: the popup does not wait
+    for the archive, and a partial week would look like a real total.
+    """
+    if not isinstance(quotas, dict):
+        return quotas
+    plans = []
+    annotated = dict(quotas)
+    for tool in _LOCAL_WEEK_TOOLS:
+        quota = quotas.get(tool)
+        if not isinstance(quota, dict) or quota.get("source") == "local":
+            continue
+        records = []
+        for bucket, pool, slot in _weekly_bucket_rows(tool, quota):
+            bounds = _week_bounds(bucket.get("resets_at"), now)
+            record = _local_week_record(bucket, slot, *(bounds or (None, None)), None)
+            if bounds is not None and not (tool == "codex" and history_pending):
+                record["tokens"] = 0
+                plans.append((tool, pool, bounds[0], bounds[1], record))
+            records.append(record)
+        if records:
+            annotated[tool] = {**quota, "local_weeks": records}
+    if not plans:
+        return annotated
+    earliest = min(item[2] for item in plans)
+    latest = max(item[3] for item in plans)
+    min_day = datetime.fromtimestamp(earliest).astimezone().date().isoformat()
+    max_day = datetime.fromtimestamp(latest).astimezone().date().isoformat()
+    for ev in _iter_window(events, min_day, max_day):
+        ts = ev.get("ts")
+        if isinstance(ts, bool) or not isinstance(ts, (int, float)) or not math.isfinite(ts):
+            continue
+        tool = ev.get("tool")
+        tokens = _event_tokens(ev)
+        if not tokens:
+            continue
+        model_pool = _cycle_model_pool(ev.get("model") or "") if tool == "antigravity" else None
+        for plan_tool, pool, start, end, record in plans:
+            if plan_tool != tool or not (start <= ts < end):
+                continue
+            if pool is not None and model_pool != pool:
+                continue
+            record["tokens"] += tokens
+    return annotated
+
+
 def _calc_rolling_bucket(
     tevs: list[dict[str, Any]],
     tool: str,
@@ -4088,6 +4219,8 @@ def build_telemetry(
             "perf_samples": p["n"] if p else 0,
         })
     models_out.sort(key=lambda x: x["tokens"], reverse=True)
+
+    quotas = _annotate_local_weeks(quotas, events, history_pending=history_pending, now=now.timestamp())
 
     # Show the current quota/budget even when the selected range has no calls.
     quota_only_tools = set()
