@@ -8586,7 +8586,7 @@
   }
   .agent-list > .agent-item:only-child { grid-column: 1 / -1; }
   .agent-list > .agent-item[hidden] { display:none !important; }
-  .quota-detail { grid-column:1 / -1; min-width:0; padding:2px 0; }
+  .agent-list > .quota-inspector { display:block; grid-column:1 / -1; min-width:0; padding:2px 0; }
   .quota-detail-back,.quota-detail-open {
     border:0; border-radius:6px; cursor:pointer; white-space:nowrap; line-height:1.4;
     background:var(--seg-well); color:var(--ink-soft);
@@ -8595,7 +8595,7 @@
   .quota-detail-open { padding:1px 4px; font-size:8.5px; background:var(--bg-subtle); color:var(--teal); }
   .quota-detail-open:hover,.quota-detail-back:hover { color:var(--ink); background:var(--surface-2); }
   .quota-detail-open:focus-visible,.quota-detail-back:focus-visible,.quota-detail-pin:focus-visible { outline:2px solid var(--teal); outline-offset:2px; }
-  .quota-detail-title { margin:0; color:var(--ink); font-size:20px; line-height:1.1; letter-spacing:-.03em; }
+  .quota-detail-title { overflow-wrap:anywhere; margin:0; color:var(--ink); font-size:20px; line-height:1.1; letter-spacing:-.03em; }
   .quota-detail-caption { color:var(--muted); font-size:10px; margin:3px 0 10px; }
   .quota-detail-stats { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; padding:6px;
     background:var(--bg-subtle); border-radius:8px; margin:0 0 9px; }
@@ -14416,7 +14416,7 @@ function renderQuotaBattery(tool, label, pools, source = "", heading = "额度",
   const trigger = multi ? `<button type="button" class="quota-detail-open" aria-label="查看 ${esc(label)}${esc(heading)}明细">明细 ›</button>` : "";
   const summary = `<div class="quota-battery-line quota-battery-line--${multi ? "compact" : "single"}"><span class="quota-batt-label">${esc(caption)}${inlineGroup}${mark}</span>
     ${quotaBattery(chosen.remain,12,"",true)}${value(chosen)}${timer(chosen,true)}${trigger}</div>`;
-  const template = multi ? `<template data-quota-detail><section class="quota-detail" aria-label="${esc(label)}${esc(heading)}明细">
+  const template = multi ? `<template data-quota-detail><section class="quota-inspector" aria-label="${esc(label)}${esc(heading)}明细">
     <button type="button" class="quota-detail-back">‹ 返回总览</button>
     <h3 class="quota-detail-title">${esc(label)}</h3><p class="quota-detail-caption">${esc(heading)}明细${historical ? " · 上次读取" : ""}</p><div class="quota-detail-stats" hidden></div>
     ${pools.map(pool=>`<div class="quota-detail-group"><h4>${esc(pool.name)}<span>剩余 / 重置</span></h4>${pool.items.map(it=>`<div class="quota-detail-row"${it.title ? ` title="${esc(it.title)}"` : ""}>
@@ -14441,7 +14441,7 @@ function mountQuotaDetails(list, rerender, previousFocus) {
   let active = quotaViews.get(list);
   const restore = (view, trigger) => {
     quotaViews.delete(list);
-    list.querySelector(":scope > .quota-detail")?.remove();
+    list.querySelector(":scope > .quota-inspector")?.remove();
     cards.forEach(card=>{card.hidden=false;});
     if (view.host) view.host.scrollTop=view.scrollTop;
     trigger?.focus({preventScroll:true});
@@ -14760,7 +14760,7 @@ function renderAgents(d) {
   for (const [el, pill, foldAll] of targets) {
     if (pill) pill.textContent = `${tools.filter(t => (t.tool !== "grok" && t.tool !== "qoder") || t.requests > 0).length + (hasGrokBot && d.grokbot?.sessions > 0 ? 1 : 0)} 个活跃`;
     if (el) {
-      const focused = el.querySelectorAll(".quota-detail :focus")[0];
+      const focused = el.querySelectorAll(".quota-inspector :focus")[0];
       const previousFocus = focused ? {back:focused.matches(".quota-detail-back"),key:focused.dataset.quotaPin} : null;
       el.innerHTML = html + grokHtml;
       mountQuotaDetails(el,()=>renderAgents(d),previousFocus);
