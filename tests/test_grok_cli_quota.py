@@ -52,7 +52,8 @@ class GrokCliQuotaTests(unittest.TestCase):
             "plan": "SuperGrok", "unified_billing": True,
             "buckets": [{"id": "weekly", "key": "grok:weekly", "label": "周额度",
                          "window_minutes": 10080, "used_percent": 22.0,
-                         "resets_at": scanner.parse_iso_ts(END)}],
+                         "resets_at": scanner.parse_iso_ts(END),
+                         "starts_at": scanner.parse_iso_ts(START)}],
         })
         self.assertEqual([(e["in"], e["cr"], e["out"]) for e in result["events"]], [(16, 4, 5)])
 
@@ -69,6 +70,10 @@ class GrokCliQuotaTests(unittest.TestCase):
                 b = q["buckets"][0]
                 self.assertEqual((b["id"], b["window_minutes"], b["used_percent"]), expected)
                 self.assertEqual(b["resets_at"], scanner.parse_iso_ts(END))
+                if b["id"] == "monthly":
+                    self.assertNotIn("starts_at", b)
+                else:
+                    self.assertEqual(b["starts_at"], scanner.parse_iso_ts(START))
 
     def test_legacy_cache_reparsed_and_latest_across_files_reaches_telemetry(self):
         old = self.log(billing(4, creditUsagePercent=50))
