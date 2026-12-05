@@ -1,0 +1,166 @@
+diff --git a/README.md b/README.md
+index ff35147..b4f3cd5 100644
+--- a/README.md
++++ b/README.md
+@@ -106,7 +106,7 @@ brew upgrade --cask tootoo
+ 
+ ### 方式二：下载 GitHub Release 安装包
+ 
+-1. 前往 [**Releases**](https://github.com/uuuyuqi/tootoo/releases) 下载最新版 `TooToo-v0.2.59-macos-universal.zip`。
++1. 前往 [**Releases**](https://github.com/uuuyuqi/tootoo/releases) 下载最新版 `TooToo-v0.2.60-macos-universal.zip`。
+ 2. 解压后将 `TooToo.app` 拖入 `/Applications`。
+ 3. 此安装包使用 ad-hoc 签名，未经过 Apple 公证。首次安装或手动替换时，macOS 仍可能提示无法验证开发者。
+ 
+@@ -172,6 +172,10 @@ MiniMax Code 默认只读 `~/.minimax/v2/sqlite/runtime-state.sqlite` 的本地
+ - Codex 优先保留本地日志已有的有效额度。近期使用过且日志没有可用额度时，macOS 应用才会从标准 Homebrew 位置启动 Codex，后台只向当前 Codex CLI 账号读取额度，不合并不同来源的窗口。
+ - Codex 和 AGY 都默认按条件自动读取；设置仅显示来源，不重复显示额度列表。旧版明确保存的 AGY 关闭状态会保留。管理员可为应用进程设置 `TOOTOO_AGY_CLI=off` 或 `TOOTOO_CODEX_QUOTA_AUTO=off`，禁用新的后台读取。
+ 
++### v0.2.60 更新
++
++- 修复额度明细被旧样式横向挤在一起的问题，恢复标题、指标和额度分组的纵向布局。
++
+ ### v0.2.59 更新
+ 
+ - 单项额度保留固定格数的电池条，末格按剩余额度比例填充，不再提供空展开。
+diff --git a/VERSION b/VERSION
+index b873c1f..9cc5016 100644
+--- a/VERSION
++++ b/VERSION
+@@ -1 +1 @@
+-0.2.59
++0.2.60
+diff --git a/macos/build_app.sh b/macos/build_app.sh
+index 3985527..a22aedd 100644
+--- a/macos/build_app.sh
++++ b/macos/build_app.sh
+@@ -5,7 +5,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ DIST="$ROOT/dist"
+ VERSION="${VERSION:-$(cat "$ROOT/VERSION")}"
+ VERSION_CLEAN="${VERSION#v}"
+-BUILD_NUMBER="${BUILD_NUMBER:-61}"
++BUILD_NUMBER="${BUILD_NUMBER:-62}"
+ TOOTOO_DEBUG="${TOOTOO_DEBUG:-0}"
+ NO_INSTALL="${NO_INSTALL:-0}"
+ PACKAGE_ZIP="${PACKAGE_ZIP:-0}"
+diff --git a/tests/quota_pin_webkit.cjs b/tests/quota_pin_webkit.cjs
+index 6769a8b..ae40876 100644
+--- a/tests/quota_pin_webkit.cjs
++++ b/tests/quota_pin_webkit.cjs
+@@ -4,7 +4,7 @@ const {readFileSync} = require('node:fs');
+ const {webkit} = require('playwright');
+ 
+ (async () => {
+-  const html = readFileSync('ui/index.html', 'utf8');
++  const html = readFileSync(process.env.TOOTOO_QUOTA_UI || 'ui/index.html', 'utf8');
+   const css = [...html.matchAll(/<style>([\s\S]*?)<\/style>/g)].map(m => m[1]).join('\n');
+   const code = html.slice(html.indexOf('function quotaBatteryTone('), html.indexOf('function renderGrokCliQuota('));
+   const browser = await webkit.launch();
+@@ -14,6 +14,7 @@ const {webkit} = require('playwright');
+     await page.goto('http://tootoo.test/');
+     await page.setContent('<meta charset="utf-8"><style>'+css+'</style><main style="height:480px;overflow:auto" id="scroll"><div style="height:250px"></div><div id="filter" data-date="week" data-tool="all"></div><div class="agent-list" id="fixture"></div><div style="height:250px"></div></main>');
+     await page.evaluate(code=>{
++      document.body.classList.add('popover-mode');
+       window.eval(code+`
+         function esc(s){return String(s).replaceAll('"','&quot;').replaceAll('<','&lt;');}
+         const windowData = (key,period,remain,resetAt)=>({key,period,remain,resetAt});
+@@ -23,7 +24,7 @@ const {webkit} = require('playwright');
+         ];
+         const list=document.getElementById('fixture');
+         window.renderFixture=()=>{
+-          const current=list.querySelector('.quota-detail :focus');
++          const current=list.querySelector('.quota-inspector :focus');
+           const focus=current ? {back:current.matches('.quota-detail-back'),key:current.dataset.quotaPin} : null;
+           const card=(title,qty)=>'<article class="agent-item agent-usage"><div class="agent-top"><span class="agent-name">'+title+'</span><span class="agent-vol-num">32M</span></div><div class="agent-stats"><div class="stat-cell"><span class="stat-lbl" title="速度">速</span><strong class="stat-val">94.2/s</strong></div></div>'+qty+'</article>';
+           list.innerHTML=(document.querySelector('#filter').dataset.tool==='codex' ? '' : card('AGY',renderQuotaBattery('antigravity','Antigravity',agyPools)))+card('Codex',renderQuotaBattery('codex','Codex',[{name:'Codex',items:[windowData('week','周',95,'5天4h')]}]));
+@@ -44,8 +45,23 @@ const {webkit} = require('playwright');
+       const scroll=await page.locator('#scroll').evaluate(e=>e.scrollTop);
+       await trigger.click();
+       assert.equal(await cards.first().isVisible(),false);
+-      assert.equal(await list.locator(':scope > .quota-detail').count(),1);
++      assert.equal(await list.locator(':scope > .quota-inspector').count(),1);
+       assert.equal(await list.locator('.quota-detail-row').count(),4);
++      const bounds=await list.locator(':scope > .quota-inspector').evaluate(panel=>{
++        const rect=e=>e.getBoundingClientRect();
++        const root=rect(panel), list=rect(panel.parentElement);
++        const children=[...panel.children].filter(e=>!e.hidden).map(rect);
++        const rows=[...panel.querySelectorAll('.quota-detail-row')].flatMap(e=>[e,...e.children]).map(rect);
++        return {
++          contained:root.left >= list.left-0.5 && root.right <= list.right+0.5 &&
++            [...children,...rows].every(r=>r.left>=root.left-0.5 && r.right<=root.right+0.5),
++          stacked:children.slice(1).every((r,i)=>r.top>=children[i].bottom-0.5),
++          fits:panel.scrollWidth<=panel.clientWidth+1,
++          count:children.length,
++        };
++      });
++      assert.deepEqual(bounds,{contained:true,stacked:true,fits:true,count:7},
++        'title, stats, all groups and the pin controls must fit and stack in the actual panel');
+       assert.equal(await list.locator('.quota-detail-back:focus').count(),1);
+       const timers=await list.locator('.quota-detail-row .quota-batt-meta').evaluateAll(xs=>xs.map(x=>getComputedStyle(x).color));
+       assert.equal(new Set(timers).size,1);
+@@ -57,7 +73,7 @@ const {webkit} = require('playwright');
+       await page.keyboard.press('Escape');
+       assert.equal(await trigger.isVisible(),true);
+       assert.equal(await list.locator('.quota-detail-open:focus').count(),1);
+-      assert.equal(await list.locator('.quota-detail').count(),0);
++      assert.equal(await list.locator('.quota-inspector').count(),0);
+       assert.equal(await page.locator('#scroll').evaluate(e=>e.scrollTop),scroll);
+       assert.equal((await cards.nth(1).boundingBox()).x,before.x);
+       assert.equal(await page.locator('#filter').getAttribute('data-date'),'week');
+@@ -66,7 +82,7 @@ const {webkit} = require('playwright');
+     }
+     await page.locator('.quota-detail-open').click();
+     await page.evaluate(()=>{document.querySelector('#filter').dataset.tool='codex';window.renderFixture();});
+-    assert.equal(await page.locator('.quota-detail').count(),0);
++    assert.equal(await page.locator('.quota-inspector').count(),0);
+     assert.equal(await page.locator('.agent-item:not([hidden])').count(),1);
+     console.log('PASS: 350/452px, light/dark; detail, keyboard, pin, scroll, filter and focus');
+   } finally { await browser.close(); }
+diff --git a/ui/index.html b/ui/index.html
+index 0b7d8e3..c100c7a 100644
+--- a/ui/index.html
++++ b/ui/index.html
+@@ -8586,7 +8586,7 @@
+   }
+   .agent-list > .agent-item:only-child { grid-column: 1 / -1; }
+   .agent-list > .agent-item[hidden] { display:none !important; }
+-  .quota-detail { grid-column:1 / -1; min-width:0; padding:2px 0; }
++  .agent-list > .quota-inspector { display:block; grid-column:1 / -1; min-width:0; padding:2px 0; }
+   .quota-detail-back,.quota-detail-open {
+     border:0; border-radius:6px; cursor:pointer; white-space:nowrap; line-height:1.4;
+     background:var(--seg-well); color:var(--ink-soft);
+@@ -8595,7 +8595,7 @@
+   .quota-detail-open { padding:1px 4px; font-size:8.5px; background:var(--bg-subtle); color:var(--teal); }
+   .quota-detail-open:hover,.quota-detail-back:hover { color:var(--ink); background:var(--surface-2); }
+   .quota-detail-open:focus-visible,.quota-detail-back:focus-visible,.quota-detail-pin:focus-visible { outline:2px solid var(--teal); outline-offset:2px; }
+-  .quota-detail-title { margin:0; color:var(--ink); font-size:20px; line-height:1.1; letter-spacing:-.03em; }
++  .quota-detail-title { overflow-wrap:anywhere; margin:0; color:var(--ink); font-size:20px; line-height:1.1; letter-spacing:-.03em; }
+   .quota-detail-caption { color:var(--muted); font-size:10px; margin:3px 0 10px; }
+   .quota-detail-stats { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; padding:6px;
+     background:var(--bg-subtle); border-radius:8px; margin:0 0 9px; }
+@@ -14416,7 +14416,7 @@ function renderQuotaBattery(tool, label, pools, source = "", heading = "额度",
+   const trigger = multi ? `<button type="button" class="quota-detail-open" aria-label="查看 ${esc(label)}${esc(heading)}明细">明细 ›</button>` : "";
+   const summary = `<div class="quota-battery-line quota-battery-line--${multi ? "compact" : "single"}"><span class="quota-batt-label">${esc(caption)}${inlineGroup}${mark}</span>
+     ${quotaBattery(chosen.remain,12,"",true)}${value(chosen)}${timer(chosen,true)}${trigger}</div>`;
+-  const template = multi ? `<template data-quota-detail><section class="quota-detail" aria-label="${esc(label)}${esc(heading)}明细">
++  const template = multi ? `<template data-quota-detail><section class="quota-inspector" aria-label="${esc(label)}${esc(heading)}明细">
+     <button type="button" class="quota-detail-back">‹ 返回总览</button>
+     <h3 class="quota-detail-title">${esc(label)}</h3><p class="quota-detail-caption">${esc(heading)}明细${historical ? " · 上次读取" : ""}</p><div class="quota-detail-stats" hidden></div>
+     ${pools.map(pool=>`<div class="quota-detail-group"><h4>${esc(pool.name)}<span>剩余 / 重置</span></h4>${pool.items.map(it=>`<div class="quota-detail-row"${it.title ? ` title="${esc(it.title)}"` : ""}>
+@@ -14441,7 +14441,7 @@ function mountQuotaDetails(list, rerender, previousFocus) {
+   let active = quotaViews.get(list);
+   const restore = (view, trigger) => {
+     quotaViews.delete(list);
+-    list.querySelector(":scope > .quota-detail")?.remove();
++    list.querySelector(":scope > .quota-inspector")?.remove();
+     cards.forEach(card=>{card.hidden=false;});
+     if (view.host) view.host.scrollTop=view.scrollTop;
+     trigger?.focus({preventScroll:true});
+@@ -14760,7 +14760,7 @@ function renderAgents(d) {
+   for (const [el, pill, foldAll] of targets) {
+     if (pill) pill.textContent = `${tools.filter(t => (t.tool !== "grok" && t.tool !== "qoder") || t.requests > 0).length + (hasGrokBot && d.grokbot?.sessions > 0 ? 1 : 0)} 个活跃`;
+     if (el) {
+-      const focused = el.querySelectorAll(".quota-detail :focus")[0];
++      const focused = el.querySelectorAll(".quota-inspector :focus")[0];
+       const previousFocus = focused ? {back:focused.matches(".quota-detail-back"),key:focused.dataset.quotaPin} : null;
+       el.innerHTML = html + grokHtml;
+       mountQuotaDetails(el,()=>renderAgents(d),previousFocus);
