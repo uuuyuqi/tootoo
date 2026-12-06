@@ -1977,29 +1977,34 @@ def _parse_grok_log_quota(ctx: dict[str, Any], ts: float) -> dict[str, Any] | No
     end = parse_iso_ts(period.get("end")) or parse_iso_ts(cfg.get("billingPeriodEnd"))
     if end is None or end <= 0:
         return None
+    period_start = parse_iso_ts(period.get("start"))
     kind = period.get("type")
     if kind == "USAGE_PERIOD_TYPE_WEEKLY":
         ident, minutes, label = "weekly", 10080, "周额度"
     elif kind == "USAGE_PERIOD_TYPE_MONTHLY":
         ident, minutes, label = "monthly", 43200, "月额度"
     else:
-        start = parse_iso_ts(period.get("start"))
-        minutes = round((end - start) / 60) if start is not None and end > start else None
+        minutes = round((end - period_start) / 60) if period_start is not None and end > period_start else None
         ident, label = "current", "当前额度"
     plan = ctx.get("subscriptionTier")
+    bucket = {
+        "id": ident,
+        "key": f"grok:{ident}",
+        "label": label,
+        "window_minutes": minutes,
+        "used_percent": float(max(0, min(100, used))),
+        "resets_at": end,
+    }
+    # Weekly and unknown periods carry the official opening. A later reset
+    # replaces this start, so the next count follows the new cycle immediately.
+    if ident != "monthly" and period_start is not None and period_start < end:
+        bucket["starts_at"] = period_start
     return {
         "source": "session_log",
         "ts": ts,
         "plan": plan.strip() if isinstance(plan, str) else "",
         "unified_billing": cfg.get("isUnifiedBillingUser") is True,
-        "buckets": [{
-            "id": ident,
-            "key": f"grok:{ident}",
-            "label": label,
-            "window_minutes": minutes,
-            "used_percent": float(max(0, min(100, used))),
-            "resets_at": end,
-        }],
+        "buckets": [bucket],
     }
 
 
@@ -2563,22 +2568,23 @@ def _hydrate_parsed(tool: str, path: str, parsed: dict[str, Any], fallback_proj:
 
     first = evs[0]
     already_hydrated = "day" in first and "tool" in first and "session" in first
-    if already_hydrated and (not file_proj or first.get("project")):
-        return backfilled
-
-    session_id = hashlib.md5(path.encode("utf-8")).hexdigest()[:10]
-    for ev in evs:
-        if not already_hydrated:
-            ev["tool"] = tool
-            if "day" not in ev or "hour" not in ev:
-                dk, hr = local_day_hour(ev["ts"])
-                ev["day"] = dk
-                ev["hour"] = hr
-            if not ev.get("session"):
-                ev["session"] = session_id
-        if not ev.get("project") and file_proj:
-            ev["project"] = file_proj
-            backfilled = True
+    if not (already_hydrated and (not file_proj or first.get("project"))):
+        session_id = hashlib.md5(path.encode("utf-8")).hexdigest()[:10]
+        for ev in evs:
+            if not already_hydrated:
+                ev["tool"] = tool
+                if "day" not in ev or "hour" not in ev:
+                    dk, hr = local_day_hour(ev["ts"])
+                    ev["day"] = dk
+                    ev["hour"] = hr
+                if not ev.get("session"):
+                    ev["session"] = session_id
+            if not ev.get("project") and file_proj:
+                ev["project"] = file_proj
+                backfilled = True
+    if tool in _LOCAL_WEEK_TOOLS and "local_week_earliest" not in parsed:
+        parsed["local_week_earliest"] = _compute_file_week_earliest(tool, evs)
+        backfilled = True
     return backfilled
 
 
@@ -2605,12 +2611,16 @@ class _ArchivedCodex:
         self.days = defaultdict(list)
         self.compactions = []
         self.latest = 0.0
+        self.earliest: float | None = None
         for offset, row in enumerate(rows):
             ts, day, *columns = row
             self.days[day].append((offset, ts, *columns))
             if columns[-1] is not None:
                 self.compactions.append((offset, columns[-1]))
             self.latest = max(ts, self.latest)
+            if isinstance(ts, (int, float)) and not isinstance(ts, bool) and math.isfinite(ts):
+                if self.earliest is None or ts < self.earliest:
+                    self.earliest = float(ts)
 
     @classmethod
     def pack(cls, parsed):
@@ -2822,9 +2832,11 @@ class _RangedEvents:
         self.calibration = []
         self.agy_events = []
         self.droid_events = []
+        self.earliest: dict[tuple[str, str | None], float] = {}
 
-    def add_hot(self, index, events):
+    def add_hot(self, index, events, *, tool=None, earliest=None):
         self.total_rows += len(events)
+        need_earliest = earliest is None and (tool is None or tool in _LOCAL_WEEK_TOOLS)
         for offset, ev in enumerate(events):
             self.days[ev["day"]].setdefault(index, []).append((offset, ev))
             rid = ev.get("codex_compaction_id")
@@ -2837,6 +2849,15 @@ class _RangedEvents:
                 self.agy_events.append(ev)
             elif ev['tool'] == 'droid':
                 self.droid_events.append(ev)
+            if need_earliest:
+                ts = _finite_event_ts(ev.get("ts"))
+                if ts is not None:
+                    for key in _local_week_pool_keys(ev):
+                        _record_earliest(self.earliest, key, ts)
+        if earliest is not None and tool in _LOCAL_WEEK_TOOLS:
+            for pool_key, ts in earliest.items():
+                if isinstance(ts, (int, float)) and not isinstance(ts, bool) and math.isfinite(ts):
+                    _record_earliest(self.earliest, (tool, pool_key or None), float(ts))
 
     def add_archive(self, index, archive):
         self.total_rows += archive.count
@@ -2847,6 +2868,8 @@ class _RangedEvents:
             self.compactions.setdefault(rid, (index, offset))
         for day, rows in archive.days.items():
             self.days[day][index] = rows
+        if archive.earliest is not None:
+            _record_earliest(self.earliest, ("codex", None), archive.earliest)
 
     @staticmethod
     def _dated_rows(day, rows):
@@ -3158,7 +3181,7 @@ def scan_all_events(force: bool = False, rebuild: bool = False) -> tuple[_Ranged
                     quotas[tool] = q
             evs = parsed.get("events")
             if evs:
-                all_events.add_hot(index, evs)
+                all_events.add_hot(index, evs, tool=tool, earliest=parsed.get("local_week_earliest"))
                 # Only the matching CLI profile can trigger an automatic probe.
                 # Other profiles still retain their normal log-based telemetry.
                 if tool == "codex" and active_codex is not None:
@@ -3552,6 +3575,276 @@ def _agy_pool(model: str) -> str:
     if any(k in m for k in ("claude", "gpt", "opus", "sonnet", "haiku", "o1", "o3", "o4", "codex")):
         return "cg"
     return "gemini"
+
+
+_WEEK_SECONDS = 7 * 86400
+_WEEK_MINUTES = 10080
+_LOCAL_WEEK_TOOLS = ("codex", "antigravity", "grok", "mcode")
+
+
+def _event_tokens(ev: dict[str, Any]) -> int:
+    return ev.get("in", 0) + ev.get("out", 0) + ev.get("cr", 0) + ev.get("cw", 0) + ev.get("reason", 0)
+
+
+def _finite_event_ts(value: Any) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    stamp = float(value)
+    return stamp if math.isfinite(stamp) else None
+
+
+def _mcode_event_pool(model: str) -> str | None:
+    norm = nice_model(model).lower()
+    return None if norm == "unknown" else norm
+
+
+def _local_week_pool_keys(ev: dict[str, Any]) -> tuple[tuple[str, str | None], ...]:
+    tool = ev.get("tool")
+    if tool not in _LOCAL_WEEK_TOOLS:
+        return ()
+    if tool == "antigravity":
+        pool = _cycle_model_pool(ev.get("model") or "")
+        return ((tool, pool),) if pool is not None else ()
+    if tool == "mcode":
+        model_pool = _mcode_event_pool(ev.get("model") or "")
+        return ((tool, None), (tool, model_pool)) if model_pool is not None else ((tool, None),)
+    return ((tool, None),)
+
+
+def _compute_file_week_earliest(tool: str, evs: list[dict[str, Any]]) -> dict[str, float]:
+    out: dict[str, float] = {}
+    if tool not in _LOCAL_WEEK_TOOLS:
+        return out
+    for ev in evs:
+        ts = _finite_event_ts(ev.get("ts"))
+        if ts is None:
+            continue
+        for _ev_tool, pool in _local_week_pool_keys(ev):
+            k = pool or ""
+            prev = out.get(k)
+            if prev is None or ts < prev:
+                out[k] = ts
+    return out
+
+
+def _record_earliest(earliest: dict[tuple[str, str | None], float], key: tuple[str, str | None], ts: float) -> None:
+    prev = earliest.get(key)
+    if prev is None or ts < prev:
+        earliest[key] = ts
+
+
+def _finite_stamp(value: Any) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    stamp = float(value)
+    if not math.isfinite(stamp) or stamp <= 0:
+        return None
+    return stamp
+
+
+def _week_bounds(bucket: dict[str, Any], now: float) -> tuple[float, float] | None:
+    """Current official week, opened the moment resets_at (and Grok's start) move.
+
+    Grok prefers currentPeriod.start. Every other weekly window opens at
+    resets_at minus its window, or 7 days when the length is missing.
+    An expired reset, or a start that is not strictly before the reset, cannot be used.
+    """
+    end = _finite_stamp(bucket.get("resets_at"))
+    if end is None or end <= now:
+        return None
+    start = _finite_stamp(bucket.get("starts_at"))
+    if start is None or start >= end:
+        minutes = _finite_stamp(bucket.get("window_minutes"))
+        start = end - (minutes * 60 if minutes is not None else _WEEK_SECONDS)
+    if start >= end:
+        return None
+    return start, end
+
+
+def _is_weekly_bucket(bucket: Any) -> bool:
+    if not isinstance(bucket, dict):
+        return False
+    if bucket.get("window_minutes") == _WEEK_MINUTES:
+        return True
+    ident = str(bucket.get("id") or bucket.get("key") or "")
+    return ident == "weekly" or ident.endswith("_7d") or ident.endswith(":weekly")
+
+
+def _agy_week_pool(bucket: dict[str, Any]) -> str | None:
+    ident = f"{bucket.get('key') or ''} {bucket.get('id') or ''}".lower()
+    if "argon" in ident or not _is_weekly_bucket(bucket):
+        return None
+    if "gemini" in ident:
+        return "gemini"
+    if "cg" in ident or "3p" in ident:
+        return "cg"
+    return None
+
+
+def _cycle_model_pool(model: str) -> str | None:
+    # Argon and unreadable/missing models must not prove coverage for Gemini or C/G.
+    m = (model or "").strip().lower()
+    if not m or m == "unknown" or "argon" in m:
+        return None
+    pool = _agy_pool(model)
+    return pool if pool in ("gemini", "cg") else None
+
+
+def _weekly_bucket_rows(tool: str, quota: dict[str, Any]):
+    rows = []
+    seen: set[int] = set()
+
+    def add(bucket: Any, slot: str | None) -> None:
+        if not isinstance(bucket, dict) or id(bucket) in seen or not _is_weekly_bucket(bucket):
+            return
+        pool = None
+        if tool == "antigravity":
+            pool = _agy_week_pool(bucket)
+            if pool is None:
+                return
+        elif tool == "mcode":
+            group = bucket.get("model_group")
+            if not group and isinstance(bucket.get("key"), str) and bucket["key"].startswith("mcode:"):
+                parts = bucket["key"].split(":")
+                if len(parts) >= 3:
+                    group = ":".join(parts[1:-1])
+            if isinstance(group, str) and group.strip():
+                pool = nice_model(group).lower()
+        seen.add(id(bucket))
+        rows.append((bucket, pool, slot))
+
+    if tool == "codex":
+        for slot in ("primary", "secondary"):
+            add(quota.get(slot), slot)
+    for bucket in quota.get("buckets") or []:
+        add(bucket, None)
+    return rows
+
+
+def _local_week_record(bucket: dict[str, Any], slot: str | None, start, end, tokens) -> dict[str, Any]:
+    row: dict[str, Any] = {"start": start, "end": end, "tokens": tokens}
+    key = bucket.get("key") or bucket.get("id") or slot
+    if key:
+        row["key"] = str(key)
+    if slot:
+        row["slot"] = slot
+    return row
+
+
+def _annotate_local_weeks(
+    quotas: dict[str, Any],
+    events,
+    *,
+    history_pending: bool,
+    history_unavailable: int = 0,
+    now: float,
+) -> dict[str, Any]:
+    """Attach this week's local token total. Does not mutate cached quota objects.
+
+    Only weekly windows of Codex, Antigravity (Gemini and Claude/GPT), Grok CLI
+    and MiniMax are counted. The window is whatever the latest official reset
+    says, so an early renewal drops the previous cycle immediately.
+    tokens is None when the number would be incomplete: Codex history is still
+    loading or has unavailable archive rows, or this tool/model pool's own
+    events do not reach back before the window opened. A covered window with
+    no events is 0.
+    """
+    if isinstance(events, _RangedEvents):
+        history_pending = history_pending or bool(events.history_pending)
+        history_unavailable = max(int(history_unavailable or 0), int(events.history_unavailable or 0))
+    else:
+        history_unavailable = int(history_unavailable or 0)
+    codex_archive_ready = not history_pending and history_unavailable <= 0
+    if not isinstance(quotas, dict):
+        return quotas
+    plans = []
+    annotated = dict(quotas)
+    for tool in _LOCAL_WEEK_TOOLS:
+        quota = quotas.get(tool)
+        if not isinstance(quota, dict) or quota.get("source") == "local":
+            continue
+        records = []
+        for bucket, pool, slot in _weekly_bucket_rows(tool, quota):
+            bounds = _week_bounds(bucket, now)
+            record = _local_week_record(bucket, slot, *(bounds or (None, None)), None)
+            # A partial Codex archive must not be presented as the whole week.
+            if bounds is not None and not (tool == "codex" and not codex_archive_ready):
+                record["tokens"] = 0
+                plans.append((tool, pool, bounds[0], bounds[1], record))
+            records.append(record)
+        if records:
+            annotated[tool] = {**quota, "local_weeks": records}
+    if not plans:
+        return annotated
+    earliest_start = min(item[2] for item in plans)
+    latest_end = max(item[3] for item in plans)
+    min_date = datetime.fromtimestamp(earliest_start).astimezone().date()
+    max_date = datetime.fromtimestamp(latest_end).astimezone().date()
+    # Pad by +-1 day so events cached under a prior timezone remain inside the day window.
+    min_day = (min_date - timedelta(days=1)).isoformat()
+    max_day = (max_date + timedelta(days=1)).isoformat()
+    plan_keys = {(item[0], item[1]) for item in plans}
+    earliest: dict[tuple[str, str | None], float] = {}
+    for ev in _iter_window(events, min_day, max_day):
+        keys = [k for k in _local_week_pool_keys(ev) if k in plan_keys]
+        if not keys:
+            continue
+        ts = _finite_event_ts(ev.get("ts"))
+        if ts is None:
+            continue
+        for key in keys:
+            _record_earliest(earliest, key, ts)
+        tokens = _event_tokens(ev)
+        if not tokens:
+            continue
+        key_set = set(keys)
+        for plan_tool, pool, start, end, record in plans:
+            if (plan_tool, pool) in key_set and start <= ts < end:
+                record["tokens"] += tokens
+    archive_floor = now - _CODEX_ARCHIVE_DAYS * 86400
+    needed: dict[tuple[str, str | None], float] = {}
+    for tool, pool, start, _end, _record in plans:
+        if tool == "codex" and codex_archive_ready and start >= archive_floor:
+            continue
+        key = (tool, pool)
+        seen_ts = earliest.get(key)
+        if seen_ts is not None and seen_ts < start:
+            continue
+        prev_needed = needed.get(key)
+        if prev_needed is None or start < prev_needed:
+            needed[key] = start
+    if needed:
+        if isinstance(events, _RangedEvents):
+            for key in needed:
+                ts = events.earliest.get(key)
+                if ts is not None:
+                    _record_earliest(earliest, key, ts)
+        else:
+            prev_day = (min_date - timedelta(days=2)).isoformat()
+            for ev in _iter_window(events, "0000-01-01", prev_day):
+                keys = [k for k in _local_week_pool_keys(ev) if k in needed]
+                if not keys:
+                    continue
+                ts = _finite_event_ts(ev.get("ts"))
+                if ts is None:
+                    continue
+                for key in keys:
+                    _record_earliest(earliest, key, ts)
+                    if ts < needed[key]:
+                        del needed[key]
+                if not needed:
+                    break
+    for tool, pool, start, _end, record in plans:
+        # Codex's loaded 7-day archive covers a live week. Other tools and model
+        # pools need an event of their own from before the official opening.
+        covered = tool == "codex" and codex_archive_ready and start >= archive_floor
+        if not covered:
+            seen_ts = earliest.get((tool, pool))
+            if seen_ts is not None and seen_ts < start:
+                covered = True
+        if not covered:
+            record["tokens"] = None
+    return annotated
 
 
 def _calc_rolling_bucket(
@@ -4088,6 +4381,11 @@ def build_telemetry(
             "perf_samples": p["n"] if p else 0,
         })
     models_out.sort(key=lambda x: x["tokens"], reverse=True)
+
+    history_unavailable = events.history_unavailable if isinstance(events, _RangedEvents) else 0
+    quotas = _annotate_local_weeks(
+        quotas, events, history_pending=history_pending,
+        history_unavailable=history_unavailable, now=now.timestamp())
 
     # Show the current quota/budget even when the selected range has no calls.
     quota_only_tools = set()
