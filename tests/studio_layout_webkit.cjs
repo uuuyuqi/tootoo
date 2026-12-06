@@ -7,15 +7,23 @@ const {webkit} = require('playwright');
 (async () => {
   const html = readFileSync('ui/index.html', 'utf8');
   const source = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+  const chipBar = {innerHTML:'', querySelectorAll:()=>[]};
   const renderer = vm.createContext({
     localStorage: {getItem: key => ({
       tootoo_qpin_antigravity: 'gemini_week',
       tootoo_qfold_grok: '1',
     })[key] || null},
+    document: {getElementById: id => id === 'toolBar' ? chipBar : null, body: {classList: {toggle(){}}}},
+    state: {tool: 'all'},
+    isPopover: true,
+    fmtNum: n => String(n),
     esc: value => String(value).replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;'),
   });
   const fnSource = (start,end) => html.slice(html.indexOf(start), html.indexOf(end));
   vm.runInContext(fnSource('function quotaBatteryTone(', 'function renderGrokCliQuota('), renderer);
+  vm.runInContext(fnSource('function renderToolChips(', 'function pickCodexQuotaBucket('), renderer);
+  renderer.renderToolChips({available_tools: [{tool:'codex', label:'Codex', short:'Codex', accent:'#6555d9', tokens:100, requests:1}]});
+  const chips = chipBar.innerHTML;
   const bucket = (key,period,remain,resetAt) => ({key,period,remain,resetAt});
   const gemini = {name:'Gemini',short:'Gemini',items:[bucket('gemini_week','周',64,'4天22h'),bucket('gemini_short','5h',42,'2h7m')]};
   const cg = {name:'Claude / GPT',short:'C/G',items:[bucket('cg_week','周',91,'5天1h'),bucket('cg_short','5h',80,'')]};
@@ -39,19 +47,17 @@ const {webkit} = require('playwright');
     const page = await browser.newPage({viewport:{width:452,height:900}});
     page.setDefaultTimeout(4000);
     await page.setContent(source);
-    await page.evaluate(agents => {
+    await page.evaluate(({agents, chips}) => {
       document.body.classList.add('popover-mode');
       document.body.classList.remove('is-booting');
       document.querySelector('#bootLoader').remove();
-      document.querySelector('#toolBar').innerHTML =
-        '<button class="chip active" data-tool="all"><span class="dot" style="background:currentColor"></span>全部</button>' +
-        '<button class="chip" data-tool="codex"><span class="dot" style="background:#6555d9"></span>Codex</button>';
+      document.querySelector('#toolBar').innerHTML = chips;
       document.querySelector('#kpiTokens').textContent = '826.54M';
       document.querySelector('#tokenCarrotBadge').textContent = '+83';
       document.querySelector('#tokenStack').innerHTML = '<div style="width:100%;background:var(--teal)"></div>';
       document.querySelector('#agentListPop').innerHTML = agents;
       document.querySelector('#agentList').innerHTML = agents;
-    },agents);
+    },{agents, chips});
     // Compare the settled visual state without waiting for color transitions.
     const noRailMotion = await page.addStyleTag({content:
       '#rangeSeg button, #popTabs button, #toolBar .chip {transition:none !important}'});
@@ -62,11 +68,11 @@ const {webkit} = require('playwright');
           const style = getComputedStyle(document.querySelector(selector));
           return [style.backgroundColor, style.color, style.boxShadow];
         };
-        const dot = () => read('#toolBar [data-tool="codex"] .dot')[0];
+        const mark = () => read('#toolBar [data-tool="codex"] .mark svg')[1];
         const range = read('#rangeSeg button.active');
         const section = read('#popTabs button.active');
         const all = read('#toolBar [data-tool="all"]');
-        const brandBefore = dot();
+        const brandBefore = mark();
         const neutralDot = read('#toolBar [data-tool="all"] .dot')[0];
         const allChip = document.querySelector('#toolBar [data-tool="all"]');
         const codex = document.querySelector('#toolBar [data-tool="codex"]');
@@ -74,7 +80,7 @@ const {webkit} = require('playwright');
         codex.classList.add('active');
         const selectedTool = read('#toolBar [data-tool="codex"]');
         const unselected = read('#toolBar [data-tool="all"]');
-        const brandAfter = dot();
+        const brandAfter = mark();
         codex.classList.remove('active');
         allChip.classList.add('active');
         return {range, section, all, selectedTool, unselected, brandBefore, brandAfter, neutralDot};
@@ -82,7 +88,7 @@ const {webkit} = require('playwright');
       assert.deepEqual(styles.all, styles.range, theme + ': All matches date selection');
       assert.deepEqual(styles.selectedTool, styles.section, theme + ': tools match section selection');
       assert.notEqual(styles.unselected[0], styles.selectedTool[0], theme + ': selected remains visible');
-      assert.equal(styles.brandBefore, 'rgb(101, 85, 217)', 'provider color stays on the dot');
+      assert.equal(styles.brandBefore, 'rgb(101, 85, 217)', 'provider color stays on the mark');
       assert.equal(styles.brandAfter, styles.brandBefore);
       assert.equal(styles.neutralDot, styles.all[1], 'All has no provider color');
     }
