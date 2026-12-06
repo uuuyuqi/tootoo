@@ -151,7 +151,7 @@ test('tool branding stays distinct from quota status in chips and cards', () => 
     assert.ok(chips.split(`data-tool="${tool}"`)[1].split('</button>')[0].includes(tone));
     assert.ok(cards.includes(`class="agent-item agent-usage" style="--tool-ink:${tone}"`));
   }
-  assert.ok(chips.split('data-tool="grokbot"')[1].includes('background:var(--grok-accent)'));
+  assert.ok(chips.split('data-tool="grokbot"')[1].includes('color:var(--grok-accent)'));
   assert.ok(cards.includes('data-agent="grokbot" style="--tool-ink:var(--grok-accent)"'));
   assert.ok(cards.includes('quota-batt-bad'));
 });

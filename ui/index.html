@@ -5846,6 +5846,21 @@
     flex-shrink: 0;
   }
 
+  .chip .mark {
+    width: 13px;
+    height: 13px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .chip .mark svg {
+    display: block;
+    width: 13px;
+    height: 13px;
+  }
+
   .chip .cnt {
     opacity: 0.65;
     font-weight: 500;
@@ -13608,15 +13623,16 @@ function renderToolChips(d) {
   for (const t of d.available_tools) {
     const active = state.tool === t.tool ? "active" : "";
     const lbl = isPopover ? t.short : t.label;
+    const accent = t.tool === "grok" ? "var(--grok-accent)" : esc(t.accent || "#6B7280");
     html += `<button class="chip ${active}" data-tool="${esc(t.tool)}">
-      <span class="dot" style="background:${t.tool === "grok" ? "var(--grok-accent)" : esc(t.accent)}"></span>
+      <span class="mark" style="color:${accent}" aria-hidden="true">${harnessIcon(t.tool, false, 13)}</span>
       ${esc(lbl)}
       <span class="cnt">${fmtNum(t.tokens)}</span>
     </button>`;
   }
   const grokChip = d.grokbot || d.quotas?.grokbot;
   if (grokChip) html += `<button type="button" class="chip ${state.tool === "grokbot" ? "active" : ""}" data-tool="grokbot" title="筛选 Grok Bot 消息与本地周额度">
-    <span class="dot" style="background:var(--grok-accent)"></span>Grok Bot</button>`;
+    <span class="mark" style="color:var(--grok-accent)" aria-hidden="true">${harnessIcon("grokbot", false, 13)}</span>Grok Bot</button>`;
   bar.innerHTML = html;
   bar.querySelectorAll(".chip[data-tool]").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -14442,13 +14458,14 @@ const HARNESS_MARKS = {
   mimocode: `<path stroke-width="1.95" stroke-linecap="square" stroke-linejoin="miter" d="M4.15 18.9V5.2L12 13.4 19.85 5.2v13.7"/>`,
   mcode: `<path stroke-width="1.9" d="M4.35 18.7V13.2M7.5 18.7V8.1M10.65 18.7V5.7M13.8 18.7V9.3M16.95 18.7V4.9M20.05 18.7v-6.6"/>`,
   cline: `<rect x="4.55" y="7.05" width="14.9" height="12.7" rx="3.8"/><circle cx="12" cy="4.4" r="1.45" fill="currentColor" stroke="none"/><path d="M12 5.85V7.1"/><rect x="7.9" y="10.7" width="2.45" height="5.05" rx="1.22" fill="currentColor" stroke="none"/><rect x="13.65" y="10.7" width="2.45" height="5.05" rx="1.22" fill="currentColor" stroke="none"/>`,
-  grokbot: GROK_HARNESS_MARK,
+  grokbot: `<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M2.250 12 A9.750 9.750 0 1 1 21.750 12 A9.750 9.750 0 1 1 2.250 12 Z M13.200 11.845 A1.923 0.936 71.74 1 1 11.994 8.192 A1.923 0.936 71.74 1 1 13.200 11.845 Z M18.725 10.874 A1.924 0.780 71.74 1 1 17.519 7.219 A1.924 0.780 71.74 1 1 18.725 10.874 Z"/>`,
 };
 
-function harnessIcon(tool, tile = false) {
+function harnessIcon(tool, tile = false, size = 22) {
   const known = Object.prototype.hasOwnProperty.call(HARNESS_MARKS, tool);
   const mark = known ? HARNESS_MARKS[tool] : `<circle cx="12" cy="12" r="3.25"/>`;
-  const svg = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${mark}</svg>`;
+  const px = Number(size) > 0 ? Number(size) : 22;
+  const svg = `<svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${mark}</svg>`;
   if (!tile) return svg;
   return `<span class="quota-detail-icon" data-harness-icon="${known ? tool : "unknown"}" aria-hidden="true">${svg}</span>`;
 }

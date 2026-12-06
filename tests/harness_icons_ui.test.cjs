@@ -8,6 +8,7 @@ const root = join(__dirname, "..");
 const html = readFileSync(join(root, "ui/index.html"), "utf8");
 const scanner = readFileSync(join(root, "scanner.py"), "utf8");
 const renderer = html.slice(html.indexOf("function renderQuotaDisclosure("), html.indexOf("let qcfgState = "));
+const toolChipsFn = html.slice(html.indexOf("function renderToolChips("), html.indexOf("function pickCodexQuotaBucket("));
 
 function objectKeys(source, startToken, indent) {
   const start = source.indexOf(startToken);
@@ -50,25 +51,27 @@ test("the icon set covers every scanner and UI harness, including Grok Bot", () 
     const mark = markOf(ctx, id);
     assert.notEqual(mark, fallback, id);
     assert.doesNotMatch(mark, /#[0-9A-Fa-f]{3,8}|<image\b|url\(/, id);
-    if (id === "grokbot") {
-      assert.equal(mark, markOf(ctx, "grok"));
-      continue;
-    }
     assert.equal(seen.has(mark), false, `${id} repeats ${seen.get(mark)}`);
     seen.set(mark, id);
   }
-  assert.equal(seen.size, harnessIds.length - 1);
+  assert.equal(seen.size, harnessIds.length);
+  assert.notEqual(markOf(ctx, "grokbot"), markOf(ctx, "grok"));
+  assert.ok(markOf(ctx, "grokbot").includes("M2.250 12"));
+  assert.doesNotMatch(markOf(ctx, "grokbot"), /M8\.05 16\.55/);
 });
 
 test("marks share one currentColor frame instead of an Antigravity-only path", () => {
   const ctx = kit();
   assert.doesNotMatch(html, /M5 30 16 10|viewBox="0 0 40 40"|tool==="antigravity" \? '<span class="quota-detail-icon"/);
-  for (const id of ["antigravity", "codex", "cline", "unknown-tool"]) {
+  for (const id of ["antigravity", "codex", "cline", "grokbot", "unknown-tool"]) {
     const svg = ctx.harnessIcon(id);
     assert.match(svg, /^<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1\.8" stroke-linecap="round" stroke-linejoin="round">/);
     assert.match(svg, /<\/svg>$/);
+    const chipSvg = ctx.harnessIcon(id, false, 13);
+    assert.match(chipSvg, /^<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1\.8" stroke-linecap="round" stroke-linejoin="round">/);
+    assert.match(chipSvg, /<\/svg>$/);
   }
-  assert.match(ctx.harnessIcon("antigravity", true), /data-harness-icon="antigravity"/);
+  assert.match(ctx.harnessIcon("antigravity", true), /width="22" height="22".*data-harness-icon="antigravity"|data-harness-icon="antigravity".*width="22" height="22"/);
   assert.match(ctx.harnessIcon("not-a-harness", true), /data-harness-icon="unknown"/);
   assert.ok(markOf(ctx, "antigravity").includes("M3.2 19.1"));
   assert.doesNotMatch(markOf(ctx, "antigravity"), /q4-7|M5 30/);
@@ -89,4 +92,58 @@ test("every multi-window detail header renders its shared mark", () => {
   assert.match(agy, /quota-detail-title">Antigravity<\/h3><p class="quota-detail-caption">模型额度明细/);
   assert.match(agy, /data-quota-pin="week"/);
   assert.doesNotMatch(agy, /M5 30|q4-7 8 0/);
+});
+
+test("overview tool chips render 13px harness marks and keep dot for All", () => {
+  for (const isPopover of [false, true]) {
+    const bar = { innerHTML: "", querySelectorAll: () => [] };
+    const ctx = vm.createContext({
+      localStorage: { getItem: () => null },
+      document: {
+        getElementById: id => (id === "toolBar" ? bar : null),
+        body: { classList: { toggle() {} } },
+      },
+      state: { tool: "all" },
+      isPopover,
+      fmtNum: String,
+      esc: value => String(value).replace(/[&<>"']/g, ch => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+      }[ch])),
+    });
+    vm.runInContext(renderer + toolChipsFn, ctx);
+    ctx.renderToolChips({
+      available_tools: [
+        { tool: "antigravity", label: "AGY", short: "AGY", accent: "#E54826", tokens: 5550000, requests: 100 },
+        { tool: "codex", label: "Codex", short: "CODEX", accent: "#5B53CE", tokens: 18150000, requests: 50 },
+        { tool: "grok", label: "Grok CLI", short: "GROK", accent: "#28282E", tokens: 0, requests: 5 },
+      ],
+      grokbot: { sessions: 1 },
+    });
+    const chipOf = id => {
+      const m = bar.innerHTML.match(new RegExp(`<button[^>]*data-tool="${id}"[\\s\\S]*?<\\/button>`));
+      assert.ok(m, `missing chip ${id}`);
+      return m[0];
+    };
+    const allChip = chipOf("all");
+    assert.match(allChip, /<span class="dot" style="background:currentColor"><\/span>/);
+    assert.doesNotMatch(allChip, /class="mark"|<svg/);
+
+    const agyChip = chipOf("antigravity");
+    assert.match(agyChip, /class="mark" style="color:#E54826"/);
+    assert.match(agyChip, /<svg width="13" height="13"[\s\S]*M3\.2 19\.1/);
+    assert.doesNotMatch(agyChip, /class="dot"/);
+
+    const codexChip = chipOf("codex");
+    assert.match(codexChip, /class="mark" style="color:#5B53CE"/);
+    assert.match(codexChip, /<svg width="13" height="13"/);
+
+    const grokChip = chipOf("grok");
+    assert.match(grokChip, /class="mark" style="color:var\(--grok-accent\)"/);
+    assert.match(grokChip, /<svg width="13" height="13"[\s\S]*M8\.05 16\.55/);
+
+    const botChip = chipOf("grokbot");
+    assert.match(botChip, /class="mark" style="color:var\(--grok-accent\)"/);
+    assert.match(botChip, /<svg width="13" height="13"[\s\S]*M2\.250 12/);
+    assert.doesNotMatch(botChip, /M8\.05 16\.55|class="dot"/);
+  }
 });
