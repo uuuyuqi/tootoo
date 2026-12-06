@@ -147,3 +147,21 @@ test("overview tool chips render 13px harness marks and keep dot for All", () =>
     assert.doesNotMatch(botChip, /M8\.05 16\.55|class="dot"/);
   }
 });
+
+test("tool cards use the same 13px harness mark instead of a status dot", () => {
+  const ctx = kit();
+  const samples = [
+    ["antigravity", "Antigravity (agy)", "M3\\.2 19\\.1"],
+    ["codex", "Codex CLI", "M8\\.086\\.457"],
+    ["grok", "Grok CLI", "M8\\.05 16\\.55"],
+    ["grokbot", "Grok Bot", "M2\\.250 12"],
+  ];
+  for (const [id, label, path] of samples) {
+    const identity = ctx.renderAgentIdentity(label, null, id);
+    assert.match(identity, /class="mark" style="color:var\(--tool-ink\)"/);
+    assert.match(identity, new RegExp(`<svg width="13" height="13"[\\s\\S]*${path}`));
+    assert.equal(identity.includes(markOf(ctx, id)), true, id);
+  }
+  assert.doesNotMatch(html, /\.agent-usage \.agent-name::before\s*\{[^}]*border-radius:\s*50%/);
+  assert.doesNotMatch(ctx.renderAgentIdentity("Antigravity (agy)", {plan: "Google AI Ultra"}), /class="mark"/);
+});
