@@ -1,0 +1,45 @@
+diff --git a/README.md b/README.md
+index 38f5891..8f38981 100644
+--- a/README.md
++++ b/README.md
+@@ -106,7 +106,7 @@ brew upgrade --cask tootoo
+ 
+ ### 方式二：下载 GitHub Release 安装包
+ 
+-1. 前往 [**Releases**](https://github.com/uuuyuqi/tootoo/releases) 下载最新版 `TooToo-v0.2.63-macos-universal.zip`。
++1. 前往 [**Releases**](https://github.com/uuuyuqi/tootoo/releases) 下载最新版 `TooToo-v0.2.64-macos-universal.zip`。
+ 2. 解压后将 `TooToo.app` 拖入 `/Applications`。
+ 3. 此安装包使用 ad-hoc 签名，未经过 Apple 公证。首次安装或手动替换时，macOS 仍可能提示无法验证开发者。
+ 
+@@ -172,6 +172,11 @@ MiniMax Code 默认只读 `~/.minimax/v2/sqlite/runtime-state.sqlite` 的本地
+ - Codex 优先保留本地日志已有的有效额度。近期使用过且日志没有可用额度时，macOS 应用才会从标准 Homebrew 位置启动 Codex，后台只向当前 Codex CLI 账号读取额度，不合并不同来源的窗口。
+ - Codex 和 AGY 都默认按条件自动读取；设置仅显示来源，不重复显示额度列表。旧版明确保存的 AGY 关闭状态会保留。管理员可为应用进程设置 `TOOTOO_AGY_CLI=off` 或 `TOOTOO_CODEX_QUOTA_AUTO=off`，禁用新的后台读取。
+ 
++### v0.2.64 更新
++
++- Codex 图标换成官方云朵和 >_。
++- 各工具明细卡片用同一套 harness 图标替换状态色点。
++
+ ### v0.2.63 更新
+ 
+ - 额度明细页周窗口显示本周期本机 Token，统计不全显示 —。
+diff --git a/VERSION b/VERSION
+index 3ad4f7d..87759d1 100644
+--- a/VERSION
++++ b/VERSION
+@@ -1 +1 @@
+-0.2.63
++0.2.64
+diff --git a/macos/build_app.sh b/macos/build_app.sh
+index fd5bd0b..f71679f 100644
+--- a/macos/build_app.sh
++++ b/macos/build_app.sh
+@@ -5,7 +5,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ DIST="$ROOT/dist"
+ VERSION="${VERSION:-$(cat "$ROOT/VERSION")}"
+ VERSION_CLEAN="${VERSION#v}"
+-BUILD_NUMBER="${BUILD_NUMBER:-65}"
++BUILD_NUMBER="${BUILD_NUMBER:-66}"
+ TOOTOO_DEBUG="${TOOTOO_DEBUG:-0}"
+ NO_INSTALL="${NO_INSTALL:-0}"
+ PACKAGE_ZIP="${PACKAGE_ZIP:-0}"
