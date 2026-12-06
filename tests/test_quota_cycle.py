@@ -1,5 +1,6 @@
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from unittest.mock import patch
 
 import scanner
 
@@ -9,11 +10,14 @@ def _utc(*parts):
 
 
 def _at(ts, tool="codex", out=0, model="gpt-5", **extra):
+    dt = datetime.fromtimestamp(ts).astimezone()
     row = {
         "ts": ts,
-        "day": datetime.fromtimestamp(ts).astimezone().date().isoformat(),
+        "day": dt.date().isoformat(),
+        "hour": dt.hour,
         "tool": tool,
         "model": model,
+        "session": "s1",
         "in": 0,
         "out": out,
         "cr": 0,
@@ -126,9 +130,241 @@ class LocalWeekTests(unittest.TestCase):
             _at(self.start + 10, tool="antigravity", model="gpt-5", out=3),
             _at(self.start + 10, tool="antigravity", model="gemini-argon", out=100),
             _at(self.start - 5, tool="antigravity", model="gemini-3", out=50),
+            _at(self.start - 5, tool="antigravity", model="claude-sonnet", out=70),
         ]
         rows = {row["key"]: row["tokens"] for row in self.annotate(quotas, events)["antigravity"]["local_weeks"]}
         self.assertEqual(rows, {"antigravity:gemini_7d": 11, "antigravity:cg_7d": 25})
+
+    def test_antigravity_pool_coverage_is_per_model_group(self):
+        quotas = {"antigravity": {"source": "provider", "buckets": [
+            {"key": "antigravity:gemini_7d", "window_minutes": 10080, "resets_at": self.end},
+            {"key": "antigravity:cg_7d", "window_minutes": 10080, "resets_at": self.end},
+        ]}}
+        # Only Gemini records (pre-window + in-window) -> cg must be None, not 0.
+        gemini_only = self.annotate(quotas, [
+            _at(self.start - 5, tool="antigravity", model="gemini-3", out=50),
+            _at(self.start + 10, tool="antigravity", model="gemini-3", out=11),
+        ])["antigravity"]["local_weeks"]
+        self.assertEqual(
+            {row["key"]: row["tokens"] for row in gemini_only},
+            {"antigravity:gemini_7d": 11, "antigravity:cg_7d": None},
+        )
+
+        # Gemini covered with zero in-window usage -> gemini is 0, cg is still None.
+        gemini_zero = self.annotate(quotas, [
+            _at(self.start - 5, tool="antigravity", model="gemini-3", out=0),
+        ])["antigravity"]["local_weeks"]
+        self.assertEqual(
+            {row["key"]: row["tokens"] for row in gemini_zero},
+            {"antigravity:gemini_7d": 0, "antigravity:cg_7d": None},
+        )
+
+        # Pre-window Gemini does not cover an in-window Claude/GPT event.
+        cg_uncovered = self.annotate(quotas, [
+            _at(self.start - 5, tool="antigravity", model="gemini-3", out=50),
+            _at(self.start + 10, tool="antigravity", model="claude-sonnet", out=22),
+        ])["antigravity"]["local_weeks"]
+        self.assertEqual(
+            {row["key"]: row["tokens"] for row in cg_uncovered},
+            {"antigravity:gemini_7d": 0, "antigravity:cg_7d": None},
+        )
+
+        # Unknown/missing Antigravity models cannot prove Gemini coverage.
+        unknown_only = self.annotate(quotas, [
+            _at(self.start - 5, tool="antigravity", model="unknown", out=50),
+            _at(self.start - 5, tool="antigravity", model="", out=10),
+        ])["antigravity"]["local_weeks"]
+        self.assertEqual(
+            {row["key"]: row["tokens"] for row in unknown_only},
+            {"antigravity:gemini_7d": None, "antigravity:cg_7d": None},
+        )
+
+        # Argon events cannot cover either Gemini or cg.
+        argon_only = self.annotate(quotas, [
+            _at(self.start - 5, tool="antigravity", model="gemini-argon", out=50),
+        ])["antigravity"]["local_weeks"]
+        self.assertEqual(
+            {row["key"]: row["tokens"] for row in argon_only},
+            {"antigravity:gemini_7d": None, "antigravity:cg_7d": None},
+        )
+
+        # Covered cg with 0 in-window usage stays 0 while uncovered Gemini stays None.
+        cg_zero = self.annotate(quotas, [
+            _at(self.start - 5, tool="antigravity", model="claude-sonnet", out=0),
+        ])["antigravity"]["local_weeks"]
+        self.assertEqual(
+            {row["key"]: row["tokens"] for row in cg_zero},
+            {"antigravity:gemini_7d": None, "antigravity:cg_7d": 0},
+        )
+
+    def test_minimax_model_specific_weekly_buckets_keep_separate_coverage(self):
+        quotas = {"mcode": {"source": "mmx_cli", "buckets": [
+            {"key": "mcode:Model-A:10080", "model_group": "Model-A", "window_minutes": 10080, "resets_at": self.end},
+            {"key": "mcode:Model-B:10080", "model_group": "Model-B", "window_minutes": 10080, "resets_at": self.end},
+        ]}}
+        events = [
+            _at(self.start - 5, tool="mcode", model="Model-A", out=9),
+            _at(self.start + 10, tool="mcode", model="Model-A", out=42),
+        ]
+        rows = {row["key"]: row["tokens"] for row in self.annotate(quotas, events)["mcode"]["local_weeks"]}
+        self.assertEqual(rows, {"mcode:Model-A:10080": 42, "mcode:Model-B:10080": None})
+
+        # A shared general bucket still covers and aggregates across models.
+        shared = {"mcode": {"source": "mmx_cli", "buckets": [
+            {"key": "mcode::10080", "model_group": "", "window_minutes": 10080, "resets_at": self.end},
+        ]}}
+        self.assertEqual(self.annotate(shared, events)["mcode"]["local_weeks"][0]["tokens"], 42)
+
+    def test_timezone_shifted_cached_day_still_counts_opening_tokens(self):
+        # Simulate an event cached in an earlier timezone whose stored `day` is one day behind.
+        cached_ev = _at(self.start + 60, tool="grok", out=123)
+        cached_ev["day"] = (datetime.fromtimestamp(self.start).astimezone().date() - timedelta(days=1)).isoformat()
+        pre_ev = _at(self.start - 5, tool="grok", out=1)
+        quotas = {"grok": {"buckets": [
+            {"id": "weekly", "key": "grok:weekly", "window_minutes": 10080, "resets_at": self.end},
+        ]}}
+        ranged = scanner._RangedEvents()
+        ranged.add_hot(0, [pre_ev, cached_ev])
+        ranged.seal()
+        self.assertEqual(self.annotate(quotas, ranged)["grok"]["local_weeks"][0]["tokens"], 123)
+
+    def test_hydrate_caches_local_week_earliest_for_add_hot(self):
+        evs = [
+            {"ts": self.start - 5, "model": "gemini-3", "in": 0, "out": 1, "cr": 0, "cw": 0},
+            {"ts": self.start + 10, "model": "claude-sonnet", "in": 0, "out": 2, "cr": 0, "cw": 0},
+        ]
+        parsed = {"events": evs, "project": "p"}
+        self.assertTrue(scanner._hydrate_parsed("antigravity", "/tmp/agy.db", parsed))
+        self.assertEqual(parsed["local_week_earliest"], {"gemini": self.start - 5, "cg": self.start + 10})
+
+        ranged = scanner._RangedEvents()
+        with patch.object(scanner, "_local_week_pool_keys", side_effect=AssertionError("unexpected per-event scan")):
+            ranged.add_hot(0, parsed["events"], tool="antigravity", earliest=parsed["local_week_earliest"])
+        ranged.seal()
+        self.assertEqual(ranged.earliest, {
+            ("antigravity", "gemini"): self.start - 5,
+            ("antigravity", "cg"): self.start + 10,
+        })
+
+    def test_weekly_sum_scans_only_current_window_and_today_skips_old_records(self):
+        now_dt = datetime.now().astimezone()
+        now_ts = now_dt.timestamp()
+        end_ts = now_ts + 3 * 86400
+        start_ts = end_ts - scanner._WEEK_SECONDS
+        start_date = datetime.fromtimestamp(start_ts).astimezone().date()
+        end_date = datetime.fromtimestamp(end_ts).astimezone().date()
+        min_day = (start_date - timedelta(days=1)).isoformat()
+        max_day = (end_date + timedelta(days=1)).isoformat()
+
+        ranged = scanner._RangedEvents()
+        old_events = [
+            _at(start_ts - days * 86400, tool="antigravity", model="gemini-3", out=100)
+            for days in range(10, 70)
+        ] + [
+            _at(start_ts - days * 86400, tool="grok", model="grok-4", out=200)
+            for days in range(10, 70)
+        ]
+        today_ts = max(now_ts - 60, now_dt.replace(hour=0, minute=0, second=1, microsecond=0).timestamp())
+        week_events = [
+            _at(start_ts + 60, tool="antigravity", model="gemini-3", out=15),
+            _at(today_ts, tool="antigravity", model="gemini-3", out=5),
+            _at(today_ts, tool="grok", model="grok-4", out=8),
+        ]
+        ranged.add_hot(0, old_events + week_events)
+        ranged.seal()
+
+        quotas = {
+            "antigravity": {"source": "provider", "buckets": [
+                {"key": "antigravity:gemini_7d", "window_minutes": 10080, "resets_at": end_ts},
+                {"key": "antigravity:cg_7d", "window_minutes": 10080, "resets_at": end_ts},
+            ]},
+            "grok": {"source": "session_log", "buckets": [
+                {"id": "weekly", "key": "grok:weekly", "window_minutes": 10080, "resets_at": end_ts},
+            ]},
+        }
+
+        calls = []
+        visited = []
+        orig_iter = ranged.iter_range
+
+        def spy_iter(minimum="0000-01-01", maximum="9999-12-31"):
+            calls.append((minimum, maximum))
+            for ev in orig_iter(minimum, maximum):
+                visited.append(ev)
+                yield ev
+
+        with patch.object(ranged, "iter_range", side_effect=spy_iter):
+            annotated = scanner._annotate_local_weeks(
+                quotas, ranged, history_pending=False, now=now_ts,
+            )
+
+        self.assertEqual(calls, [(min_day, max_day)])
+        self.assertTrue(all(ev["day"] >= min_day for ev in visited))
+        self.assertEqual(
+            {row["key"]: row["tokens"] for row in annotated["antigravity"]["local_weeks"]},
+            {"antigravity:gemini_7d": 20, "antigravity:cg_7d": None},
+        )
+        self.assertEqual(annotated["grok"]["local_weeks"][0]["tokens"], 8)
+
+        # Today-tab build_telemetry must not walk old records either.
+        calls.clear()
+        visited.clear()
+        with (
+            patch.object(ranged, "iter_range", side_effect=spy_iter),
+            patch.object(scanner, "trigger_background_sync_if_stale"),
+            patch.object(scanner, "scan_all_events", return_value=(ranged, quotas, 0.1)),
+            patch.object(
+                scanner, "select_antigravity_quota",
+                return_value=({"quota": quotas["antigravity"], "status": "ok"}, False),
+            ),
+            patch.object(scanner, "select_codex_quota", return_value=(None, None)),
+            patch.object(scanner, "fetch_minimax_quota", return_value=(None, None)),
+            patch.object(scanner, "grokbot_activity", return_value=None),
+            patch.object(scanner, "_observe_evo_telemetry", return_value=(0, 0)),
+            patch.object(scanner, "calibrate_observed_rates", return_value={}),
+        ):
+            telemetry = scanner.build_telemetry(range_key="today", tool_filter="all")
+
+        self.assertTrue(calls)
+        self.assertTrue(all(minimum >= min_day for minimum, _ in calls))
+        self.assertTrue(all(ev["day"] >= min_day for ev in visited))
+        agy_rows = {row["key"]: row["tokens"] for row in telemetry["quotas"]["antigravity"]["local_weeks"]}
+        self.assertEqual(agy_rows, {"antigravity:gemini_7d": 20, "antigravity:cg_7d": None})
+        self.assertEqual(telemetry["quotas"]["grok"]["local_weeks"][0]["tokens"], 8)
+
+    def test_plain_list_separates_summation_range_from_coverage_probe(self):
+        # When coverage is already proved within [min_day, max_day], old events are not scanned.
+        same_day_before = _at(self.start - 60, tool="grok", out=50)
+        in_win = _at(self.start + 60, tool="grok", out=12)
+        old_ev = _at(self.start - 20 * 86400, tool="grok", out=999)
+        start_date = datetime.fromtimestamp(self.start).astimezone().date()
+        end_date = datetime.fromtimestamp(self.end).astimezone().date()
+        min_day = (start_date - timedelta(days=1)).isoformat()
+        max_day = (end_date + timedelta(days=1)).isoformat()
+        quotas = {"grok": {"buckets": [
+            {"id": "weekly", "key": "grok:weekly", "window_minutes": 10080, "resets_at": self.end},
+        ]}}
+
+        ranges = []
+        orig = scanner._iter_window
+
+        def spy_window(events, minimum, maximum):
+            ranges.append((minimum, maximum))
+            return orig(events, minimum, maximum)
+
+        with patch.object(scanner, "_iter_window", side_effect=spy_window):
+            res = self.annotate(quotas, [old_ev, same_day_before, in_win])
+        self.assertEqual(res["grok"]["local_weeks"][0]["tokens"], 12)
+        self.assertEqual(ranges, [(min_day, max_day)])
+
+        # When pre-min_day coverage is needed, summation still uses [min_day, max_day]
+        # and the coverage probe uses a separate bounded pre-window call.
+        ranges.clear()
+        prev_day = (start_date - timedelta(days=2)).isoformat()
+        with patch.object(scanner, "_iter_window", side_effect=spy_window):
+            res2 = self.annotate(quotas, [old_ev, in_win])
+        self.assertEqual(res2["grok"]["local_weeks"][0]["tokens"], 12)
+        self.assertEqual(ranges, [(min_day, max_day), ("0000-01-01", prev_day)])
 
     def test_codex_compaction_is_counted_once(self):
         ranged = scanner._RangedEvents()
