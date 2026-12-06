@@ -118,8 +118,14 @@ with tempfile.TemporaryDirectory() as temp, ExitStack() as cleanup:
 
     # Same debug server script run outside the app (bundled CLI equivalent).
     # It must not be killed by an app restart; its PPID is not the debug app.
+    # Runner `python3` may omit the script directory from sys.path. The app runs
+    # with Resources as its cwd; give this process the same import root.
+    resources = str(debug_backend.parent)
+    sibling_env = {**env, "TOOTOO_HOME": "~/.tootoo-debug", "PYTHONPATH": resources}
+    if env.get("PYTHONPATH"):
+        sibling_env["PYTHONPATH"] = resources + os.pathsep + env["PYTHONPATH"]
     sibling = subprocess.Popen([os.environ.get("PYTHON", "python3"), debug_backend, "--port", "17992", "--no-open"],
-                               env={**env, "TOOTOO_HOME": "~/.tootoo-debug"}, stdout=subprocess.DEVNULL)
+                               env=sibling_env, cwd=resources, stdout=subprocess.DEVNULL)
     cleanup.callback(sibling.terminate)
     restarted = subprocess.run(["bash", "macos/run_debug.sh"], cwd=ROOT, text=True,
                                env={**env, "TOOTOO_HOME": "~/override with spaces"},
