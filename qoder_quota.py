@@ -1,12 +1,14 @@
-"""Read account credit buckets using the signed-in Qoder CLI's SDK transport.
+"""Read account credit buckets from the signed-in Qoder CLI.
 
-This is the process transport used by @qoder-ai/qoder-agent-sdk 1.0.61.
-Only initialize and get_usage_info are sent: no prompts or tool requests.
+Current CLIs answer `qodercli --sdk` (daemon.initialize, then
+daemon.get_usage_info). A legacy sdk-ts session is used only when that
+daemon does not initialize. No prompts or tool requests are sent.
 """
 from __future__ import annotations
 
 import json
 import os
+import re
 import selectors
 import signal
 import stat
@@ -20,10 +22,98 @@ from pathlib import Path
 from quota_runtime import publish
 
 _PREFIXES = (Path("/opt/homebrew"), Path("/usr/local"), Path("/usr"))
+# Official installers keep versioned binaries such as qodercli-1.1.93.
+_VERSIONED_NAME = re.compile(r"^(qodercli|qoder)-\d+(\.\d+)*$")
 _MAX_FRAME = 256 * 1024
 _TTL = 180
 _LOCK = threading.Lock()
 _slot = None
+
+
+def _qodercli_version_key(name):
+    match = _VERSIONED_NAME.fullmatch(name)
+    if match is None or match.group(1) != "qodercli":
+        return None
+    return tuple(int(part) for part in name.split("-", 1)[1].split("."))
+
+
+def _candidate_paths(home):
+    for root in (home / ".local", home / ".qoder", *_PREFIXES):
+        for name in ("qodercli", "qoder"):
+            yield root / "bin" / name
+    # Not under bin/. Installers still put an entrypoint on PATH here.
+    yield home / ".qoder" / "entry" / "qoder"
+
+
+def _version_dir_commands(cmd, home):
+    """Yield qodercli-<version> files in ~/.qoder/bin/qodercli, highest version first."""
+    try:
+        version_dir = (home / ".qoder" / "bin" / "qodercli").resolve(strict=True)
+    except OSError:
+        return
+    if cmd != version_dir:
+        return
+    found = []
+    for child in version_dir.iterdir():
+        key = _qodercli_version_key(child.name)
+        if key is None:
+            continue
+        try:
+            target = child.resolve(strict=True)
+        except (OSError, RuntimeError):
+            continue
+        if _qodercli_version_key(target.name) is None or (home / ".qoder") not in target.parents:
+            continue
+        found.append((key, target.name, target))
+    for _, _, target in sorted(found, reverse=True):
+        yield target
+
+
+def _resolved_commands(entry, home):
+    cmd = entry.resolve(strict=True)
+    if stat.S_ISDIR(cmd.stat().st_mode):
+        yield from _version_dir_commands(cmd, home)
+        return
+    if cmd.name == "qoder-npm-dispatcher.cjs":
+        cmd = cmd.with_name("qodercli.js").resolve(strict=True)
+    yield cmd
+
+
+def _name_allowed(cmd, home, roots):
+    npm = any(cmd == root / "lib/node_modules/@qoder-ai/qodercli/bundle/qodercli.js" for root in roots)
+    if npm:
+        return True
+    if not any(root in cmd.parents for root in roots):
+        return False
+    if cmd.name in ("qoder", "qodercli"):
+        return True
+    # Versioned names are the official ~/.qoder tree only, never an arbitrary PATH binary.
+    return _VERSIONED_NAME.fullmatch(cmd.name) is not None and (home / ".qoder") in cmd.parents
+
+
+def _accepted(cmd, home, roots):
+    if not _name_allowed(cmd, home, roots) or not os.access(cmd, os.X_OK):
+        return None
+    info = cmd.stat()
+    if not stat.S_ISREG(info.st_mode):
+        return None
+    r = max((p for p in roots if p in cmd.parents), key=lambda p: len(p.parts))
+    # Launch only from installation roots, never PATH or the current project.
+    if any((p.stat().st_uid not in (0, os.getuid()) or p.stat().st_mode & 0o002)
+           for p in (cmd, *cmd.parents) if p == r or r in p.parents):
+        return None
+    # Stat only, never read the CLI's credentials. ~/.qoder/.auth/user is the
+    # login file whose mtime changes on refresh. The JSON names are older markers.
+    auth = []
+    for marker_path in (home / ".qoder" / ".auth" / "user",
+                        home / ".qoder" / "oauth_creds.json",
+                        home / ".qoder" / "qoder_oauth_creds.json"):
+        try:
+            marker = marker_path.stat()
+            auth.append((marker.st_ino, marker.st_mtime_ns))
+        except OSError:
+            auth.append(None)
+    return cmd, home, info.st_dev, info.st_ino, info.st_mtime_ns, tuple(auth)
 
 
 def _settings(home):
@@ -31,37 +121,14 @@ def _settings(home):
         return None
     home = Path(home).resolve()
     roots = (*_PREFIXES, home / ".local", home / ".qoder")
-    for root in (home / ".local", home / ".qoder", *_PREFIXES):
-        for name in ("qodercli", "qoder"):
-            try:
-                entry = root / "bin" / name
-                cmd = entry.resolve(strict=True)
-                if cmd.name == "qoder-npm-dispatcher.cjs":
-                    cmd = cmd.with_name("qodercli.js").resolve(strict=True)
-                local = any(r in cmd.parents for r in roots) and cmd.name in ("qoder", "qodercli")
-                npm = any(cmd == r / "lib/node_modules/@qoder-ai/qodercli/bundle/qodercli.js" for r in roots)
-                if not (local or npm) or not os.access(cmd, os.X_OK):
-                    continue
-                info = cmd.stat()
-                if not stat.S_ISREG(info.st_mode):
-                    continue
-                r = max((p for p in roots if p in cmd.parents), key=lambda p: len(p.parts))
-                # Launch only from installation roots, never PATH or the current project.
-                if any((p.stat().st_uid not in (0, os.getuid()) or p.stat().st_mode & 0o002)
-                       for p in (cmd, *cmd.parents) if p == r or r in p.parents):
-                    continue
-                # Stat only, never read the CLI's credentials. Invalidate the
-                # in-memory balance if an observed login file changes.
-                auth = []
-                for filename in ("oauth_creds.json", "qoder_oauth_creds.json"):
-                    try:
-                        marker = (home / ".qoder" / filename).stat()
-                        auth.append((marker.st_ino, marker.st_mtime_ns))
-                    except OSError:
-                        auth.append(None)
-                return cmd, home, info.st_dev, info.st_ino, info.st_mtime_ns, tuple(auth)
-            except (OSError, RuntimeError, ValueError):
-                continue
+    for entry in _candidate_paths(home):
+        try:
+            for cmd in _resolved_commands(entry, home):
+                config = _accepted(cmd, home, roots)
+                if config is not None:
+                    return config
+        except (OSError, RuntimeError, ValueError):
+            continue
     return None
 
 
@@ -74,9 +141,13 @@ def _parse(response):
     if not isinstance(data, dict):
         return None
     buckets = []
-    for key, label, total_key in (("userQuota", "套餐", "total"), ("addOnQuota", "加购", "total"),
-                                  ("orgResourcePackage", "组织", "cap")):
+    for key, alt, label, total_key in (
+            ("userQuota", None, "套餐", "total"),
+            ("addOnQuota", "add_on_quota", "加购", "total"),
+            ("orgResourcePackage", None, "组织", "cap")):
         bucket = data.get(key)
+        if not isinstance(bucket, dict) and alt:
+            bucket = data.get(alt)
         if not isinstance(bucket, dict) or bucket.get("available") is False:
             continue
         remaining = _number(bucket.get("remaining"))
@@ -85,34 +156,49 @@ def _parse(response):
         if remaining is None or not isinstance(unit, str) or unit.strip().lower() not in ("credit", "credits"):
             continue
         total = _number(bucket.get(total_key))
+        # An empty 0/0 bucket is not a balance to display.
+        if remaining == 0 and total == 0:
+            continue
         buckets.append({"key": key, "label": label, "remaining": remaining, "total": total})
     if not buckets:
         return None
     return {"source": "qoder_cli", "credit_buckets": buckets}
 
 
-def _query(config, timeout=8):
-    cmd, home = config[:2]
-    deadline = time.monotonic() + timeout
+_DAEMON_INIT = {
+    "subtype": "daemon.initialize",
+    "daemon_protocol_version": 2,
+    "sdk_version": "tootoo",
+    "capabilities": ["multi_session_v2"],
+    # Borrows the local qodercli login read-only. Required for get_usage_info.
+    "auth": {"type": "qodercli"},
+}
+_LEGACY_ARGS = (
+    "--print", "--input-format", "stream-json", "--output-format", "stream-json",
+    "--no-session-persistence", "--strict-mcp-config", "--disable-builtin-skills",
+    "--tools", "", "--setting-sources", "",
+    "--settings", '{"disableAllHooks":true,"general":{"enableAutoUpdate":false}}',
+)
+
+
+def _talk(cmd, home, cwd, deadline, args, extra_env, steps, shutdown=None):
+    """One CLI session. Return (initialize_succeeded, parsed_quota_or_none)."""
+    env = {"HOME": str(home), "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin", "CI": "1"}
+    env.update(extra_env)
     decoder = bytearray()
-    with tempfile.TemporaryDirectory(prefix="tootoo-qoder-") as cwd, selectors.DefaultSelector() as sel:
+    with selectors.DefaultSelector() as sel:
         with subprocess.Popen(
-            [str(cmd), "--print", "--input-format", "stream-json", "--output-format", "stream-json",
-             "--no-session-persistence", "--strict-mcp-config", "--disable-builtin-skills",
-             "--tools", "", "--setting-sources", "",
-             "--settings", '{"disableAllHooks":true,"general":{"enableAutoUpdate":false}}'],
+            [str(cmd), *args],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-            cwd=cwd, env={"HOME": str(home), "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin",
-                          "CI": "1", "QODER_AGENT_SDK_ENTRYPOINT": "sdk-ts"},
-            start_new_session=True,
+            cwd=cwd, env=env, start_new_session=True,
         ) as proc:
             try:
                 sel.register(proc.stdout, selectors.EVENT_READ)
 
-                def request(subtype):
+                def request(payload):
                     rid = str(uuid.uuid4())
                     proc.stdin.write(json.dumps({"type": "control_request", "request_id": rid,
-                                                 "request": {"subtype": subtype}}).encode() + b"\n")
+                                                 "request": payload}).encode() + b"\n")
                     proc.stdin.flush()
                     while time.monotonic() < deadline:
                         end = decoder.find(b"\n")
@@ -139,15 +225,45 @@ def _query(config, timeout=8):
                             break
                     return None
 
-                if request("initialize") is None:
-                    return None
-                return _parse(request("get_usage_info"))
+                if request(steps[0]) is None:
+                    return False, None
+                usage = request(steps[1])
+                return True, None if usage is None else _parse(usage)
             finally:
+                if shutdown is not None:
+                    try:
+                        proc.stdin.write(json.dumps({
+                            "type": "control_request", "request_id": str(uuid.uuid4()),
+                            "request": shutdown,
+                        }).encode() + b"\n")
+                        proc.stdin.flush()
+                    except (OSError, ValueError):
+                        pass
                 # Close the isolated process group even on timeout or unsupported CLI.
                 try:
                     os.killpg(proc.pid, signal.SIGKILL)
                 except ProcessLookupError:
                     pass
+
+
+def _query(config, timeout=8):
+    cmd, home = config[:2]
+    deadline = time.monotonic() + timeout
+    with tempfile.TemporaryDirectory(prefix="tootoo-qoder-") as cwd:
+        ready, quota = _talk(
+            cmd, home, cwd, deadline, ("--sdk",), {},
+            (_DAEMON_INIT, {"subtype": "daemon.get_usage_info"}),
+            shutdown={"subtype": "daemon.shutdown"},
+        )
+        if ready:
+            return quota
+        # CLIs at or below 1.1.80 speak the old sdk-ts session. Unverified live.
+        _, legacy = _talk(
+            cmd, home, cwd, deadline, _LEGACY_ARGS,
+            {"QODER_AGENT_SDK_ENTRYPOINT": "sdk-ts"},
+            ({"subtype": "initialize"}, {"subtype": "get_usage_info"}),
+        )
+        return legacy
 
 
 def _collect(slot):
