@@ -135,7 +135,7 @@ TooToo 启动后自动发现本机已安装工具的会话记录，零配置开�
 | **Factory Droid** | **Grok CLI** | **Hermes** | **Oh My Pi (OMP)** |
 | **Pi** | **MiniMax Code (mcode)** | | |
 
-Qoder CLI 继续从 `~/.qoder/projects` 的本地日志展示所选时段的已耗积分。支持额度查询且已登录的官方 CLI 会另外显示账户的套餐、加购或组织余额，无需填写 Key；旧版、未登录或查询不可用时只显示本地统计，不推算余额。可设置 `TOOTOO_QODER_QUOTA=off` 禁用后台余额读取。
+Qoder CLI 继续从 `~/.qoder/projects` 的本地日志展示所选时段的已耗积分。支持额度查询且已登录的官方 CLI 会把套餐、加购和组织余额合成一行剩余积分，无需填写 Key；旧版、未登录或查询不可用时只显示本地统计，不推算余额。可设置 `TOOTOO_QODER_QUOTA=off` 禁用后台余额读取。
 
 MiniMax Code 默认只读 `~/.minimax/v2/sqlite/runtime-state.sqlite` 的本地用量和已记录的解码计时，支持 `MINIMAX_DATA_DIR` 指定数据目录；不读会话正文，不把本地用量换算成套餐余量。已有官方 npm 版 MiniMax CLI（`mmx`）且已登录时，TooToo 可用非交互额度命令读取 5 小时及周余量，无需在 TooToo 输入 Key；未安装或未登录时只显示本机用量。TooToo 不读取 mcode 或 mmx 的凭据；mmx 自行管理其账号。管理员可设置 `TOOTOO_MMX_QUOTA=off` 关闭代查。此前手动保存的 Key 不再使用。
 

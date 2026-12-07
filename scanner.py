@@ -659,7 +659,7 @@ TOOL_META = {
     "omp": {"label": "Oh My Pi", "short": "OMP", "accent": "#DB2777"},
     "pi": {"label": "Pi", "short": "PI", "accent": "#A052AA"},
     "devin": {"label": "Devin CLI", "short": "DEVIN", "accent": "#0284C7"},
-    "qoder": {"label": "Qoder CLI", "short": "QODER", "accent": "#059669"},
+    "qoder": {"label": "Qoder CLI", "short": "QODER", "accent": "#171614"},
     "copilot": {"label": "Copilot CLI", "short": "COPILOT", "accent": "#4F46E5"},
     "droid": {"label": "Factory Droid", "short": "DROID", "accent": "#EA580C"},
     "opencode": {"label": "OpenCode", "short": "OPENCODE", "accent": "#D97706"},

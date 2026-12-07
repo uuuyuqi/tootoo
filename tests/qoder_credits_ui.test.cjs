@@ -29,36 +29,48 @@ test('Qoder shows local credits, including fractional charges and zero, with no 
   }
 });
 
-test('Qoder separates live credit balances from local credits spent', () => {
+test('Qoder sums official buckets into one remaining line and hides local spend', () => {
   const scope = vm.createContext({esc:String,fmtNum:String});
   vm.runInContext(source,scope);
   const quota = {source:'qoder_cli',credit_buckets:[
     {label:'套餐',remaining:0,total:100},
     {label:'加购',remaining:12.5,total:20},
-  ]};
-  const markup = scope.renderQoderCredits({quota,credits:4});
-  assert.match(markup,/套餐积分 · 剩余 0 \/ 100/);
-  assert.match(markup,/加购积分 · 剩余 12\.5 \/ 20/);
-  assert.match(markup,/Qoder 积分 · 已耗 4/);
-  assert.doesNotMatch(scope.renderQoderCredits({quota:null,credits:4}),/剩余/);
-});
-
-test('Qoder credit buckets use full numbers with thousands separators', () => {
-  const scope = vm.createContext({esc:String,fmtNum:String});
-  vm.runInContext(source,scope);
-  const quota = {source:'qoder_cli',credit_buckets:[
-    {label:'套餐',remaining:1234567.5,total:2000000},
-    {label:'加购',remaining:12.5,total:20000},
     {label:'组织',remaining:49254,total:50000},
-    {label:'缺总额',remaining:1500},
   ]};
   const markup = scope.renderQoderCredits({quota,credits:70.977});
-  assert.match(markup,/套餐积分 · 剩余 1,234,567\.5 \/ 2,000,000/);
-  assert.match(markup,/加购积分 · 剩余 12\.5 \/ 20,000/);
-  assert.match(markup,/组织积分 · 剩余 49,254 \/ 50,000/);
-  assert.match(markup,/缺总额积分 · 剩余 1,500(?! \/)/);
-  assert.match(markup,/Qoder 积分 · 已耗 70\.977/);
-  assert.doesNotMatch(markup,/[\d.][KMB]/);
+  assert.equal((markup.match(/quota-row/g) || []).length, 1);
+  assert.match(markup,/Qoder 积分 · 剩余 49,266\.5 \/ 50,120/);
+  assert.doesNotMatch(markup,/已耗|套餐|加购|组织/);
+  assert.match(scope.renderQoderCredits({
+    quota:{source:'qoder_cli',credit_buckets:[{label:'组织',remaining:49254,total:50000}]},
+    credits:70.977,
+  }), /Qoder 积分 · 剩余 49,254 \/ 50,000/);
+  assert.doesNotMatch(scope.renderQoderCredits({
+    quota:{source:'qoder_cli',credit_buckets:[{label:'组织',remaining:49254,total:50000}]},
+    credits:70.977,
+  }), /已耗/);
+  assert.match(scope.renderQoderCredits({quota:null,credits:70.977}), /Qoder 积分 · 已耗 70\.977/);
+  assert.doesNotMatch(scope.renderQoderCredits({quota:null,credits:70.977}), /剩余/);
+  assert.match(scope.renderQoderCredits({quota:{source:'qoder_cli',credit_buckets:[]},credits:4}), /已耗 4/);
+  assert.match(scope.renderQoderCredits({quota:{source:'other',credit_buckets:[{remaining:1,total:2}]},credits:4}), /已耗 4/);
+});
+
+test('Qoder credit total skips missing caps and keeps full numbers', () => {
+  const scope = vm.createContext({esc:String,fmtNum:String});
+  vm.runInContext(source,scope);
+  const partial = scope.renderQoderCredits({quota:{source:'qoder_cli',credit_buckets:[
+    {label:'套餐',remaining:1234,total:5000},
+    {label:'组织',remaining:1500},
+    {label:'坏',remaining:null,total:9},
+    {label:'文本',remaining:'20',total:30},
+  ]},credits:70.977});
+  assert.match(partial,/Qoder 积分 · 剩余 2,734 \/ 5,000/);
+  assert.doesNotMatch(partial,/NaN|已耗|套餐|组织/);
+  const open = scope.renderQoderCredits({quota:{source:'qoder_cli',credit_buckets:[
+    {remaining:1500},{remaining:20.5},
+  ]},credits:1});
+  assert.match(open,/Qoder 积分 · 剩余 1,520\.5(?! \/)/);
+  assert.doesNotMatch(open,/已耗|NaN/);
   assert.equal(scope.formatCredits(49254),'49.25K');
   assert.equal(scope.formatCredits(70.977),'70.977');
   assert.match(scope.renderQoderCredits({quota:null,credits:1500}),/已耗 1\.5K/);
