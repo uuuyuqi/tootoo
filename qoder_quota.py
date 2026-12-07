@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import selectors
 import signal
 import stat
@@ -20,10 +21,96 @@ from pathlib import Path
 from quota_runtime import publish
 
 _PREFIXES = (Path("/opt/homebrew"), Path("/usr/local"), Path("/usr"))
+# Official installers keep versioned binaries such as qodercli-1.1.93.
+_VERSIONED_NAME = re.compile(r"^(qodercli|qoder)-\d+(\.\d+)*$")
 _MAX_FRAME = 256 * 1024
 _TTL = 180
 _LOCK = threading.Lock()
 _slot = None
+
+
+def _qodercli_version_key(name):
+    match = _VERSIONED_NAME.fullmatch(name)
+    if match is None or match.group(1) != "qodercli":
+        return None
+    return tuple(int(part) for part in name.split("-", 1)[1].split("."))
+
+
+def _candidate_paths(home):
+    for root in (home / ".local", home / ".qoder", *_PREFIXES):
+        for name in ("qodercli", "qoder"):
+            yield root / "bin" / name
+    # Not under bin/. Installers still put an entrypoint on PATH here.
+    yield home / ".qoder" / "entry" / "qoder"
+
+
+def _version_dir_commands(cmd, home):
+    """Yield qodercli-<version> files in ~/.qoder/bin/qodercli, highest version first."""
+    try:
+        version_dir = (home / ".qoder" / "bin" / "qodercli").resolve(strict=True)
+    except OSError:
+        return
+    if cmd != version_dir:
+        return
+    found = []
+    for child in version_dir.iterdir():
+        key = _qodercli_version_key(child.name)
+        if key is None:
+            continue
+        try:
+            target = child.resolve(strict=True)
+        except (OSError, RuntimeError):
+            continue
+        if _qodercli_version_key(target.name) is None or (home / ".qoder") not in target.parents:
+            continue
+        found.append((key, target.name, target))
+    for _, _, target in sorted(found, reverse=True):
+        yield target
+
+
+def _resolved_commands(entry, home):
+    cmd = entry.resolve(strict=True)
+    if stat.S_ISDIR(cmd.stat().st_mode):
+        yield from _version_dir_commands(cmd, home)
+        return
+    if cmd.name == "qoder-npm-dispatcher.cjs":
+        cmd = cmd.with_name("qodercli.js").resolve(strict=True)
+    yield cmd
+
+
+def _name_allowed(cmd, home, roots):
+    npm = any(cmd == root / "lib/node_modules/@qoder-ai/qodercli/bundle/qodercli.js" for root in roots)
+    if npm:
+        return True
+    if not any(root in cmd.parents for root in roots):
+        return False
+    if cmd.name in ("qoder", "qodercli"):
+        return True
+    # Versioned names are the official ~/.qoder tree only, never an arbitrary PATH binary.
+    return _VERSIONED_NAME.fullmatch(cmd.name) is not None and (home / ".qoder") in cmd.parents
+
+
+def _accepted(cmd, home, roots):
+    if not _name_allowed(cmd, home, roots) or not os.access(cmd, os.X_OK):
+        return None
+    info = cmd.stat()
+    if not stat.S_ISREG(info.st_mode):
+        return None
+    r = max((p for p in roots if p in cmd.parents), key=lambda p: len(p.parts))
+    # Launch only from installation roots, never PATH or the current project.
+    if any((p.stat().st_uid not in (0, os.getuid()) or p.stat().st_mode & 0o002)
+           for p in (cmd, *cmd.parents) if p == r or r in p.parents):
+        return None
+    # Stat only, never read the CLI's credentials. Invalidate the
+    # in-memory balance if an observed login file changes.
+    auth = []
+    for filename in ("oauth_creds.json", "qoder_oauth_creds.json"):
+        try:
+            marker = (home / ".qoder" / filename).stat()
+            auth.append((marker.st_ino, marker.st_mtime_ns))
+        except OSError:
+            auth.append(None)
+    return cmd, home, info.st_dev, info.st_ino, info.st_mtime_ns, tuple(auth)
 
 
 def _settings(home):
@@ -31,37 +118,14 @@ def _settings(home):
         return None
     home = Path(home).resolve()
     roots = (*_PREFIXES, home / ".local", home / ".qoder")
-    for root in (home / ".local", home / ".qoder", *_PREFIXES):
-        for name in ("qodercli", "qoder"):
-            try:
-                entry = root / "bin" / name
-                cmd = entry.resolve(strict=True)
-                if cmd.name == "qoder-npm-dispatcher.cjs":
-                    cmd = cmd.with_name("qodercli.js").resolve(strict=True)
-                local = any(r in cmd.parents for r in roots) and cmd.name in ("qoder", "qodercli")
-                npm = any(cmd == r / "lib/node_modules/@qoder-ai/qodercli/bundle/qodercli.js" for r in roots)
-                if not (local or npm) or not os.access(cmd, os.X_OK):
-                    continue
-                info = cmd.stat()
-                if not stat.S_ISREG(info.st_mode):
-                    continue
-                r = max((p for p in roots if p in cmd.parents), key=lambda p: len(p.parts))
-                # Launch only from installation roots, never PATH or the current project.
-                if any((p.stat().st_uid not in (0, os.getuid()) or p.stat().st_mode & 0o002)
-                       for p in (cmd, *cmd.parents) if p == r or r in p.parents):
-                    continue
-                # Stat only, never read the CLI's credentials. Invalidate the
-                # in-memory balance if an observed login file changes.
-                auth = []
-                for filename in ("oauth_creds.json", "qoder_oauth_creds.json"):
-                    try:
-                        marker = (home / ".qoder" / filename).stat()
-                        auth.append((marker.st_ino, marker.st_mtime_ns))
-                    except OSError:
-                        auth.append(None)
-                return cmd, home, info.st_dev, info.st_ino, info.st_mtime_ns, tuple(auth)
-            except (OSError, RuntimeError, ValueError):
-                continue
+    for entry in _candidate_paths(home):
+        try:
+            for cmd in _resolved_commands(entry, home):
+                config = _accepted(cmd, home, roots)
+                if config is not None:
+                    return config
+        except (OSError, RuntimeError, ValueError):
+            continue
     return None
 
 
