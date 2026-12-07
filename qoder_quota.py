@@ -1,0 +1,185 @@
+"""Read account credit buckets using the signed-in Qoder CLI's SDK transport.
+
+This is the process transport used by @qoder-ai/qoder-agent-sdk 1.0.61.
+Only initialize and get_usage_info are sent: no prompts or tool requests.
+"""
+from __future__ import annotations
+
+import json
+import os
+import selectors
+import signal
+import stat
+import subprocess
+import tempfile
+import threading
+import time
+import uuid
+from pathlib import Path
+
+from quota_runtime import publish
+
+_PREFIXES = (Path("/opt/homebrew"), Path("/usr/local"), Path("/usr"))
+_MAX_FRAME = 256 * 1024
+_TTL = 180
+_LOCK = threading.Lock()
+_slot = None
+
+
+def _settings(home):
+    if os.environ.get("TOOTOO_QODER_QUOTA") == "off":
+        return None
+    home = Path(home).resolve()
+    roots = (*_PREFIXES, home / ".local", home / ".qoder")
+    for root in (home / ".local", home / ".qoder", *_PREFIXES):
+        for name in ("qodercli", "qoder"):
+            try:
+                entry = root / "bin" / name
+                cmd = entry.resolve(strict=True)
+                if cmd.name == "qoder-npm-dispatcher.cjs":
+                    cmd = cmd.with_name("qodercli.js").resolve(strict=True)
+                local = any(r in cmd.parents for r in roots) and cmd.name in ("qoder", "qodercli")
+                npm = any(cmd == r / "lib/node_modules/@qoder-ai/qodercli/bundle/qodercli.js" for r in roots)
+                if not (local or npm) or not os.access(cmd, os.X_OK):
+                    continue
+                info = cmd.stat()
+                if not stat.S_ISREG(info.st_mode):
+                    continue
+                r = max((p for p in roots if p in cmd.parents), key=lambda p: len(p.parts))
+                # Launch only from installation roots, never PATH or the current project.
+                if any((p.stat().st_uid not in (0, os.getuid()) or p.stat().st_mode & 0o002)
+                       for p in (cmd, *cmd.parents) if p == r or r in p.parents):
+                    continue
+                # Stat only, never read the CLI's credentials. Invalidate the
+                # in-memory balance if an observed login file changes.
+                auth = []
+                for filename in ("oauth_creds.json", "qoder_oauth_creds.json"):
+                    try:
+                        marker = (home / ".qoder" / filename).stat()
+                        auth.append((marker.st_ino, marker.st_mtime_ns))
+                    except OSError:
+                        auth.append(None)
+                return cmd, home, info.st_dev, info.st_ino, info.st_mtime_ns, tuple(auth)
+            except (OSError, RuntimeError, ValueError):
+                continue
+    return None
+
+
+def _number(value):
+    return value if type(value) in (int, float) and 0 <= value < 1e15 else None
+
+
+def _parse(response):
+    data = response.get("usage") if isinstance(response, dict) else None
+    if not isinstance(data, dict):
+        return None
+    buckets = []
+    for key, label, total_key in (("userQuota", "套餐", "total"), ("addOnQuota", "加购", "total"),
+                                  ("orgResourcePackage", "组织", "cap")):
+        bucket = data.get(key)
+        if not isinstance(bucket, dict) or bucket.get("available") is False:
+            continue
+        remaining = _number(bucket.get("remaining"))
+        unit = bucket.get("unit")
+        # Older or non-credit responses are not interchangeable with credits.
+        if remaining is None or not isinstance(unit, str) or unit.strip().lower() not in ("credit", "credits"):
+            continue
+        total = _number(bucket.get(total_key))
+        buckets.append({"key": key, "label": label, "remaining": remaining, "total": total})
+    if not buckets:
+        return None
+    return {"source": "qoder_cli", "credit_buckets": buckets}
+
+
+def _query(config, timeout=8):
+    cmd, home = config[:2]
+    deadline = time.monotonic() + timeout
+    decoder = bytearray()
+    with tempfile.TemporaryDirectory(prefix="tootoo-qoder-") as cwd, selectors.DefaultSelector() as sel:
+        with subprocess.Popen(
+            [str(cmd), "--print", "--input-format", "stream-json", "--output-format", "stream-json",
+             "--no-session-persistence", "--strict-mcp-config", "--disable-builtin-skills",
+             "--tools", "", "--setting-sources", "",
+             "--settings", '{"disableAllHooks":true,"general":{"enableAutoUpdate":false}}'],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            cwd=cwd, env={"HOME": str(home), "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin",
+                          "CI": "1", "QODER_AGENT_SDK_ENTRYPOINT": "sdk-ts"},
+            start_new_session=True,
+        ) as proc:
+            try:
+                sel.register(proc.stdout, selectors.EVENT_READ)
+
+                def request(subtype):
+                    rid = str(uuid.uuid4())
+                    proc.stdin.write(json.dumps({"type": "control_request", "request_id": rid,
+                                                 "request": {"subtype": subtype}}).encode() + b"\n")
+                    proc.stdin.flush()
+                    while time.monotonic() < deadline:
+                        end = decoder.find(b"\n")
+                        if end < 0:
+                            if not sel.select(max(0, deadline - time.monotonic())):
+                                break
+                            chunk = os.read(proc.stdout.fileno(), 8192)
+                            if not chunk:
+                                break
+                            decoder.extend(chunk)
+                            if len(decoder) > _MAX_FRAME:
+                                break
+                            continue
+                        line = bytes(decoder[:end])
+                        del decoder[:end + 1]
+                        try:
+                            message = json.loads(line)
+                        except (ValueError, RecursionError):
+                            continue
+                        result = message.get("response") if isinstance(message, dict) and message.get("type") == "control_response" else None
+                        if isinstance(result, dict) and result.get("request_id") == rid:
+                            if result.get("subtype") == "success":
+                                return result.get("response") or {}
+                            break
+                    return None
+
+                if request("initialize") is None:
+                    return None
+                return _parse(request("get_usage_info"))
+            finally:
+                # Close the isolated process group even on timeout or unsupported CLI.
+                try:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+
+
+def _collect(slot):
+    try:
+        quota = _query(slot["config"])
+    except (OSError, ValueError):
+        quota = None
+    with _LOCK:
+        if slot is not _slot:
+            return
+        now = time.monotonic()
+        before = slot["quota"]
+        slot.update(busy=False, quota=quota, expires=now + _TTL,
+                    next=now + (_TTL if quota is not None else 600))
+    if before != quota:
+        publish()
+
+
+def fetch_qoder_quota(home, *, force=False):
+    global _slot
+    config = _settings(home)
+    with _LOCK:
+        if _slot is not None and _slot["config"] != config and _slot["busy"]:
+            return None
+        if config is None:
+            _slot = None
+            return None
+        if _slot is None or _slot["config"] != config:
+            _slot = {"config": config, "quota": None, "busy": False, "expires": 0, "next": 0}
+        slot = _slot
+        now = time.monotonic()
+        if not slot["busy"] and (now >= slot["next"] or (force and now - slot.get("started", -60) >= 60)):
+            slot.update(busy=True, started=now)
+            threading.Thread(target=_collect, args=(slot,), daemon=True, name="qoder-quota").start()
+        return slot["quota"] if now < slot["expires"] else None

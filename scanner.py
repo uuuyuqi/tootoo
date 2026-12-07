@@ -44,6 +44,7 @@ from agy_cli_quota import fetch_agy_cli_quota
 from codex_app_quota import codex_cli_home, fetch_codex_cli_quota, peek_codex_app_quota
 from grokbot import grokbot_activity
 from minimax_quota import fetch_minimax_quota
+from qoder_quota import fetch_qoder_quota
 from pricing import PricingEngine, calibrate_observed_rates, trigger_background_sync_if_stale
 from quota_runtime import data_root, publish as publish_telemetry
 
@@ -4116,6 +4117,10 @@ def build_telemetry(
     if minimax_quota:
         quotas = {**quotas, "mcode": minimax_quota}
 
+    qoder_quota = fetch_qoder_quota(HOME, force=force or rebuild)
+    if qoder_quota:
+        quotas = {**quotas, "qoder": qoder_quota}
+
     # Dynamic 4-layer pricing (overrides -> locally calibrated native logs -> remote OpenRouter/LiteLLM -> fallback)
     if _MEM_OBSERVED_TS != _MEM_SCAN_TS or force:
         calibration = events.calibration if isinstance(events, _RangedEvents) else events
@@ -4389,7 +4394,7 @@ def build_telemetry(
 
     # Show the current quota/budget even when the selected range has no calls.
     quota_only_tools = set()
-    for tool in ("grok", "mcode"):
+    for tool in ("grok", "mcode", "qoder"):
         if quotas.get(tool):
             quota_only_tools.add(tool)
     if qoder_credits is not None:

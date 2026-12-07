@@ -28,3 +28,17 @@ test('Qoder shows local credits, including fractional charges and zero, with no 
     assert.equal(nodes.agentCountPill.textContent,'0 个活跃');
   }
 });
+
+test('Qoder separates live credit balances from local credits spent', () => {
+  const scope = vm.createContext({esc:String,fmtNum:String});
+  vm.runInContext(source,scope);
+  const quota = {source:'qoder_cli',credit_buckets:[
+    {label:'套餐',remaining:0,total:100},
+    {label:'加购',remaining:12.5,total:20},
+  ]};
+  const markup = scope.renderQoderCredits({quota,credits:4});
+  assert.match(markup,/套餐积分 · 剩余 0 \/ 100/);
+  assert.match(markup,/加购积分 · 剩余 12\.5 \/ 20/);
+  assert.match(markup,/Qoder 积分 · 已耗 4/);
+  assert.doesNotMatch(scope.renderQoderCredits({quota:null,credits:4}),/剩余/);
+});

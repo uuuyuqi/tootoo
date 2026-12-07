@@ -14721,10 +14721,18 @@ function renderDroidCredits(t) {
 }
 
 function renderQoderCredits(t) {
-  if (!Number.isFinite(t.credits) || t.credits < 0) return "";
-  return `<div class="quota-row"><div class="quota-head">
+  const rows = t.quota?.source === "qoder_cli" && Array.isArray(t.quota.credit_buckets)
+    ? t.quota.credit_buckets : [];
+  const live = rows.map(b => {
+    const total = Number.isFinite(b.total) ? ` / ${esc(formatCredits(b.total))}` : "";
+    return `<div class="quota-row"><div class="quota-head">
+      <span class="quota-lbl" title="来自已登录的 Qoder CLI，与上方时段无关">Qoder ${esc(b.label)}积分 · 剩余 ${esc(formatCredits(b.remaining))}${total}</span>
+    </div></div>`;
+  }).join("");
+  const local = Number.isFinite(t.credits) && t.credits >= 0 ? `<div class="quota-row"><div class="quota-head">
     <span class="quota-lbl" title="当前所选时段 · 来自本地 Qoder 会话日志，不是套餐余额">Qoder 积分 · 已耗 ${esc(formatCredits(t.credits))}</span>
-  </div></div>`;
+  </div></div>` : "";
+  return live + local;
 }
 
 function renderAgents(d) {
