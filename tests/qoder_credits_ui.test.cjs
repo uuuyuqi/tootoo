@@ -42,3 +42,24 @@ test('Qoder separates live credit balances from local credits spent', () => {
   assert.match(markup,/Qoder 积分 · 已耗 4/);
   assert.doesNotMatch(scope.renderQoderCredits({quota:null,credits:4}),/剩余/);
 });
+
+test('Qoder credit buckets use full numbers with thousands separators', () => {
+  const scope = vm.createContext({esc:String,fmtNum:String});
+  vm.runInContext(source,scope);
+  const quota = {source:'qoder_cli',credit_buckets:[
+    {label:'套餐',remaining:1234567.5,total:2000000},
+    {label:'加购',remaining:12.5,total:20000},
+    {label:'组织',remaining:49254,total:50000},
+    {label:'缺总额',remaining:1500},
+  ]};
+  const markup = scope.renderQoderCredits({quota,credits:70.977});
+  assert.match(markup,/套餐积分 · 剩余 1,234,567\.5 \/ 2,000,000/);
+  assert.match(markup,/加购积分 · 剩余 12\.5 \/ 20,000/);
+  assert.match(markup,/组织积分 · 剩余 49,254 \/ 50,000/);
+  assert.match(markup,/缺总额积分 · 剩余 1,500(?! \/)/);
+  assert.match(markup,/Qoder 积分 · 已耗 70\.977/);
+  assert.doesNotMatch(markup,/[\d.][KMB]/);
+  assert.equal(scope.formatCredits(49254),'49.25K');
+  assert.equal(scope.formatCredits(70.977),'70.977');
+  assert.match(scope.renderQoderCredits({quota:null,credits:1500}),/已耗 1\.5K/);
+});

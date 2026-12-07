@@ -14696,6 +14696,12 @@ function formatCredits(value) {
     : new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 }).format(value);
 }
 
+function formatQoderBalance(value) {
+  const amount = Number(value);
+  if (!Number.isFinite(amount)) return "0";
+  return new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 }).format(amount);
+}
+
 function renderDroidCredits(t) {
   const credits = Number(t.credits || 0);
   const q = t.quota?.source === "local_custom" && t.quota?.unit === "credits" ? t.quota : null;
@@ -14724,9 +14730,9 @@ function renderQoderCredits(t) {
   const rows = t.quota?.source === "qoder_cli" && Array.isArray(t.quota.credit_buckets)
     ? t.quota.credit_buckets : [];
   const live = rows.map(b => {
-    const total = Number.isFinite(b.total) ? ` / ${esc(formatCredits(b.total))}` : "";
+    const total = Number.isFinite(b.total) ? ` / ${esc(formatQoderBalance(b.total))}` : "";
     return `<div class="quota-row"><div class="quota-head">
-      <span class="quota-lbl" title="来自已登录的 Qoder CLI，与上方时段无关">Qoder ${esc(b.label)}积分 · 剩余 ${esc(formatCredits(b.remaining))}${total}</span>
+      <span class="quota-lbl" title="来自已登录的 Qoder CLI，与上方时段无关">Qoder ${esc(b.label)}积分 · 剩余 ${esc(formatQoderBalance(b.remaining))}${total}</span>
     </div></div>`;
   }).join("");
   const local = Number.isFinite(t.credits) && t.credits >= 0 ? `<div class="quota-row"><div class="quota-head">
