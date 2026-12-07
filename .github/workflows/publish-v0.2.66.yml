@@ -2,55 +2,15 @@ name: Publish TooToo v0.2.66
 on:
   push:
     branches: ['release-prep/v0.2.66']
-    paths: ['.github/workflows/publish-v0.2.66.yml', '.github/tootoo-v0.2.66.patch']
+    paths: ['.github/workflows/publish-v0.2.66.yml']
 permissions: {}
 concurrency: tootoo-publish-v0.2.66
 env:
   BASE: '657b6c31a003b4972bca8c8d94eea00762a9bf8e'
+  SOURCE: '55a164a5638590c0af11bb7826b5d8752dc128c7'
   ZIP: 'TooToo-v0.2.66-macos-universal.zip'
 jobs:
-  prepare:
-    if: github.repository == 'uuuyuqi/tootoo' && github.ref == 'refs/heads/release-prep/v0.2.66'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: write
-    outputs:
-      sha: ${{ steps.candidate.outputs.sha }}
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          fetch-depth: 2
-      - name: Create the pinned release candidate
-        id: candidate
-        env:
-          TREE: a69b7954e99198fa54420b866c920eee3a3568e7
-          REF: refs/heads/release-source/v0.2.66
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "$BASE"
-          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$BASE"
-          expected="$(git ls-remote origin "$REF" | cut -f1)"
-          if test -n "$expected"; then
-            git fetch --depth=2 origin "$REF"
-            test "$(git rev-parse FETCH_HEAD^)" = "$BASE"
-            test "$(git rev-parse FETCH_HEAD^{tree})" = "$TREE"
-            echo "sha=$expected" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          patch="$(mktemp)"
-          cp .github/tootoo-v0.2.66.patch "$patch"
-          git switch --detach "$BASE"
-          git apply --index "$patch"
-          git diff --cached --check
-          test "$(git write-tree)" = "$TREE"
-          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Release TooToo v0.2.66: Qoder sdk daemon quota"
-          git push origin "HEAD:$REF"
-          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
   build:
-    needs: prepare
-    env:
-      SOURCE: ${{ needs.prepare.outputs.sha }}
     if: github.repository == 'uuuyuqi/tootoo' && github.ref == 'refs/heads/release-prep/v0.2.66'
     runs-on: macos-15
     timeout-minutes: 20
@@ -59,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: '${{ needs.prepare.outputs.sha }}'
+          ref: '${{ env.SOURCE }}'
           persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
@@ -131,9 +91,7 @@ jobs:
           retention-days: 14
           compression-level: 0
   publish:
-    needs: [prepare, build]
-    env:
-      SOURCE: ${{ needs.prepare.outputs.sha }}
+    needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
