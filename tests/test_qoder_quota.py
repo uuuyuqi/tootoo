@@ -17,6 +17,24 @@ RESPONSE = {"usage": {
     "orgResourcePackage": {"cap": 200, "remaining": 150, "unit": "credits", "available": True},
 }, "session": {"total_credits": 4}}
 QUOTA = qoder._parse(RESPONSE)
+CLI_PATH = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+
+def _unexpected_cli_env(env):
+    """Keys beyond the environment _talk passes to the CLI.
+
+    CPython adds LC_CTYPE when it coerces a C locale. macOS also adds __CF_*
+    and VERSIONER_* even when the exec environment is explicit. Those are not
+    parent-process leaks. Gentoo's LD_PRELOAD and SANDBOX_* are the same kind
+    of injection, ignored by CPython's own subprocess tests.
+    """
+    allowed = {"HOME", "PATH", "CI", "QODER_AGENT_SDK_ENTRYPOINT", "LANG", "LC_ALL", "LC_CTYPE"}
+    unexpected = []
+    for key in env:
+        if (key in allowed or "VERSIONER" in key or "__CF" in key
+                or key == "LD_PRELOAD" or key.startswith("SANDBOX")):
+            continue
+        unexpected.append(key)
+    return sorted(unexpected)
 
 FAKE_CLI = '''
 import json, os, sys, time
@@ -130,10 +148,10 @@ class QoderQuotaTests(unittest.TestCase):
             self.assertEqual(requests[0]["request"]["auth"], {"type": "qodercli"})
             self.assertEqual(requests[1]["request"]["subtype"], "daemon.get_usage_info")
             self.assertEqual(frames[0]["env"]["CI"], "1")
-            self.assertIn("PATH", frames[0]["env"])
+            self.assertEqual(frames[0]["env"]["PATH"], CLI_PATH)
+            self.assertTrue(frames[0]["env"].get("HOME"))
             self.assertNotIn("QODER_AGENT_SDK_ENTRYPOINT", frames[0]["env"])
-            # Python may inject a locale key. Nothing else from the parent environment.
-            self.assertTrue(set(frames[0]["env"]).issubset({"HOME", "PATH", "CI", "LANG", "LC_ALL", "LC_CTYPE"}))
+            self.assertEqual(_unexpected_cli_env(frames[0]["env"]), [])
             self.assertIn("tootoo-qoder-", frames[0]["cwd"])
             Path(str(cmd) + ".frames").unlink()
             cmd.write_text(f"#!{sys.executable}\nMODE = 'fallback'\nPAYLOAD = {RESPONSE!r}\n" + FAKE_CLI)
@@ -143,9 +161,10 @@ class QoderQuotaTests(unittest.TestCase):
             self.assertEqual(frames[0]["args"], ["--sdk"])
             self.assertIn("--print", frames[-1]["args"])
             self.assertEqual(frames[-1]["env"].get("QODER_AGENT_SDK_ENTRYPOINT"), "sdk-ts")
+            self.assertEqual(frames[-1]["env"]["PATH"], CLI_PATH)
             self.assertNotIn("QODER_AGENT_SDK_ENTRYPOINT", frames[0]["env"])
-            self.assertTrue(set(frames[-1]["env"]).issubset(
-                {"HOME", "PATH", "CI", "QODER_AGENT_SDK_ENTRYPOINT", "LANG", "LC_ALL", "LC_CTYPE"}))
+            self.assertEqual(_unexpected_cli_env(frames[0]["env"]), [])
+            self.assertEqual(_unexpected_cli_env(frames[-1]["env"]), [])
 
     def test_quota_only_card_without_local_usage(self):
         with patch.object(scanner, "fetch_qoder_quota", return_value=QUOTA), \
