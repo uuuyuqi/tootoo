@@ -19,18 +19,48 @@ RESPONSE = {"usage": {
 QUOTA = qoder._parse(RESPONSE)
 
 FAKE_CLI = '''
-import json, sys, time
+import json, os, sys, time
+from pathlib import Path
+log = Path(sys.argv[0] + ".frames")
+args = sys.argv[1:]
+daemon = args == ["--sdk"]
+
+def record(request=None):
+    row = {"args": args, "env": dict(os.environ), "cwd": os.getcwd()}
+    if request is not None:
+        row["request"] = request
+    with log.open("a") as fh:
+        fh.write(json.dumps(row) + chr(10))
+
+record()
+if daemon:
+    assert "QODER_AGENT_SDK_ENTRYPOINT" not in os.environ
+elif MODE != "fallback":
+    sys.exit(3)
+else:
+    assert os.environ.get("QODER_AGENT_SDK_ENTRYPOINT") == "sdk-ts"
+    assert "--print" in args
+assert os.environ.get("CI") == "1" and os.environ.get("HOME") and "PATH" in os.environ
 for line in sys.stdin:
     req = json.loads(line)
     subtype = req["request"]["subtype"]
-    assert req["type"] == "control_request" and subtype in ("initialize", "get_usage_info")
-    if subtype == "initialize":
+    record(req)
+    if subtype == "daemon.shutdown":
+        break
+    if daemon and subtype == "daemon.initialize":
+        assert req["request"]["auth"] == {"type": "qodercli"}
+        assert req["request"]["daemon_protocol_version"] == 2
+        assert req["request"]["sdk_version"] == "tootoo"
+        assert req["request"]["capabilities"] == ["multi_session_v2"]
+        if MODE == "fallback":
+            print(json.dumps({"type":"control_response","response":{"request_id":req["request_id"],"subtype":"error","error":"daemon has no credentials","code":"DAEMON_COMMAND_FAILED"}}), flush=True)
+            break
         print(json.dumps({"type":"control_response","response":{"request_id":"wrong","subtype":"success"}}), flush=True)
-    body = {} if subtype == "initialize" else PAYLOAD
+    body = {} if str(subtype).endswith("initialize") else PAYLOAD
     if MODE == "timeout":
         time.sleep(30)
-    if MODE == "old" and subtype == "get_usage_info":
-        result = {"subtype":"error"}
+    if MODE == "old" and subtype == "daemon.get_usage_info":
+        result = {"subtype":"error","error":"failed","code":"DAEMON_COMMAND_FAILED"}
     else:
         result = {"subtype":"success","response":body}
     print(json.dumps({"type":"control_response","response":{"request_id":req["request_id"], **result}}), flush=True)
@@ -46,6 +76,26 @@ class QoderQuotaTests(unittest.TestCase):
         self.assertIsNone(qoder._parse({"usage": {"userQuota": {"total": 100, "unit": "credits"}}}))
         self.assertIsNone(qoder._parse({"usage": {"userQuota": {"unit": "requests", "remaining": 1}}}))
         self.assertIsNone(qoder._parse({"usage": {"orgResourcePackage": {"available": False, "unit": "credits", "remaining": 0}}}))
+        sample = {"usage": {
+            "userType": "teams", "usageType": "credits", "isQuotaExceeded": False,
+            "expiresAt": 1797955200000,
+            "userQuota": {"total": 0, "used": 0, "remaining": 0, "percentage": 0, "unit": "credits"},
+            "orgResourcePackage": {"used": 746, "cap": 50000, "remaining": 49254, "percentage": 1,
+                                   "available": True, "unit": "credits"},
+        }}
+        parsed = qoder._parse(sample)
+        self.assertEqual([(b["label"], b["remaining"], b["total"]) for b in parsed["credit_buckets"]],
+                         [("组织", 49254, 50000)])
+        self.assertNotIn("teams", json.dumps(parsed))
+        self.assertIsNone(qoder._parse({"usage": {"userQuota": {"total": 0, "remaining": 0, "unit": "credits"}}}))
+        addon = qoder._parse({"usage": {"add_on_quota": {"total": 8, "remaining": 3, "unit": "credits"}}})
+        self.assertEqual(addon["credit_buckets"], [{"key": "addOnQuota", "label": "加购", "remaining": 3, "total": 8}])
+        both = qoder._parse({"usage": {
+            "addOnQuota": {"total": 8, "remaining": 3, "unit": "credits"},
+            "add_on_quota": {"total": 1, "remaining": 1, "unit": "credits"},
+        }})
+        self.assertEqual(both["credit_buckets"][0]["remaining"], 3)
+        self.assertIsNone(qoder._parse({"usage": {"add_on_quota": {"total": 0, "remaining": 0, "unit": "credits"}}}))
 
     def test_sdk_wire_exchange_and_safe_fallbacks(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -58,6 +108,44 @@ class QoderQuotaTests(unittest.TestCase):
                 config = qoder._settings(root)
                 self.assertIsNotNone(config)
                 self.assertEqual(qoder._query(config, timeout=0.3), QUOTA if mode == "new" else None)
+                frames = [json.loads(line) for line in (cmd.with_name("qoder.frames")).read_text().splitlines()]
+                self.assertEqual(frames[0]["args"], ["--sdk"])
+                # A timed-out daemon initialize may try the legacy session; a reply must not.
+                if mode != "timeout":
+                    self.assertTrue(all(frame["args"] == ["--sdk"] for frame in frames))
+                (cmd.with_name("qoder.frames")).unlink()
+
+    def test_daemon_initialize_auth_and_legacy_fallback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cmd = root / ".local/bin/qoder"
+            cmd.parent.mkdir(parents=True)
+            cmd.write_text(f"#!{sys.executable}\nMODE = 'new'\nPAYLOAD = {RESPONSE!r}\n" + FAKE_CLI)
+            cmd.chmod(0o755)
+            config = qoder._settings(root)
+            self.assertEqual(qoder._query(config, timeout=1), QUOTA)
+            frames = [json.loads(line) for line in Path(str(cmd) + ".frames").read_text().splitlines()]
+            requests = [frame["request"] for frame in frames if "request" in frame]
+            self.assertEqual(requests[0]["request"]["subtype"], "daemon.initialize")
+            self.assertEqual(requests[0]["request"]["auth"], {"type": "qodercli"})
+            self.assertEqual(requests[1]["request"]["subtype"], "daemon.get_usage_info")
+            self.assertEqual(frames[0]["env"]["CI"], "1")
+            self.assertIn("PATH", frames[0]["env"])
+            self.assertNotIn("QODER_AGENT_SDK_ENTRYPOINT", frames[0]["env"])
+            # Python may inject a locale key. Nothing else from the parent environment.
+            self.assertTrue(set(frames[0]["env"]).issubset({"HOME", "PATH", "CI", "LANG", "LC_ALL", "LC_CTYPE"}))
+            self.assertIn("tootoo-qoder-", frames[0]["cwd"])
+            Path(str(cmd) + ".frames").unlink()
+            cmd.write_text(f"#!{sys.executable}\nMODE = 'fallback'\nPAYLOAD = {RESPONSE!r}\n" + FAKE_CLI)
+            cmd.chmod(0o755)
+            self.assertEqual(qoder._query(config, timeout=1), QUOTA)
+            frames = [json.loads(line) for line in Path(str(cmd) + ".frames").read_text().splitlines()]
+            self.assertEqual(frames[0]["args"], ["--sdk"])
+            self.assertIn("--print", frames[-1]["args"])
+            self.assertEqual(frames[-1]["env"].get("QODER_AGENT_SDK_ENTRYPOINT"), "sdk-ts")
+            self.assertNotIn("QODER_AGENT_SDK_ENTRYPOINT", frames[0]["env"])
+            self.assertTrue(set(frames[-1]["env"]).issubset(
+                {"HOME", "PATH", "CI", "QODER_AGENT_SDK_ENTRYPOINT", "LANG", "LC_ALL", "LC_CTYPE"}))
 
     def test_quota_only_card_without_local_usage(self):
         with patch.object(scanner, "fetch_qoder_quota", return_value=QUOTA), \
@@ -218,15 +306,21 @@ class QoderCliDetectionTests(unittest.TestCase):
         with patch.dict(os.environ, {"TOOTOO_QODER_QUOTA": "off"}):
             self.assertIsNone(qoder._settings(self.home))
 
-    def test_auth_markers_stay_on_legacy_filenames(self):
+    def test_auth_marker_follows_dot_auth_user_mtime(self):
         self.cli(self.home / ".local/bin/qoder")
         user = self.home / ".qoder/.auth/user"
         user.parent.mkdir(parents=True)
         user.write_text("opaque")
+        os.utime(user, ns=(1_700_000_000_000_000_000, 1_700_000_000_000_000_000))
         config = qoder._settings(self.home)
-        self.assertEqual(config[5], (None, None))
+        info = user.stat()
+        self.assertEqual(config[5], ((info.st_ino, info.st_mtime_ns), None, None))
         self.assertNotIn("opaque", repr(config))
+        os.utime(user, ns=(1_700_000_005_000_000_000, 1_700_000_005_000_000_000))
+        refreshed = user.stat()
+        self.assertNotEqual(qoder._settings(self.home)[5][0][1], info.st_mtime_ns)
+        self.assertEqual(qoder._settings(self.home)[5][0], (refreshed.st_ino, refreshed.st_mtime_ns))
         marker = self.home / ".qoder/oauth_creds.json"
         marker.write_text("{}\n")
-        info = marker.stat()
-        self.assertEqual(qoder._settings(self.home)[5], ((info.st_ino, info.st_mtime_ns), None))
+        logged = marker.stat()
+        self.assertEqual(qoder._settings(self.home)[5][1:], ((logged.st_ino, logged.st_mtime_ns), None))
