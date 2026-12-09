@@ -52,6 +52,14 @@ test("the quota cell stays free of the local week line", () => {
   assert.match(css, /\.quota-local-week-range \{[^}]*display:\s*inline/);
   assert.doesNotMatch(css, /display:\s*block/);
   assert.match(html, /\.quota-detail-pair:has\(> \.quota-detail-row:only-child\) > \.quota-detail-row \{[^}]*grid-column:\s*1 \/ -1/);
+  const rowCss = html.slice(html.indexOf(".quota-detail-row {"), html.indexOf(".quota-local-week {"));
+  assert.match(rowCss, /grid-template-areas:\s*"label label" "value meta" "meter meter"/);
+  assert.match(rowCss, /\.quota-detail-row \.quota-batt-value \{[^}]*grid-area:\s*value/);
+  assert.match(rowCss, /\.quota-detail-row \.quota-batt-meter \{[^}]*grid-area:\s*meter/);
+  assert.match(rowCss, /\.quota-detail-row \.quota-batt-meta \{[^}]*grid-area:\s*meta[^}]*justify-self:\s*end/);
+  assert.match(rowCss, /\.quota-detail-row \.quota-batt-meta \{[^}]*text-align:\s*right/);
+  assert.doesNotMatch(rowCss, /\.quota-detail-row \.quota-batt-meta \{[^}]*text-align:\s*left/);
+  assert.match(html, /\.quota-detail-pin \{ position:absolute; top:0; right:8px;/);
 });
 
 test("an unknown week renders an em dash and a covered zero stays zero", () => {
