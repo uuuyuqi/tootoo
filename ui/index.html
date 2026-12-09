@@ -8644,12 +8644,19 @@
   .quota-detail-row .quota-batt-value { grid-area:value; align-self:baseline; font:720 22px/1.1 var(--font-mono); letter-spacing:-.04em; color:var(--ink); text-align:left; }
   .quota-detail-row .quota-batt-value small { font-size:12px; letter-spacing:0; }
   .quota-detail-row .quota-batt-meter { grid-area:meter; width:100%; min-width:0; }
+  .quota-detail-row .quota-batt-meter:has(.quota-cycle-ends) { position:relative; }
   .quota-detail-row .quota-batt-shell { height:6px; padding:0; gap:2px; border:0; background:none; }
   .quota-detail-row .quota-batt-meter::after { display:none; }
   .quota-detail-row .quota-batt-meta { grid-area:meta; justify-self:end; align-self:baseline; min-width:0; max-width:100%; color:var(--ink-soft); font:10px/1.4 var(--font-sans); white-space:nowrap; text-align:right; }
   .quota-local-week { margin:0 12px 8px; color:var(--ink-soft); font:10px/1.4 var(--font-sans); }
   .quota-local-week strong { color:var(--ink); font:650 10px var(--font-mono); letter-spacing:-.02em; }
-  .quota-local-week-range { display:inline; margin-left:8px; color:var(--muted); font:500 9px/1.4 var(--font-mono); font-variant-numeric:tabular-nums; }
+  .quota-detail-group--cycle-share > .quota-local-week { padding-left:4.8em; }
+  .quota-cycle-ends { position:absolute; left:0; right:0; top:calc(100% + 2px); display:flex; justify-content:space-between; align-items:flex-start; pointer-events:none; }
+  .quota-cycle-end { position:relative; display:block; min-width:0; }
+  .quota-cycle-end strong { display:block; color:var(--ink); font:700 10px/1.4 var(--font-mono); letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+  .quota-cycle-end small { position:absolute; left:0; top:12px; color:var(--ink-soft); font:500 8px/1 var(--font-mono); letter-spacing:-.01em; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .quota-cycle-end--end { text-align:right; }
+  .quota-cycle-end--end small { left:auto; right:0; }
   .quota-detail-pin { position:absolute; top:0; right:8px; width:25px; height:25px; background:none; border:0; cursor:pointer;
     color:var(--ink-soft); border-radius:7px; display:grid; place-items:center; }
   .quota-detail-pin:hover { color:var(--ink); background:var(--surface-2); }
@@ -14397,7 +14404,9 @@ function quotaBatteryTone(remain) {
   return remain <= 15 ? "bad" : remain <= 35 ? "warn" : "good";
 }
 
-function quotaBattery(remain, segments, mode = "", proportional = false) {
+function quotaBattery(remain, segments, mode = "", proportional = false, overlay = "") {
+  const meterHidden = overlay ? "" : ' aria-hidden="true"';
+  const shellHidden = overlay ? ' aria-hidden="true"' : "";
   if (proportional) {
     const filled = Math.max(0, Math.min(segments, Number(remain) * segments / 100 || 0));
     const ticks = Array.from({length:segments}, (_, i) => {
@@ -14405,12 +14414,12 @@ function quotaBattery(remain, segments, mode = "", proportional = false) {
       return percent===100 ? '<i class="is-lit"></i>' : percent
         ? `<i class="is-partial" style="--batt-fill:${percent}%"></i>` : '<i></i>';
     }).join("");
-    return `<span class="quota-batt-meter quota-batt-${quotaBatteryTone(remain)}${filled ? "" : " quota-batt-meter--empty"}" aria-hidden="true"><span class="quota-batt-shell" style="--batt-count:${segments}">${ticks}</span></span>`;
+    return `<span class="quota-batt-meter quota-batt-${quotaBatteryTone(remain)}${filled ? "" : " quota-batt-meter--empty"}"${meterHidden}><span class="quota-batt-shell"${shellHidden} style="--batt-count:${segments}">${ticks}</span>${overlay}</span>`;
   }
   const lit = mode === "loading" ? Math.floor(segments * 0.45) :
     mode ? 0 : remain > 0 ? Math.max(1, Math.round(remain * segments / 100)) : 0;
   const visualMode = mode || (remain === 0 ? "empty" : "");
-  return `<span class="quota-batt-meter quota-batt-${quotaBatteryTone(remain)}${visualMode ? " quota-batt-meter--" + visualMode : ""}" aria-hidden="true"><span class="quota-batt-shell" style="--batt-count:${segments}">${Array.from({length:segments}, (_, i) => `<i${i < lit ? ' class="is-lit"' : ""}></i>`).join("")}</span></span>`;
+  return `<span class="quota-batt-meter quota-batt-${quotaBatteryTone(remain)}${visualMode ? " quota-batt-meter--" + visualMode : ""}"${meterHidden}><span class="quota-batt-shell"${shellHidden} style="--batt-count:${segments}">${Array.from({length:segments}, (_, i) => `<i${i < lit ? ' class="is-lit"' : ""}></i>`).join("")}</span>${overlay}</span>`;
 }
 
 function quotaBatteryPools(buckets, isAgy, label) {
@@ -14482,12 +14491,23 @@ function harnessIcon(tool, tile = false, size = 22) {
   return `<span class="quota-detail-icon" data-harness-icon="${known ? tool : "unknown"}" aria-hidden="true">${svg}</span>`;
 }
 
-function fmtCycleStamp(ts) {
+function fmtCycleParts(ts) {
   const n = Number(ts);
-  if (!Number.isFinite(n) || n <= 0) return "";
+  if (!Number.isFinite(n) || n <= 0) return null;
   const d = new Date(n * 1000);
   const pad = value => String(value).padStart(2, "0");
-  return `${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return {
+    date: `${pad(d.getMonth() + 1)}/${pad(d.getDate())}`,
+    time: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
+  };
+}
+
+function quotaCycleEndsHtml(cycle) {
+  if (!cycle) return "";
+  const start = fmtCycleParts(cycle.start), end = fmtCycleParts(cycle.end);
+  if (!start || !end) return "";
+  const point = (part, side) => `<span class="quota-cycle-end quota-cycle-end--${side}"><strong>${esc(part.date)}</strong><small>${esc(part.time)}</small></span>`;
+  return `<span class="quota-cycle-ends">${point(start, "start")}${point(end, "end")}</span>`;
 }
 
 function quotaLocalWeekHtml(cycle) {
@@ -14495,9 +14515,7 @@ function quotaLocalWeekHtml(cycle) {
   const amount = Number(cycle.tokens);
   const known = cycle.tokens != null && Number.isFinite(amount) && amount >= 0;
   const shown = known ? fmtNum(amount) : "—";
-  const start = fmtCycleStamp(cycle.start), end = fmtCycleStamp(cycle.end);
-  const range = start && end ? `<span class="quota-local-week-range">${esc(start)} → ${esc(end)}</span>` : "";
-  return `<p class="quota-local-week">本周期本机 <strong>${esc(shown)}</strong>${known ? " Token" : ""}${range}</p>`;
+  return `<p class="quota-local-week">本周期本机 <strong>${esc(shown)}</strong>${known ? " Token" : ""}</p>`;
 }
 
 function withLocalWeek(quota, buckets) {
@@ -14540,11 +14558,14 @@ function renderQuotaBattery(tool, label, pools, source = "", heading = "额度",
     <div class="quota-detail-nav"><button type="button" class="quota-detail-back">‹ 工具总览</button><strong>TooToo</strong></div>
     <div class="quota-detail-identity">${toolMark}<div><h3 class="quota-detail-title">${esc(displayLabel)}</h3><p class="quota-detail-caption">${tool==="antigravity" ? "模型" : ""}${esc(heading)}明细${historical ? " · 上次读取" : ""}</p></div></div>
     <section aria-label="剩余${esc(heading)}"><div class="quota-detail-heading"><h4>剩余${esc(heading)}</h4><span class="quota-detail-help">点图钉固定到总览</span></div>
-    <div class="quota-detail-board">${pools.map(pool=>`<div class="quota-detail-group"><h5>${esc(pool.name)}</h5><div class="quota-detail-pair">${pool.items.map(it=>`<div class="quota-detail-row"${it.title ? ` title="${esc(it.title)}"` : ""}>
+    <div class="quota-detail-board">${pools.map(pool=>{
+      const share = pool.items.some((it, index) => index % 2 === 0 && quotaCycleEndsHtml(it.localWeek));
+      return `<div class="quota-detail-group${share ? " quota-detail-group--cycle-share" : ""}"><h5>${esc(pool.name)}</h5><div class="quota-detail-pair">${pool.items.map(it=>`<div class="quota-detail-row"${it.title ? ` title="${esc(it.title)}"` : ""}>
       <span class="quota-batt-label">${esc(displayPeriod(it.period))}</span>
       <strong class="quota-batt-value" aria-label="${esc(displayPeriod(it.period))}额度剩余 ${it.remain}%">${it.remain}<small>%</small></strong>
-      ${quotaBattery(it.remain,12,"",true)}<span class="quota-batt-meta"${it.resetAt ? ` title="${esc(it.metaTitle || "额度重置："+it.resetAt)}"` : ""}>${esc(detailReset(it))}</span>
-      <button type="button" class="quota-detail-pin" data-quota-pin="${esc(it.key)}" aria-label="固定 ${esc(pool.name)} ${esc(displayPeriod(it.period))}到总览" aria-pressed="${pinned && it.key===chosen.key}">${icon}</button></div>`).join("")}</div>${pool.items.map(it=>quotaLocalWeekHtml(it.localWeek)).join("")}</div>`).join("")}</div></section>
+      ${quotaBattery(it.remain,12,"",true,quotaCycleEndsHtml(it.localWeek))}<span class="quota-batt-meta"${it.resetAt ? ` title="${esc(it.metaTitle || "额度重置："+it.resetAt)}"` : ""}>${esc(detailReset(it))}</span>
+      <button type="button" class="quota-detail-pin" data-quota-pin="${esc(it.key)}" aria-label="固定 ${esc(pool.name)} ${esc(displayPeriod(it.period))}到总览" aria-pressed="${pinned && it.key===chosen.key}">${icon}</button></div>`).join("")}</div>${pool.items.map(it=>quotaLocalWeekHtml(it.localWeek)).join("")}</div>`;
+    }).join("")}</div></section>
     <section class="quota-detail-usage" hidden><div class="quota-detail-heading"><h4>使用统计</h4></div><div class="quota-detail-stats"></div></section></section></template>` : "";
   return `<div class="quota-battery-tray"${showDetail ? ` data-quota-tool="${esc(tool)}"` : ""}${detailTitle ? ` title="${esc(detailTitle)}"` : ""}>${summary}${template}</div>`;
 }
