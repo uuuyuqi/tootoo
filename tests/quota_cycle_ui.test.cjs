@@ -42,15 +42,24 @@ test("the quota cell stays free of the local week line", () => {
   assert.doesNotMatch(cell, /本周期本机/);
   assert.match(cell, /class="quota-detail-open"/);
   assert.match(detail, /本周期本机 <strong>1\.84M<\/strong> Token/);
-  assert.match(detail, /quota-local-week-range/);
+  assert.doesNotMatch(detail, /quota-local-week-range|→|至|起|止/);
   assert.equal((detail.match(/class="quota-local-week"/g) || []).length, 1);
+  assert.doesNotMatch(detail, /quota-detail-group--cycle-share/);
   const rows = detail.split('<div class="quota-detail-row"').slice(1).map(chunk => chunk.split("</div>")[0]);
   assert.equal(rows.length, 2);
   assert.ok(rows.every(row => !row.includes("本周期本机")));
-  assert.match(detail, /<\/div><\/div><p class="quota-local-week">本周期本机 <strong>1\.84M<\/strong> Token<span class="quota-local-week-range">/);
+  assert.doesNotMatch(rows[0], /quota-cycle-ends/);
+  assert.match(rows[1], /<span class="quota-cycle-ends"><span class="quota-cycle-end quota-cycle-end--start"><strong>\d{2}\/\d{2}<\/strong><small>\d{2}:\d{2}<\/small><\/span><span class="quota-cycle-end quota-cycle-end--end"><strong>\d{2}\/\d{2}<\/strong><small>\d{2}:\d{2}<\/small><\/span><\/span>/);
+  assert.match(detail, /<\/div><\/div><p class="quota-local-week">本周期本机 <strong>1\.84M<\/strong> Token<\/p>/);
   const css = html.slice(html.indexOf(".quota-local-week {"), html.indexOf(".quota-detail-pin {"));
-  assert.match(css, /\.quota-local-week-range \{[^}]*display:\s*inline/);
-  assert.doesNotMatch(css, /display:\s*block/);
+  assert.doesNotMatch(css, /quota-local-week-range/);
+  assert.match(css, /\.quota-cycle-ends \{[^}]*position:\s*absolute[^}]*left:\s*0[^}]*right:\s*0[^}]*display:\s*flex[^}]*justify-content:\s*space-between/);
+  assert.match(css, /\.quota-cycle-end strong \{[^}]*font:\s*700 10px\/1\.4 var\(--font-mono\)/);
+  const timeRule = css.match(/\.quota-cycle-end small \{[^}]*\}/)[0];
+  assert.match(timeRule, /position:\s*absolute/);
+  assert.match(timeRule, /font:\s*500 8px\/1 var\(--font-mono\)/);
+  assert.match(timeRule, /color:\s*var\(--ink-soft\)/);
+  assert.match(css, /\.quota-local-week \{[^}]*margin:\s*0 12px 8px/);
   assert.match(html, /\.quota-detail-pair:has\(> \.quota-detail-row:only-child\) > \.quota-detail-row \{[^}]*grid-column:\s*1 \/ -1/);
   const rowCss = html.slice(html.indexOf(".quota-detail-row {"), html.indexOf(".quota-local-week {"));
   assert.match(rowCss, /grid-template-areas:\s*"label label" "value meta" "meter meter"/);
@@ -66,10 +75,14 @@ test("an unknown week renders an em dash and a covered zero stays zero", () => {
   const ctx = kit();
   const unknown = ctx.quotaLocalWeekHtml({start: null, end: null, tokens: null});
   const zero = ctx.quotaLocalWeekHtml({start: 1_764_695_200, end: 1_765_300_000, tokens: 0});
+  const zeroEnds = ctx.quotaCycleEndsHtml({start: 1_764_695_200, end: 1_765_300_000, tokens: 0});
   assert.match(unknown, /本周期本机 <strong>—<\/strong>/);
-  assert.doesNotMatch(unknown, /Token|quota-local-week-range/);
+  assert.doesNotMatch(unknown, /Token|quota-cycle-end/);
+  assert.equal(ctx.quotaCycleEndsHtml({start: null, end: null, tokens: null}), "");
   assert.match(zero, /本周期本机 <strong>0<\/strong> Token/);
-  assert.match(zero, /quota-local-week-range/);
+  assert.doesNotMatch(zero, /quota-cycle-end|→/);
+  assert.match(zeroEnds, /quota-cycle-end--start[\s\S]*<small>\d{2}:\d{2}<\/small>[\s\S]*quota-cycle-end--end/);
+  assert.doesNotMatch(zeroEnds, /→|至|—/);
 });
 
 test("a single weekly window can open its detail without printing the line on the cell", () => {
@@ -83,6 +96,10 @@ test("a single weekly window can open its detail without printing the line on th
   assert.doesNotMatch(cell, /本周期本机/);
   assert.match(detail, /本周期本机 <strong>—<\/strong>/);
   assert.doesNotMatch(detail, /本周期本机 <strong>—<\/strong> Token/);
+  assert.match(detail, /quota-detail-group--cycle-share/);
+  assert.match(detail, /quota-cycle-end--start/);
+  assert.match(detail, /quota-cycle-end--end/);
+  assert.doesNotMatch(detail, /→/);
 });
 
 test("five-hour-only quotas keep the cell and do not grow a detail", () => {
