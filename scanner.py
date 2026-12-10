@@ -4,7 +4,7 @@ tootoo Scanner — Zero-dependency local telemetry scanner for AI coding agents.
 Reads local session logs & SQLite stores directly (no hooks, no proxy required):
   - Antigravity (agy / IDE / CLI / T3 ACP): SQLite + Protobuf (exact TTFT & stream duration)
   - Codex CLI: JSONL session rollouts (task_started, item_completed, token_count, rate_limits)
-  - OpenCode: SQLite (session, message, part timing & tokens)
+  - OpenCode: SQLite (session_message usage on v2, else message/part step-finish)
   - Claude Code: JSONL project logs (usage, parentUuid chain, thinkingDurationMs)
   - Gemini CLI: JSON / JSONL chat logs
 """
@@ -1340,15 +1340,156 @@ def parse_codex_file(path: str) -> dict[str, Any]:
 
 # ---------- OpenCode SQLite Scanner ----------
 
+# Bump when the rows read from opencode.db change. Scan cache entries written
+# before session_message was the ledger omit current usage until the file
+# signature changes; the revision forces one reparse.
+_OPENCODE_PARSER_REV = 1
+_OPENCODE_SESSION_MESSAGE_COLS = frozenset({"id", "session_id", "type", "time_created", "data"})
+
+
+def _opencode_result(events: list[dict[str, Any]], projects: dict[str, str]) -> dict[str, Any]:
+    return {
+        "events": events,
+        "projects_by_session": projects,
+        "opencode_parser_rev": _OPENCODE_PARSER_REV,
+    }
+
+
+def _opencode_count(value: Any) -> int:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return 0
+    if isinstance(value, float) and not math.isfinite(value):
+        return 0
+    return int(value)
+
+
+def _opencode_millis(value: Any) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    if value <= 0:
+        return None
+    return float(value)
+
+
+def _opencode_session_message_event(
+    raw: Any,
+    session_id: Any,
+    time_created: Any,
+    session_projects: dict[str, str],
+) -> dict[str, Any] | None:
+    if isinstance(raw, bytes):
+        raw = raw.decode("utf-8", "replace")
+    if not isinstance(raw, str):
+        return None
+    try:
+        data = json.loads(raw)
+    except (json.JSONDecodeError, ValueError, TypeError):
+        return None
+    if not isinstance(data, dict):
+        return None
+    tokens = data.get("tokens")
+    if not isinstance(tokens, dict):
+        tokens = {}
+    cache = tokens.get("cache")
+    if not isinstance(cache, dict):
+        cache = {}
+    inp = _opencode_count(tokens.get("input"))
+    out = _opencode_count(tokens.get("output"))
+    reas = _opencode_count(tokens.get("reasoning"))
+    cr = _opencode_count(cache.get("read"))
+    cw = _opencode_count(cache.get("write"))
+    if not (inp or out or cr or cw or reas):
+        return None
+
+    timing = data.get("time") if isinstance(data.get("time"), dict) else {}
+    created = _opencode_millis(timing.get("created")) or _opencode_millis(time_created)
+    first = _opencode_millis(timing.get("firstToken"))
+    end = (
+        _opencode_millis(timing.get("completed"))
+        or _opencode_millis(timing.get("streamed"))
+        or created
+    )
+    if end is None:
+        return None
+    gen = ttft = None
+    if first is not None and end > first:
+        gen = round((end - first) / 1000.0, 3)
+        if created is not None and first >= created:
+            ttft = round((first - created) / 1000.0, 3)
+    elif created is not None and end > created:
+        gen = round((end - created) / 1000.0, 3)
+
+    model_id = data.get("modelID")
+    model_field = data.get("model")
+    if not isinstance(model_id, str):
+        if isinstance(model_field, dict):
+            model_id = model_field.get("id")
+        elif isinstance(model_field, str):
+            model_id = model_field
+        else:
+            model_id = None
+    path = data.get("path")
+    cwd = path.get("cwd") if isinstance(path, dict) else None
+    if not isinstance(cwd, str) or not cwd:
+        cwd = session_projects.get(session_id) if isinstance(session_id, str) else None
+    cost = data.get("cost")
+    native_cost = (
+        float(cost)
+        if isinstance(cost, (int, float)) and not isinstance(cost, bool) and cost > 0
+        else None
+    )
+    event = {
+        "ts": end / 1000.0,
+        "model": nice_model(model_id if isinstance(model_id, str) else None),
+        "in": inp,
+        "out": out + reas,
+        "cr": cr,
+        "cw": cw,
+        "reason": reas,
+        "gen": gen,
+        "ttft": ttft,
+        "cost": native_cost or 0.0,
+        "project": cwd,
+        "session": session_id if isinstance(session_id, str) else None,
+    }
+    if native_cost is not None:
+        event["native_cost"] = native_cost
+    return event
+
+
+def _parse_opencode_session_messages(conn: sqlite3.Connection, session_projects: dict[str, str]) -> list[dict[str, Any]]:
+    # Assistant rows already carry the summed step usage. Compaction rows are a
+    # separate provider request. session_part is transcript text, not this ledger.
+    events: list[dict[str, Any]] = []
+    rows = conn.execute(
+        """
+        SELECT session_id, time_created, data
+        FROM session_message
+        WHERE type IN ('assistant', 'compaction')
+        ORDER BY time_created, id
+        """
+    )
+    for session_id, time_created, raw in rows:
+        try:
+            event = _opencode_session_message_event(raw, session_id, time_created, session_projects)
+        except (TypeError, ValueError):
+            continue
+        if event:
+            events.append(event)
+    return events
+
+
 def parse_opencode_db(path: str) -> dict[str, Any]:
     events: list[dict[str, Any]] = []
     session_projects: dict[str, str] = {}
     if not os.path.exists(path):
-        return {"events": [], "projects_by_session": {}}
+        return _opencode_result([], {})
     try:
         conn = sqlite_open_ro(path)
     except Exception:
-        return {"events": [], "projects_by_session": {}}
+        return _opencode_result([], {})
 
     try:
         tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
@@ -1360,8 +1501,17 @@ def parse_opencode_db(path: str) -> dict[str, Any]:
                         if isinstance(d, str) and d.startswith("/"):
                             session_projects.setdefault(sid, d)
 
+        # v2 copies historical message ids into session_message. Summing that
+        # table with part step-finish rows counts the overlap twice.
+        message_cols: set[str] = set()
+        if "session_message" in tables:
+            message_cols = {r[1] for r in conn.execute("PRAGMA table_info(session_message)")}
+        if _OPENCODE_SESSION_MESSAGE_COLS <= message_cols:
+            events = _parse_opencode_session_messages(conn, session_projects)
+            return _opencode_result(events, session_projects)
+
         if "message" not in tables or "part" not in tables:
-            return {"events": [], "projects_by_session": session_projects}
+            return _opencode_result([], session_projects)
 
         msg_meta: dict[str, tuple[str, str, float, str | None]] = {}
         for mid, sid, t_created, raw in conn.execute(
@@ -1455,7 +1605,7 @@ def parse_opencode_db(path: str) -> dict[str, Any]:
     finally:
         conn.close()
 
-    return {"events": events}
+    return _opencode_result(events, session_projects)
 
 
 # ---------- Claude Code JSONL Scanner ----------
@@ -3074,7 +3224,12 @@ def scan_all_events(force: bool = False, rebuild: bool = False) -> tuple[_Ranged
                 stale_grok = tool == "grok" and cached["data"].get("grok_parser_rev") != _GROK_PARSER_REV
                 stale_qoder = tool == "qoder" and cached["data"].get("qoder_parser_rev") != _QODER_PARSER_REV
                 stale_mcode = tool == "mcode" and cached["data"].get("mcode_parser_rev") != _MCODE_PARSER_REV
-                if not (stale_codex or stale_droid or stale_grok or stale_qoder or stale_mcode):
+                # Same reader for OpenCode and MiniMax Code. Old cache entries
+                # never saw session_message, so refresh them once.
+                stale_opencode = tool in ("opencode", "mimocode") and (
+                    cached["data"].get("opencode_parser_rev") != _OPENCODE_PARSER_REV
+                )
+                if not (stale_codex or stale_droid or stale_grok or stale_qoder or stale_mcode or stale_opencode):
                     continue
 
             if tool == "antigravity":
