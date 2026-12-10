@@ -6,9 +6,13 @@ const vm = require("node:vm");
 
 const html = readFileSync(join(__dirname, "../ui/index.html"), "utf8");
 const start = html.indexOf("function makeBunnyPatrolRoute(");
-const bind = 'document.getElementById("patrolBtn").addEventListener("click", summonBunnyPatrol);';
-assert(start >= 0 && html.indexOf(bind) > start);
-const source = html.slice(start, html.indexOf(bind) + bind.length);
+const end = html.indexOf("\n// ---- Hero KPI Double-Click Signature Easter Eggs ----");
+assert(start >= 0 && end > start);
+const source = html.slice(start, end);
+assert(!source.includes("patrolBtn"));
+assert(!html.includes('id="patrolBtn"'));
+assert(!html.includes('getElementById("patrolBtn")'));
+assert(html.includes('petCombo === 15 && typeof summonBunnyPatrol === "function"'));
 
 function setup(reduce = false) {
   const frames = new Map();
@@ -28,13 +32,13 @@ function setup(reduce = false) {
       remove() { this.parent.children = this.parent.children.filter(n => n !== this); },
     };
   }
-  const button = node(), avatar = node(), body = node();
+  const avatar = node(), body = node();
   avatar.getBoundingClientRect = () => ({left: 14, top: 18, width: 36, height: 36});
   const context = vm.createContext({
     window: {innerWidth: 452, innerHeight: 640, matchMedia: () => ({matches: reduce})},
     document: {
       body, createElement: node,
-      getElementById: id => ({patrolBtn: button, bunnyMascot: avatar})[id],
+      getElementById: id => ({bunnyMascot: avatar})[id],
       querySelector: selector => body.children.find(n => "." + n.className === selector),
     },
     getBunnyTier: () => ({level: 1}), getEffectiveTodayTokens: () => 0,
@@ -54,13 +58,13 @@ function setup(reduce = false) {
     frames.delete(id);
     cb(at);
   }
-  return {context, route, avatar, button, body, frames, frame, writes, rewards: () => rewards};
+  return {context, route, avatar, body, frames, frame, writes, rewards: () => rewards};
 }
 
 test("patrol exits and re-enters the 452px panel in the three requested lanes", () => {
-  const {route, body, avatar, button, frame, rewards, writes, frames} = setup();
-  button.click();
-  button.click();
+  const {route, body, avatar, frame, rewards, writes, frames, context} = setup();
+  context.summonBunnyPatrol();
+  context.summonBunnyPatrol();
   assert.equal(frames.size, 1, "repeated clicks do not start another patrol");
   assert(avatar.classList.contains("is-away"));
   const runner = body.children[0].children[0];
@@ -89,31 +93,28 @@ test("patrol exits and re-enters the 452px panel in the three requested lanes", 
   frame(t + 1);
   assert.equal(body.children.length, 0);
   assert(!avatar.classList.contains("is-away"));
-  assert(!button.classList.contains("patrolling"));
   assert.equal(rewards(), 1);
   assert.equal(writes.length, 1);
   assert.equal(frames.size, 0);
 });
 
 test("closing the popover removes the entire patrol without a reward (even RAF ID 0)", () => {
-  const {context, button, body, avatar, frames, rewards} = setup();
-  button.click();
+  const {context, body, avatar, frames, rewards} = setup();
+  context.summonBunnyPatrol();
   context.cancelBunnyPatrol();
   assert.equal(frames.size, 0);
   assert.equal(body.children.length, 0);
   assert(!avatar.classList.contains("is-away"));
-  assert(!button.classList.contains("patrolling"));
   assert.equal(rewards(), 0);
 });
 
 test("reduced motion keeps the avatar still and preserves reward timing", () => {
-  const {route, button, body, avatar, frame, rewards} = setup(true);
-  button.click();
+  const {route, context, body, avatar, frame, rewards} = setup(true);
+  context.summonBunnyPatrol();
   assert.equal(body.children.length, 0);
   assert(!avatar.classList.contains("is-away"));
   frame(1000);
   assert.equal(rewards(), 0);
   frame(route.reduce((sum, leg) => sum + leg.duration + leg.pause, 1));
   assert.equal(rewards(), 1);
-  assert(!button.classList.contains("patrolling"));
 });
