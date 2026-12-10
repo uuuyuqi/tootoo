@@ -1,0 +1,127 @@
+name: Publish TooToo v0.2.71
+on:
+  push:
+    branches: ['release-prep/v0.2.71']
+    paths: ['.github/workflows/publish-v0.2.71.yml']
+permissions: {}
+concurrency: tootoo-publish-v0.2.71
+env:
+  BASE: '9ecbe18052d4b97939893ae15ab22adb5f1dabe6'
+  SOURCE: '2ab59dbc0bf1e3454066f53e70a5627ad2e34bf3'
+  ZIP: 'TooToo-v0.2.71-macos-universal.zip'
+jobs:
+  build:
+    if: github.repository == 'uuuyuqi/tootoo' && github.ref == 'refs/heads/release-prep/v0.2.71'
+    runs-on: macos-15
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: '${{ env.SOURCE }}'
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.14'
+      - name: Verify version and run Python tests
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          test "$(cat VERSION)" = 0.2.71
+          python3 -W error::SyntaxWarning -m unittest discover -s tests
+      - name: Run UI tests
+        run: node --test tests/*.test.cjs
+      - name: Verify quota timer and pin in WebKit
+        run: |
+          set -euo pipefail
+          test_home="$RUNNER_TEMP/tootoo-playwright"
+          mkdir -p "$test_home"
+          npm --prefix "$test_home" install --no-audit --no-fund --ignore-scripts playwright@1.51.1
+          "$test_home/node_modules/.bin/playwright" install webkit
+          NODE_PATH="$test_home/node_modules" node tests/quota_pin_webkit.cjs
+          NODE_PATH="$test_home/node_modules" node tests/studio_layout_webkit.cjs
+      - name: Compile and verify Debug build without installing
+        run: |
+          set -euo pipefail
+          NO_INSTALL=1 TOOTOO_DEBUG=1 UNIVERSAL=0 bash macos/build_app.sh
+          codesign --verify --deep --strict dist/TooToo-Debug.app
+          grep -q 'TOOTOO_DEV_DEBUG_START' dist/TooToo-Debug.app/Contents/Resources/ui/index.html
+      - name: Build and verify Universal release
+        run: |
+          set -euo pipefail
+          NO_INSTALL=1 TOOTOO_DEBUG=0 UNIVERSAL=1 PACKAGE_ZIP=1 bash macos/build_app.sh
+          (cd dist && shasum -a 256 -c "$ZIP.sha256")
+          stage="$(mktemp -d)"
+          trap 'rm -rf "$stage"' EXIT
+          ditto -x -k "dist/$ZIP" "$stage"
+          app="$stage/TooToo.app"
+          TOOTOO_QUOTA_UI="$app/Contents/Resources/ui/index.html" NODE_PATH="$RUNNER_TEMP/tootoo-playwright/node_modules" node tests/quota_pin_webkit.cjs
+          lipo "$app/Contents/MacOS/TooToo" -verify_arch arm64 x86_64
+          codesign --verify --deep --strict --all-architectures -R '=identifier "com.tootoo.telemetry"' "$app"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$app/Contents/Info.plist")" = 73
+          python3 - "dist/$ZIP" "$app" <<'PY'
+          import sys, zipfile
+          from pathlib import Path
+          from macos.update_install import zip_entries, verify_candidate
+          with zipfile.ZipFile(sys.argv[1]) as archive:
+              assert len(list(zip_entries(archive))) == len(archive.namelist())
+          verify_candidate(Path(sys.argv[2]).resolve(strict=True), '0.2.71')
+          PY
+          res="$app/Contents/Resources"
+          grep -q 'grid-template-areas:"label label" "value meta" "meter meter"' "$res/ui/index.html"
+          grep -q '.quota-detail-pin { position:absolute; top:0; right:8px;' "$res/ui/index.html"
+          grep -q '.quota-cycle-ends { position:absolute; left:0; right:0; top:calc(100% + 2px); display:flex; justify-content:space-between;' "$res/ui/index.html"
+          grep -q '.quota-cycle-end strong { display:block; color:var(--ink); font:700 10px/1.4 var(--font-mono);' "$res/ui/index.html"
+          grep -q '.quota-cycle-end small { position:absolute; left:0; top:12px; color:var(--ink-soft); font:500 8px/1 var(--font-mono);' "$res/ui/index.html"
+          grep -q '.quota-detail-group--cycle-share > .quota-local-week { padding-left:4.8em; }' "$res/ui/index.html"
+          ! grep -q 'quota-local-week-range' "$res/ui/index.html"
+          check="$stage/packaged-tests"
+          mkdir -p "$check/tests"
+          cp tests/quota_cycle_ui.test.cjs "$check/tests"
+          ln -s "$res/ui" "$check/ui"
+          node --test "$check/tests/quota_cycle_ui.test.cjs"
+          node - "$app/Contents/Resources/ui/index.html" <<'JS'
+          const fs = require('node:fs'), vm = require('node:vm');
+          const ui = fs.readFileSync(process.argv[2], 'utf8');
+          for (const [, js] of ui.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)) new vm.Script(js);
+          JS
+          ! grep -q 'TOOTOO_DEV_DEBUG_START' "$app/Contents/Resources/ui/index.html"
+          grep -q 'id="telemetryDeck"' "$app/Contents/Resources/ui/index.html"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: verified-v0.2.71
+          path: dist/TooToo-v0.2.71-macos-universal.zip*
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: verified-v0.2.71
+      - name: Publish verified release and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          sha256sum --strict -c "$ZIP.sha256"
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)" = "$BASE"
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = v0.2.70
+          gh release create v0.2.71 "$ZIP" "$ZIP.sha256" --draft --target "$SOURCE" --title 'TooToo v0.2.71' --notes '顶部工具筛选按所选范围的用量从大到小排列，与下方各工具明细一致。「全部」仍在最左。输出速度卡片不再显示极速风刃的悬停提示，双击彩蛋保留。'
+          checked="$(mktemp -d)"
+          gh release download v0.2.71 --pattern "$ZIP" --pattern "$ZIP.sha256" --dir "$checked"
+          cmp "$ZIP" "$checked/$ZIP"
+          cmp "$ZIP.sha256" "$checked/$ZIP.sha256"
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)" = "$BASE"
+          gh api -X PATCH "repos/$GH_REPO/git/refs/heads/main" -f sha="$SOURCE" -F force=false --jq .object.sha | grep -Fx "$SOURCE"
+          gh release edit v0.2.71 --draft=false --latest
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/v0.2.71" --jq .object.sha)" = "$SOURCE"
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = v0.2.71
+          cat "$ZIP.sha256"
