@@ -1185,11 +1185,29 @@
     );
   }
 
-  function spawnEgretFlock(sx, sy) {
+  let egretClipSeq = 0;
+
+  function spawnEgretFlock(sx, sy, opts) {
     const birds = [[0, 0], [-22, -10], [-42, 4], [-60, -8]].map(([dx, dy]) =>
       `<path d="M${sx + dx - 8} ${sy + dy} Q${sx + dx - 3} ${sy + dy - 6} ${sx + dx} ${sy + dy} Q${sx + dx + 3} ${sy + dy - 6} ${sx + dx + 8} ${sy + dy}" stroke="#ffffff" stroke-width="2" fill="none" stroke-linecap="round"/>`
     ).join("");
-    appendAmbientNode(birds, "h-egret-fly", 4500);
+    const clip = opts && opts.clip;
+    if (!clip) {
+      appendAmbientNode(birds, "h-egret-fly", 4500);
+      return;
+    }
+    // Clip lives on a stationary parent. The fly class animates translate(),
+    // and a transform on the clipped element would carry the clip with it.
+    const clipId = `hsEgretClip${++egretClipSeq}`;
+    const flyClass = (opts && opts.flyClass) || "h-egret-fly";
+    const width = clip.x1 - clip.x0;
+    const height = clip.y1 - clip.y0;
+    appendAmbientNode(
+      `<defs><clipPath id="${clipId}" clipPathUnits="userSpaceOnUse"><rect x="${clip.x0}" y="${clip.y0}" width="${width}" height="${height}"/></clipPath></defs>` +
+      `<g clip-path="url(#${clipId})"><g class="${flyClass}">${birds}</g></g>`,
+      "",
+      4500
+    );
   }
 
   function spawnButterflySwarm(sx, sy) {
@@ -1410,10 +1428,24 @@
         redraw();
         flash(["🔥", "🪵", "✨"], roomState.fireBoost ? "🔥 添了一把红松木，壁炉火星噼啪作响！" : "🪵 调小火候，暖洋洋刚刚好～", "gold");
         return true;
-      case "t4_spyglass":
-        spawnEgretFlock(442, 62);
+      case "t4_spyglass": {
+        // indoorWindow glass is 432..640 / 22..126. Inset past the 3.6px frame
+        // stroke so the flock paints the night bamboo sea, not the log wall.
+        const win = (house && house.indoorWindow) || { x0: 432, x1: 640, y0: 22, y1: 126 };
+        const inset = 4;
+        const clip = {
+          x0: win.x0 + inset,
+          y0: win.y0 + inset,
+          x1: win.x1 - inset,
+          y1: win.y1 - inset,
+        };
+        // Flock visual center is 30px behind the lead bird. Park it on the
+        // glass center; hsEgretFlyWindow (±146px) then crosses the pane.
+        const sx = (clip.x0 + clip.x1) / 2 + 30;
+        spawnEgretFlock(sx, 62, { clip, flyClass: "h-egret-fly-window" });
         flash(["🔭", "🦢", "🏔️"], "🔭 望远镜里一群白鹤振翅飞过莫干山竹海！", "cache");
         return true;
+      }
       case "t4_sprinkler":
         roomState.sprinklerRainbow = !roomState.sprinklerRainbow;
         redraw();

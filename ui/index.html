@@ -3929,6 +3929,18 @@
     100% { opacity: 0; transform: translate(390px, -4px); }
   }
   .h-egret-fly { animation: hsEgretFly 4.4s ease-in-out forwards; }
+  /* Moganshan spyglass only. Same 4.4s ease and vertical bob as hsEgretFly,
+     but ±146px around a flock spawned on the glass center: half the inset
+     pane (100) + lead-wing offset (38) + one wing of clearance (8). Birds
+     ease in from the left jamb and out the right. 西溪 / 云殿 keep hsEgretFly. */
+  @keyframes hsEgretFlyWindow {
+    0%   { opacity: 0; transform: translate(-146px, 6px); }
+    15%  { opacity: 0.96; }
+    50%  { transform: translate(0px, -12px); }
+    85%  { opacity: 0.96; }
+    100% { opacity: 0; transform: translate(146px, -4px); }
+  }
+  .h-egret-fly-window { animation: hsEgretFlyWindow 4.4s ease-in-out forwards; }
   @keyframes hsButterDance {
     0%   { opacity: 0; transform: translate(0, 10px) scale(0.7); }
     18%  { opacity: 1; transform: translate(-40px, -26px) scale(1.05); }
