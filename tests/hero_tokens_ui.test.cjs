@@ -37,6 +37,17 @@ test('total usage shows one cache hit rate alongside input and output', () => {
   assert.equal(elements.get('kpiCache').textContent, '命中率0%');
 });
 
+test('output speed card drops only the speed-blade hover hint', () => {
+  const card = html.match(/<div class="card" data-kpi="tps"[\s\S]+?(?=<div class="card" data-kpi="ttft")/)[0];
+  assert.doesNotMatch(card, /\btitle=/);
+  assert.doesNotMatch(card, /极速风刃/);
+  assert.match(html, /data-kpi="tokens"[^>]*title="双击触发算力洪流并同步最新用量"/);
+  assert.match(html, /data-kpi="cost"[^>]*title="双击触发金币雨彩蛋"/);
+  assert.match(html, /data-kpi="ttft"[^>]*title="双击触发首字破壳瞬爆彩蛋"/);
+  const egg = html.slice(html.indexOf('else if (kind === "tps")'), html.indexOf('else if (kind === "ttft")'));
+  assert.match(egg, /fx-speedline/);
+});
+
 test('the cost card uses its lower space for two real stats; other cards keep their charts', () => {
   const grid = html.match(/<section class="hero-grid">[\s\S]+?<\/section>/)[0];
   assert.equal((grid.match(/class="hero-sub\b/g) || []).length, 4);

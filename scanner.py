@@ -4709,6 +4709,15 @@ def build_telemetry(
         for t in TOOL_META.keys()
         if tool_counts[t] > 0 or t in quota_only_tools
     ]
+    # Selected-range usage, largest first — same order as the detail cards.
+    # TOOL_META order only breaks exact ties. Quota-only tools have 0 local
+    # tokens, so they stay after every tool that recorded usage. Grok Bot is
+    # not in this list; the popover appends that chip after these rows.
+    catalog_order = {name: index for index, name in enumerate(TOOL_META)}
+    available_tools.sort(key=lambda row: (
+        -row["tokens"],
+        catalog_order.get(row["tool"], len(catalog_order)),
+    ))
 
     return {
         "generated_at": now.strftime("%Y-%m-%d %H:%M:%S"),
