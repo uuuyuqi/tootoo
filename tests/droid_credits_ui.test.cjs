@@ -73,7 +73,7 @@ test("Droid card only shows locally spent credits by default, in both layouts", 
 });
 
 test("manual budget shows a separate rolling amount and a bounded remaining bar", () => {
-  for (const [percent, remaining, color] of [[0, 100, "good"], [76, 24, "warn"], [115, 0, "bad"]]) {
+  for (const [percent, remaining, color] of [[0, 100, "good"], [59, 41, "good"], [60, 40, "warn"], [76, 24, "warn"], [89, 11, "warn"], [90, 10, "bad"], [115, 0, "bad"]]) {
     const card = harness(budget(percent), 0).el("agentList").innerHTML;
     assert.match(card, /Factory 积分 · 已耗 0/);
     assert.match(card, /30天预算/);

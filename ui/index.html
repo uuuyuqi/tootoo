@@ -1370,24 +1370,34 @@
     color: var(--muted);
     white-space: nowrap;
   }
-  .tq-track {
-    width: 68px;
-    height: 5px;
-    border-radius: 3px;
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    overflow: hidden;
-    flex-shrink: 0;
-  }
-  .tq-fill {
-    height: 100%;
+  .tq-meter { display: flex; flex: none; }
+  .top-quota .quota-batt-meter { flex: none; width: 68px; min-width: 68px; max-width: 68px; }
+  .top-quota .quota-batt-shell {
+    flex: none;
+    width: 65px;
+    height: 4px;
+    padding: 0;
+    gap: 1px;
+    border: none;
     border-radius: 2px;
-    transition: width 0.3s ease;
-    position: relative;
+    background: var(--seg-well);
+    overflow: hidden;
+    grid-template-columns: repeat(11, 5px);
   }
+  .top-quota .quota-batt-shell > i { border-radius: 0; }
+  .top-quota .quota-batt-shell > i.is-lit,
+  .top-quota .quota-batt-shell > i.is-partial { box-shadow: none; }
+  .top-quota .quota-batt-meter::after {
+    width: 2px;
+    height: 4px;
+    margin-inline-start: 1px;
+    border-radius: 0;
+  }
+  .quota-batt-idle { --batt-color: var(--muted); }
 
   /* ---- Cute Quota -> Bunny XP Siphon Hover FX ---- */
-  .top-quota.siphoning .tq-fill {
+  .top-quota.siphoning .quota-batt-shell > .is-lit,
+  .top-quota.siphoning .quota-batt-shell > .is-partial {
     animation: tqDrainPulse 0.65s ease-in-out infinite;
   }
   .bunny-wrap.is-siphoning {
@@ -7150,7 +7160,8 @@
     padding: 3px 4px;
     border-radius: 5px;
   }
-  body.popover-mode .tq-track { width: 58px; }
+  body.popover-mode .top-quota .quota-batt-meter { width: 58px; min-width: 58px; max-width: 58px; }
+  body.popover-mode .top-quota .quota-batt-shell { width: 55px; grid-template-columns: repeat(8, 6px); }
   body.popover-mode .brand .bunny-wrap { width: 36px; height: 36px; border-radius: 8px; }
   body.popover-mode .brand .bunny-wrap .bunny-svg { width: 29px; height: 29px; }
   body.popover-mode .brand .bunny-wrap[data-lv="7"] { width: 41px; height: 41px; border-radius: 9px; }
@@ -7759,15 +7770,6 @@
   .tq-bot {
     gap: 5px;
     font-size: 9.5px;
-  }
-  .tq-track {
-    height: 4px;
-    border: none;
-    border-radius: 999px;
-    background: var(--seg-well);
-  }
-  .tq-fill {
-    border-radius: 999px;
   }
 
   /* 3. Unified Controls Row (macOS Segmented Control + Borderless Action Dock) */
@@ -10119,7 +10121,7 @@
           <span class="tq-pct" id="tqPct">—</span>
         </div>
         <div class="tq-bot">
-          <div class="tq-track"><div class="tq-fill" id="tqFill" style="width:0%"></div></div>
+          <span id="tqMeter" class="tq-meter"></span>
           <span id="tqRst"></span>
         </div>
       </div>
@@ -13821,6 +13823,41 @@ function setAgyQuotaColdLoading(loading) {
   else pauseAgyQuotaLoadingRetry();
 }
 
+function pinnedQuotaLayout() {
+  const pop = typeof document !== "undefined" && document.body && document.body.classList && document.body.classList.contains("popover-mode");
+  return pop ? { segments: 8, segW: 6 } : { segments: 11, segW: 5 };
+}
+
+function paintTopQuotaMeter(remain) {
+  const host = document.getElementById("tqMeter");
+  if (!host || typeof quotaBattery !== "function") return;
+  const { segments, segW } = pinnedQuotaLayout();
+  if (remain == null) {
+    host.innerHTML = `<span class="quota-batt-meter quota-batt-idle" aria-hidden="true"><span class="quota-batt-shell" style="--batt-count:${segments}">${"<i></i>".repeat(segments)}</span></span>`;
+    return;
+  }
+  host.innerHTML = quotaBattery(remain, segments, "", true).replace(/--batt-fill:(\d+)%/g, (_, pct) => {
+    return `--batt-fill:${Math.round(segW * Number(pct) / 100)}px`;
+  });
+}
+
+function snapTopQuotaMeter() {
+  if (typeof document === "undefined" || typeof document.querySelector !== "function") return;
+  const meter = document.querySelector("#tqMeter .quota-batt-meter");
+  if (!meter || typeof meter.getBoundingClientRect !== "function") return;
+  const dpr = (typeof window !== "undefined" && window.devicePixelRatio) || 1;
+  const prevX = parseFloat(meter.style.left) || 0;
+  const prevY = parseFloat(meter.style.top) || 0;
+  const rect = meter.getBoundingClientRect();
+  const layoutX = rect.x - prevX;
+  const layoutY = rect.y - prevY;
+  const dx = Math.round(layoutX * dpr) / dpr - layoutX;
+  const dy = Math.round(layoutY * dpr) / dpr - layoutY;
+  meter.style.position = "relative";
+  meter.style.left = `${dx}px`;
+  meter.style.top = `${dy}px`;
+}
+
 function renderTopQuota(d) {
   if (typeof renderMenuBarCfgChips === "function") renderMenuBarCfgChips();
   const codexSource = document.getElementById("quotaSourceCodex");
@@ -13882,12 +13919,13 @@ function renderTopQuota(d) {
       ["cli_auth", "cli_oauth"].includes(agyStatus.reason);
     pct.textContent = loading ? "读取中…" : expiredGrok ? "待刷新" : agyAuthUnavailable ? "额度不可用" : "暂无数据";
     pct.style.color = "var(--muted)";
-    document.getElementById("tqFill").style.width = "0%";
+    paintTopQuotaMeter(null);
     document.getElementById("tqRst").textContent = "";
     box.title = loading ? "正在读取选定的官方额度…" : expiredGrok ? "Grok Bot 额度缓存已过期 · 等待刷新"
       : agyAuthUnavailable ? agyQuotaDiagnostic(agyStatus)
       : "选定的额度暂无数据；如需自动切换，请在设置中选择「自动」";
     box.classList.add("show");
+    snapTopQuotaMeter();
     return;
   }
   const [bucket, name, quotaTitle] = selected;
@@ -13895,21 +13933,20 @@ function renderTopQuota(d) {
   const resetsAt = bucket.resets_at;
 
   const remPct = Math.max(0, Math.min(100, Math.round(100 - usedPct)));
-  const col = remPct <= 15 ? "var(--bad)" : remPct <= 30 ? "var(--warn)" : "var(--teal)";
+  const col = remPct <= 10 ? "var(--bad)" : remPct <= 40 ? "var(--warn)" : "var(--teal)";
   document.getElementById("tqName").textContent = name;
   const pctEl = document.getElementById("tqPct");
   const historicalAgy = bucket.key?.startsWith("antigravity:") && quotas.antigravity?.historical === true;
   pctEl.textContent = historicalAgy ? `上次 ${remPct}%` : `剩 ${remPct}%`;
   pctEl.style.color = col;
-  const fillEl = document.getElementById("tqFill");
-  fillEl.style.width = remPct + "%";
-  fillEl.style.background = col;
+  paintTopQuotaMeter(remPct);
   const rst = resetsAt ? fmtResetTime(resetsAt) : "";
   document.getElementById("tqRst").textContent = rst;
   if (historicalAgy) box.title = [quotaTitle || name, "上次读取，非实时额度"].join(" · ");
   else if (quotaTitle) box.title = quotaTitle;
   else box.removeAttribute("title");
   box.classList.add("show");
+  snapTopQuotaMeter();
 }
 
 const numAnimState = {};
@@ -14403,7 +14440,7 @@ function fmtResetTime(tsSec) {
 
 function renderQuotaDisclosure(tool, label, period, remaining, resetAt, detail, shortWindow = false, heading = "额度") {
   const folded = localStorage.getItem(`tootoo_qfold_${tool}`) === "1";
-  const color = remaining <= 15 ? "var(--bad)" : remaining <= 30 ? "var(--warn)" : shortWindow ? "var(--quota-short)" : "var(--teal)";
+  const color = quotaRemainColor(remaining, shortWindow);
   return `<button type="button" class="quota-fold-btn" data-qfold-btn="${esc(tool)}"
       aria-expanded="${!folded}"><svg class="quota-fold-arrow" width="9" height="9" viewBox="0 0 9 9" fill="none" aria-hidden="true"><path d="M3 2l2.5 2.5L3 7" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span><span class="quota-fold-accessible-name">${esc(label)} </span>${heading}</span><span class="quota-fold-rule" aria-hidden="true"></span>
@@ -14434,7 +14471,12 @@ function quotaLedgerPeriod(bucket, fallback = "") {
 }
 
 function quotaBatteryTone(remain) {
-  return remain <= 15 ? "bad" : remain <= 35 ? "warn" : "good";
+  return remain <= 10 ? "bad" : remain <= 40 ? "warn" : "good";
+}
+
+function quotaRemainColor(remain, shortWindow = false) {
+  const tone = quotaBatteryTone(remain);
+  return tone === "bad" ? "var(--bad)" : tone === "warn" ? "var(--warn)" : shortWindow ? "var(--quota-short)" : "var(--teal)";
 }
 
 function quotaBattery(remain, segments, mode = "", proportional = false, overlay = "") {
@@ -14859,7 +14901,7 @@ function renderAgents(d) {
           const makeQuota = (obj, fallback, showSource) => {
             const usedPct = Math.max(0, Number(obj.used_percent || 0));
             const remPct = Math.max(0, Math.min(100, Math.round(100 - usedPct)));
-            const col = remPct <= 15 ? "var(--bad)" : remPct <= 30 ? "var(--warn)" : "var(--teal)";
+            const col = quotaRemainColor(remPct);
             const lbl = quotaLedgerPeriod(obj, fallback);
             const localGroup = t.tool === "antigravity"
               ? ({gemini:"Gemini",cg:"Claude / GPT",argon:"Gemini 4 Argon"})[/^(?:antigravity:)?(gemini|cg|argon)_/.exec(obj.key || "")?.[1]]
@@ -15427,15 +15469,13 @@ function showBunnySpeech(customText) {
 
 function spawnSiphonOrb() {
   const layer = document.getElementById("fxLayer");
-  const tqFill = document.getElementById("tqFill");
-  const tqTrack = document.querySelector(".tq-track");
+  const meter = document.querySelector("#tqMeter .quota-batt-meter");
   const bunny = document.getElementById("bunnyMascot");
   const xpFill = document.getElementById("xpFill");
-  if (!layer || !tqTrack || !bunny || !topQuotaEl.classList.contains("show")) return;
+  if (!layer || !meter || !bunny || !topQuotaEl.classList.contains("show")) return;
 
-  const srcRect = (tqFill && tqFill.getBoundingClientRect().width > 4)
-    ? tqFill.getBoundingClientRect()
-    : tqTrack.getBoundingClientRect();
+  const srcRect = meter.getBoundingClientRect();
+  if (srcRect.width < 4) return;
   const bRect = bunny.getBoundingClientRect();
   const xRect = xpFill ? xpFill.getBoundingClientRect() : bRect;
 
@@ -15453,8 +15493,9 @@ function spawnSiphonOrb() {
   const my = dy * 0.5 + arcLift;
 
   const cs = getComputedStyle(document.documentElement);
+  const batt = getComputedStyle(meter).getPropertyValue("--batt-color").trim();
   const palette = [
-    (tqFill && tqFill.style.background) || cs.getPropertyValue("--teal").trim(),
+    batt || cs.getPropertyValue("--teal").trim(),
     cs.getPropertyValue("--amber").trim(),
     cs.getPropertyValue("--accent").trim(),
   ];

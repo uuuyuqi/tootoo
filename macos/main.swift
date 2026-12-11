@@ -430,13 +430,13 @@ class MenuBarQuotaBarView: NSView {
         trackColor.setFill()
         NSBezierPath(roundedRect: barRect, xRadius: radius, yRadius: radius).fill()
 
-        // Remaining quota fill (healthy teal/green -> low amber -> critical red)
+        // Remaining quota fill (healthy teal/green -> <=40% amber -> <=10% red)
         let fillW = max(barRect.height, barRect.width * clamped)
         let fillRect = NSRect(x: 0, y: 0, width: min(barRect.width, fillW), height: barRect.height)
         let fillColor: NSColor
-        if pct <= 15 {
+        if pct <= 10 {
             fillColor = NSColor(srgbRed: 0.94, green: 0.27, blue: 0.27, alpha: 0.98)
-        } else if pct <= 30 {
+        } else if pct <= 40 {
             fillColor = NSColor(srgbRed: 0.96, green: 0.62, blue: 0.05, alpha: 0.98)
         } else {
             fillColor = isDark
