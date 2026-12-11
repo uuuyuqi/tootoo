@@ -8872,8 +8872,12 @@
   .agent-item[data-agent="grokbot"] .agent-plan { max-width: 84px; }
   .agent-item[data-agent="grokbot"] .agent-vol .u { font-size: 9px; letter-spacing: 0; }
   /* Credit & Quota Trays Anchored Cleanly to Card Bottom */
-  .agent-usage .quota-row {
+  .agent-usage .quota-row,
+  .agent-usage > .qoder-credit-slot {
     margin-top: auto;
+  }
+  .agent-usage > .qoder-credit-slot { min-width: 0; }
+  .agent-usage .quota-row {
     padding-top: 6px;
     border-top: 1px solid var(--border);
     font-size: 9.5px;
@@ -14613,7 +14617,10 @@ function renderQuotaBattery(tool, label, pools, source = "", heading = "额度",
   const multi = flat.length > 1;
   const showDetail = multi || flat.some(it => it.localWeek);
   const history = historical ? "上次读取" : "";
-  const value = it=>`<strong class="quota-batt-value quota-batt-${quotaBatteryTone(it.remain)}" aria-label="${esc(it.period)}额度剩余 ${it.remain}%">${it.remain}%</strong>`;
+  const value = it => {
+    const shown = it.remainLabel != null && it.remainLabel !== "" ? it.remainLabel : it.remain;
+    return `<strong class="quota-batt-value quota-batt-${quotaBatteryTone(it.remain)}" aria-label="${esc(it.period)}额度剩余 ${esc(shown)}%">${esc(shown)}%</strong>`;
+  };
   const timer = (it, summary = false)=>`<span class="quota-batt-meta"${it.resetAt ? ` title="${esc(it.metaTitle || "额度重置："+it.resetAt)}"` : ""}>${esc(summary && history ? history : it.resetAt || "")}</span>`;
   const icon = '<svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16"><path d="m9 2 5 5m-1-1-3 3v3L4 6h3l3-3M7 9l-4 4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const mark = pinned ? `<span class="quota-batt-pin-mark" role="img" aria-label="已固定到总览" title="已固定到总览">${icon}</span>` : "";
@@ -14831,19 +14838,60 @@ function renderDroidCredits(t) {
   </div>`;
 }
 
+function qoderRemainPresentation(remaining, total) {
+  if (!(total > 0) || !(remaining >= 0)) return null;
+  const ratio = remaining / total * 100;
+  if (!Number.isFinite(ratio)) return null;
+  const shown = Math.round(Math.max(0, Math.min(100, ratio)) * 10) / 10;
+  // A positive balance below 0.1% is still credits. Label it honestly, and paint
+  // the smallest partial segment so the meter is not the empty state.
+  if (remaining > 0 && shown === 0) return {remain: 0.05, remainLabel: "<0.1"};
+  return {remain: shown};
+}
+
+function renderQoderCreditBattery(t, remaining, total) {
+  const presentation = qoderRemainPresentation(remaining, total);
+  if (!presentation) return "";
+  const numbers = `${formatQoderBalance(remaining)} / ${formatQoderBalance(total)}`;
+  const sentence = `Qoder 积分 · 剩余 ${numbers}`;
+  const tray = renderQuotaBattery("qoder", t.label || "Qoder CLI", [{
+    name: "Qoder 积分",
+    items: [{
+      key: "credits",
+      period: "积分",
+      label: "积分",
+      remain: presentation.remain,
+      ...(presentation.remainLabel ? {remainLabel: presentation.remainLabel} : {}),
+      resetAt: numbers,
+      metaTitle: sentence,
+      title: "来自已登录的 Qoder CLI，账户剩余积分合计",
+    }],
+  }], "", "积分", sentence);
+  return tray ? `<div class="qoder-credit-slot">${tray}</div>` : "";
+}
+
 function renderQoderCredits(t) {
   const rows = t.quota?.source === "qoder_cli" && Array.isArray(t.quota.credit_buckets)
     ? t.quota.credit_buckets : [];
-  let remaining = 0, total = 0, sawRemaining = false, sawTotal = false;
+  let remaining = 0, total = 0, sawRemaining = false, sawTotal = false, ratioReady = true;
   for (const bucket of rows) {
     const left = qoderAmount(bucket?.remaining);
     if (left == null) continue;
     remaining += left;
     sawRemaining = true;
     const cap = qoderAmount(bucket?.total);
-    if (cap == null) continue;
+    if (cap == null) {
+      ratioReady = false;
+      continue;
+    }
     total += cap;
     sawTotal = true;
+    if (left < 0 || cap < 0) ratioReady = false;
+  }
+  // Every contributing bucket needs its own cap. A partial total is not a ratio.
+  if (sawRemaining && ratioReady && total > 0 && remaining >= 0) {
+    const battery = renderQoderCreditBattery(t, remaining, total);
+    if (battery) return battery;
   }
   if (sawRemaining) {
     const cap = sawTotal ? ` / ${esc(formatQoderBalance(total))}` : "";
