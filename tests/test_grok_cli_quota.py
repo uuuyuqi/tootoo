@@ -101,10 +101,10 @@ class GrokCliQuotaTests(unittest.TestCase):
             self.assertEqual(parse.call_count, 2)  # Once for each file, including legacy cache.
         self.assertEqual(data["kpi"]["tokens"], 0)
         self.assertEqual(data["kpi"]["requests"], 0)
-        self.assertEqual([t["tool"] for t in data["available_tools"]], ["grok"])
-        self.assertEqual(data["tools"][0]["tool"], "grok")
+        # Billing snapshots are not usage, so they do not create a chip or card.
+        self.assertEqual(data["available_tools"], [])
+        self.assertEqual(data["tools"], [])
         q = data["quotas"]["grok"]
-        self.assertEqual(data["tools"][0]["quota"], q)
         self.assertEqual(q["buckets"][0]["used_percent"], 0.0)
-        # Keep the reset in telemetry even if expired; the UI shows a status, not stale percent.
+        # Keep the reset in telemetry even if expired; a later used range can still read it.
         self.assertEqual(q["buckets"][0]["resets_at"], scanner.parse_iso_ts(END))

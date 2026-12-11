@@ -149,8 +149,11 @@ class DroidCreditsTests(unittest.TestCase):
             self.assertIsNone(read()["quota"])
             self.config.write_text(json.dumps({"other": "keep"}))
             self.assertTrue(post(tool="droid", unit="credits", window_hours=window, limit=50)["ok"])
-            q = read("last_week")["quota"]  # No selected-range activity, but the rolling budget is independent.
-            self.assertEqual(read("last_week")["credits"], 0)
+            # The rolling budget is not selected-range usage. Last week has no
+            # Droid calls, so it does not get a chip or card. Today's card
+            # still carries that budget.
+            self.assertIsNone(read("last_week"))
+            q = read("today")["quota"]
             self.assertEqual(q, {
                 "source": "local_custom", "is_custom": True, "unit": "credits",
                 "window_hours": 5, "window_minutes": 300,

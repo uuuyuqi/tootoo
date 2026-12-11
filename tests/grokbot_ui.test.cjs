@@ -74,7 +74,8 @@ test('Grok Bot activity stays distinct from token and cost telemetry, including 
   assert.doesNotMatch(card(),/stat-lbl">(?:费用|Token|模型)|暂无本地会话数据/);
   data.grokbot=null;
   f.ctx.renderAgents(data);
-  assert.match(card(),/aria-label="周额度剩余 0%"/); assert.match(card(),/回复中位<\/span><strong[^>]*>—/);
+  assert.doesNotMatch(card(),/data-agent="grokbot"/);
+  data.grokbot={sessions:2,user_messages:5,bot_replies:4,reply_latency_p50:3.12,latency_samples:2,last_active_ts:now-60};
   for (const [invalid,label] of [
     [quota(-1),/缓存过期/],[quota(2000,0,now-10),/缓存过期/],[quota(0),/缓存过期/],
     [{...quota(),state:"expired",buckets:[]},/缓存过期/],[quota(100,'0'),/暂无可用周额度/],
@@ -128,7 +129,18 @@ test('tool chips filter consistently in both layouts; Grok Bot is last in All', 
     assert.deepEqual(counts(),['1 个活跃','1 个活跃']);
     f.ctx.renderAgents({...base, tools:[], grokbot:null});
     assert.deepEqual(counts(),['0 个活跃','0 个活跃']);
-    for (const html of lists()) assert.match(html,/data-agent="grokbot"/);
+    for (const html of lists()) {
+      assert.doesNotMatch(html,/data-agent="grokbot"/);
+      assert.match(html,/暂无本地会话数据/);
+    }
+    const quiet = {...base, grokbot:{sessions:0,user_messages:0,bot_replies:0}};
+    f.ctx.state.tool = 'grokbot';
+    f.ctx.renderToolChips(quiet);
+    assert.equal(f.ctx.state.tool, 'all');
+    assert.deepEqual(f.actions.at(-1), ['fetch','all']);
+    assert.doesNotMatch(f.nodes.toolBar.innerHTML, /data-tool="grokbot"/);
+    f.ctx.renderAgents(quiet);
+    for (const html of lists()) assert.doesNotMatch(html,/data-agent="grokbot"/);
     f.click('all');
     f.ctx.renderToolChips(base);
     f.ctx.renderAgents({...base, tools});

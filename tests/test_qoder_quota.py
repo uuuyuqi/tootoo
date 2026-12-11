@@ -171,10 +171,9 @@ class QoderQuotaTests(unittest.TestCase):
                 patch.object(scanner, "scan_all_events", return_value=([], {}, 0)), \
                 patch.object(scanner, "trigger_background_sync_if_stale"):
             result = scanner.build_telemetry("today", "qoder")
-        row = next(t for t in result["tools"] if t["tool"] == "qoder")
-        self.assertEqual(row["quota"], QUOTA)
-        self.assertEqual(row["tokens"], 0)
-        self.assertNotIn("credits", row)
+        self.assertEqual(result["quotas"]["qoder"], QUOTA)
+        self.assertNotIn("qoder", [row["tool"] for row in result["tools"]])
+        self.assertNotIn("qoder", [row["tool"] for row in result["available_tools"]])
 
 
 class QoderCliDetectionTests(unittest.TestCase):

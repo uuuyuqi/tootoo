@@ -4547,16 +4547,16 @@ def build_telemetry(
         quotas, events, history_pending=history_pending,
         history_unavailable=history_unavailable, now=now.timestamp())
 
-    # Show the current quota/budget even when the selected range has no calls.
-    quota_only_tools = set()
-    for tool in ("grok", "mcode", "qoder"):
-        if quotas.get(tool):
-            quota_only_tools.add(tool)
+    # A provider snapshot or a saved budget is not usage. Chips and detail
+    # cards list a tool only when this range recorded calls, or Qoder/Droid
+    # credits. Those two can log a charge with no token counters. Quota stays
+    # on `quotas` for the pinned bar, and is attached when the tool is shown.
+    credit_only_tools = set()
     if qoder_credits is not None:
-        quota_only_tools.add("qoder")
-    if droid_credits > 0 or droid_budget is not None:
-        quota_only_tools.add("droid")
-    for tool in sorted(quota_only_tools):
+        credit_only_tools.add("qoder")
+    if droid_credits > 0:
+        credit_only_tools.add("droid")
+    for tool in sorted(credit_only_tools):
         if tool in by_tool or tool_filter not in ("all", tool):
             continue
         meta = TOOL_META[tool]
@@ -4707,12 +4707,12 @@ def build_telemetry(
             "tokens": tool_tokens_all[t],
         }
         for t in TOOL_META.keys()
-        if tool_counts[t] > 0 or t in quota_only_tools
+        if tool_counts[t] > 0 or t in credit_only_tools
     ]
     # Selected-range usage, largest first — same order as the detail cards.
-    # TOOL_META order only breaks exact ties. Quota-only tools have 0 local
-    # tokens, so they stay after every tool that recorded usage. Grok Bot is
-    # not in this list; the popover appends that chip after these rows.
+    # TOOL_META order only breaks exact ties. A quota snapshot alone does not
+    # earn a row. Grok Bot is not in this list; the popover appends that chip
+    # only when the selected range has Grok Bot messages.
     catalog_order = {name: index for index, name in enumerate(TOOL_META)}
     available_tools.sort(key=lambda row: (
         -row["tokens"],

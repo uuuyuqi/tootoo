@@ -13671,7 +13671,18 @@ function renderAll(d) {
 }
 
 function renderToolChips(d) {
+  const botInRange = (() => {
+    const g = d && d.grokbot;
+    const used = (value) => typeof value === "number" && Number.isFinite(value) && value > 0;
+    return !!(g && (used(g.sessions) || used(g.user_messages) || used(g.bot_replies)));
+  })();
   const bar = document.getElementById("toolBar");
+  const listed = new Set((d.available_tools || []).map(t => t.tool));
+  if (botInRange) listed.add("grokbot");
+  if (state.tool !== "all" && !listed.has(state.tool)) {
+    state.tool = "all";
+    if (typeof fetchTelemetry === "function") fetchTelemetry(false);
+  }
   document.body.classList.toggle("grokbot-view", state.tool === "grokbot");
   const totalReqs = d.available_tools.reduce((a, b) => a + b.requests, 0);
   let html = `<button class="chip ${state.tool === "all" ? "active" : ""}" data-tool="all">
@@ -13687,8 +13698,7 @@ function renderToolChips(d) {
       <span class="cnt">${fmtNum(t.tokens)}</span>
     </button>`;
   }
-  const grokChip = d.grokbot || d.quotas?.grokbot;
-  if (grokChip) html += `<button type="button" class="chip ${state.tool === "grokbot" ? "active" : ""}" data-tool="grokbot" title="筛选 Grok Bot 消息与本地周额度">
+  if (botInRange) html += `<button type="button" class="chip ${state.tool === "grokbot" ? "active" : ""}" data-tool="grokbot" title="筛选 Grok Bot 消息与本地周额度">
     <span class="mark" style="color:var(--grok-accent)" aria-hidden="true">${harnessIcon("grokbot", false, 13)}</span>Grok Bot</button>`;
   bar.innerHTML = html;
   bar.querySelectorAll(".chip[data-tool]").forEach(btn => {
@@ -14912,7 +14922,13 @@ function renderAgents(d) {
   const filter = state.tool;
   const tools = filter === "grokbot" ? [] : d.tools || [];
   const grand = Math.max(1, d.kpi.tokens);
-  const hasGrokBot = (filter === "all" || filter === "grokbot") && (d.grokbot || d.quotas?.grokbot);
+  // Same rule as the overview chips: a stored quota is not usage in this range.
+  const botInRange = (() => {
+    const g = d && d.grokbot;
+    const used = (value) => typeof value === "number" && Number.isFinite(value) && value > 0;
+    return !!(g && (used(g.sessions) || used(g.user_messages) || used(g.bot_replies)));
+  })();
+  const hasGrokBot = (filter === "all" || filter === "grokbot") && botInRange;
   const html = !tools.length
     ? (hasGrokBot ? "" : `<div class="empty">暂无本地会话数据</div>`)
     : tools.map(t => {
