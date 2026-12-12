@@ -84,7 +84,9 @@ test("v4 A peeks tilt into the card and rest sits upright in the middle", () => 
   assert.equal(poses.bottom.x, poses.rest.x);
   assert.equal(poses.bottom.tilt, -5);
   assert.equal(poses.bottom.mirror, false);
-  assert.ok(poses.bottom.y < h && poses.bottom.y + rh > h, "bottom peek is clipped by the bottom edge");
+  const bottomShown = (h - poses.bottom.y) / rh;
+  assert.ok(Math.abs(bottomShown - 0.84) < 1e-9, "bottom peek shows 84% of the bunny above the edge");
+  assert.ok(poses.bottom.y + rh > h, "the bottom edge still clips the lower sliver");
   assert.equal(poses.rest.tilt, 0);
   assert.equal(poses.rest.mirror, false);
   const gap = h - (poses.rest.y + rh);
@@ -221,11 +223,15 @@ function openCodeBlank(cardRect, statsRect) {
 }
 
 test("the bottom rise rebounds five times and the pop keeps the rabbit whole", () => {
-  const {blankPeekRiseFrames, blankPeekRabbitPopPose} = load();
+  const {blankPeekRiseFrames, blankPeekRabbitPopPose, blankPeekPoses} = load();
   assert.match(html, /const BLANK_PEEK_RISE_MS = 2210;/);
   assert.match(html, /const BLANK_POP_MS = 440;/);
   assert.match(html, /const BLANK_POP_RABBIT_H = 52;/);
-  const frames = blankPeekRiseFrames(28, 13.5);
+  const poses = blankPeekPoses(200, 56, 29, 29);
+  const drop = poses.bottom.y - poses.rest.y;
+  assert.ok(drop > 8 && drop < 24, "rise distance is the 84% bottom peek, not the old half clip");
+  const frames = blankPeekRiseFrames(drop, poses.rest.y);
+  assert.ok(Math.abs(frames[0].dy - drop) < 0.01, "rise starts at the bottom hold");
   const peaks = [];
   let above = false;
   for (const frame of frames) {
@@ -238,7 +244,6 @@ test("the bottom rise rebounds five times and the pop keeps the rabbit whole", (
   }
   assert.equal(peaks.length, 5);
   for (let i = 1; i < peaks.length; i++) assert.ok(peaks[i] > peaks[i - 1], "rebounds get lower");
-  assert.ok(frames[0].dy > 20, "rise still starts down at the bottom peek");
   assert.ok(Math.abs(frames.at(-1).dy) < 0.01);
   assert.ok(frames.some(frame => frame.sy < 0.9 && frame.sx > 1), "landings squash a little");
   const popSrc = html.slice(html.indexOf("function blankPeekPopClamp"), html.indexOf("function moveBlankRabbit"));

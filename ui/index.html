@@ -15014,14 +15014,16 @@ function blankPeekPoses(w, h, rw, rh) {
   // the side that the edge covers part of the cheek. v4 A then tilts the head
   // into the card; it is not parked upright inside the corner.
   const clipX = rw * 0.40;
-  const clipY = rh * 0.5;
+  // v4 A bottom_y(show=0.84): ears and the face down to the mouth stay above
+  // the card bottom. Only the lower sliver is clipped.
+  const showBottom = 0.84;
   return {
     offLeft: blankPeekPose(-rw - 2, rest.y, 0, false, 0, 0),
     left: blankPeekPose(-clipX, rest.y, 14, false, -4, 0),
     offRight: blankPeekPose(w + 2, rest.y, 0, true, 0, 0),
     right: blankPeekPose(w - (rw - clipX), rest.y, -14, true, 0, 4),
     offBottom: blankPeekPose(rest.x, h + 2, 0, false, 0, 0),
-    bottom: blankPeekPose(rest.x, h - (rh - clipY), -5, false, 0, 0),
+    bottom: blankPeekPose(rest.x, h - rh * showBottom, -5, false, 0, 0),
     rest: blankPeekPose(rest.x, rest.y, 0, false, 0, 0),
   };
 }
