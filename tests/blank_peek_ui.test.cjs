@@ -191,6 +191,39 @@ function openCodeBlank(cardRect, statsRect) {
   return {list, card, stats, blank};
 }
 
+test("the bottom rise rebounds five times and the pop keeps the rabbit whole", () => {
+  const {blankPeekRiseFrames, blankPeekBurstSvg} = load();
+  assert.match(html, /const BLANK_PEEK_RISE_MS = 2210;/);
+  assert.match(html, /const BLANK_POP_FORM_MS = 180;/);
+  assert.match(html, /const BLANK_POP_BURST_MS = 400;/);
+  const frames = blankPeekRiseFrames(28, 13.5);
+  const peaks = [];
+  let above = false;
+  for (const frame of frames) {
+    if (frame.dy < -1) {
+      if (!above) {
+        above = true;
+        peaks.push(frame.dy);
+      } else if (frame.dy < peaks[peaks.length - 1]) peaks[peaks.length - 1] = frame.dy;
+    } else if (frame.dy > -0.5) above = false;
+  }
+  assert.equal(peaks.length, 5);
+  for (let i = 1; i < peaks.length; i++) assert.ok(peaks[i] > peaks[i - 1], "rebounds get lower");
+  assert.ok(frames[0].dy > 20, "rise still starts down at the bottom peek");
+  assert.ok(Math.abs(frames.at(-1).dy) < 0.01);
+  assert.ok(frames.some(frame => frame.sy < 0.9 && frame.sx > 1), "landings squash a little");
+  const burst = blankPeekBurstSvg(24);
+  assert.match(burst, /data-batch="shell"/);
+  assert.match(burst, /data-batch="0"/);
+  assert.match(burst, /data-batch="2"/);
+  assert.match(burst, /#8A8276/);
+  assert.doesNotMatch(burst, /#E54826|#EC4899|#F59E0B|M15\.7 25\.5|agent-peek-face/);
+  const popFn = html.slice(html.indexOf("function popBlankPeek"), html.indexOf("function watchBlankPeekLayout"));
+  assert.match(popFn, /pop\.style\.visibility = "hidden"/);
+  assert.match(popFn, /duration: 80/);
+  assert.match(html, /prefers-reduced-motion: reduce[\s\S]*agent-peek-pop \{ transform: none !important; \}/);
+});
+
 test("an idle blank is laid out before the first click and again when the card grows", () => {
   const scope = load();
   const observers = [];
