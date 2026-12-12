@@ -14967,6 +14967,7 @@ function renderQoderCredits(t) {
 const BLANK_PEEK_SIZE = 29;
 const BLANK_PEEK_ORDER = ["left", "right", "bottom", "rest"];
 const blankPeekJobs = new Map();
+const blankPeekWatchers = new WeakMap();
 
 function blankPeekRabbitSvg() {
   // Level-1 TooToo rabbit, redrawn as a thin warm-gray line. Same ears, face,
@@ -15184,9 +15185,34 @@ function popBlankPeek(blank, key) {
   });
 }
 
+function watchBlankPeekLayout(root, blanks) {
+  const previous = blankPeekWatchers.get(root);
+  if (previous) previous.disconnect();
+  if (typeof ResizeObserver !== "function" || !blanks.length) {
+    blankPeekWatchers.delete(root);
+    return;
+  }
+  const watch = new ResizeObserver(() => {
+    blanks.forEach(blank => {
+      if (!blank.isConnected) return;
+      layoutBlank(blank);
+      if (blank.dataset.phase === "rest") showBlankPeekRest(blank);
+    });
+  });
+  blanks.forEach(blank => {
+    const card = blank.closest(".agent-item");
+    const stats = card && card.querySelector(".agent-stats");
+    if (card) watch.observe(card);
+    if (stats) watch.observe(stats);
+  });
+  blankPeekWatchers.set(root, watch);
+}
+
 function mountBlankPeeks(root) {
   if (!root || !root.querySelectorAll) return;
+  const blanks = [];
   root.querySelectorAll(".agent-blank").forEach(blank => {
+    blanks.push(blank);
     const key = blankPeekKey(blank);
     const job = blankPeekJobs.get(key);
     if (job && job.phase === "play") {
@@ -15203,6 +15229,9 @@ function mountBlankPeeks(root) {
       hideBlankPeek(blank);
       blankPeekJobs.delete(key);
     }
+    // The blank is absolute and has no inset until this runs. Lay it out
+    // before any click, or the idle layer stays 0×0 and the click hits the card.
+    layoutBlank(blank);
     blank.addEventListener("click", (event) => {
       const target = event.target.closest(".agent-peek-rabbit") ? "rabbit" : "blank";
       const phase = (blankPeekJobs.get(key) && blankPeekJobs.get(key).phase) || blank.dataset.phase || "idle";
@@ -15214,6 +15243,7 @@ function mountBlankPeeks(root) {
       }
     });
   });
+  watchBlankPeekLayout(root, blanks);
 }
 
 function renderAgents(d) {

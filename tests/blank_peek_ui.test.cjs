@@ -122,3 +122,111 @@ test("quota-less overview cards get the blank, quota cards stay unchanged", () =
     assert.doesNotMatch(qoder, /data-blank-peek|agent-peek-rabbit/);
   }
 });
+
+function peekNode(className, extra = {}) {
+  const self = {
+    className,
+    id: extra.id || "",
+    dataset: extra.dataset || {},
+    style: {},
+    children: extra.children || [],
+    parentElement: null,
+    isConnected: true,
+    clientTop: 0,
+    rect: extra.rect || {top: 0, height: 0, bottom: 0, left: 0, right: 0, width: 0},
+    clickCount: 0,
+    listeners: [],
+    get clientWidth() {
+      return this.style.left === "0" && this.style.right === "0" ? 192 : 0;
+    },
+    get clientHeight() {
+      return this.style.bottom === "0" && String(this.style.top || "") !== "" ? 56 : 0;
+    },
+    getBoundingClientRect() { return this.rect; },
+    matches(sel) {
+      return sel.startsWith(".") && this.className.split(/\s+/).includes(sel.slice(1));
+    },
+    closest(sel) {
+      let cur = this;
+      while (cur) {
+        if (cur.matches(sel)) return cur;
+        cur = cur.parentElement;
+      }
+      return null;
+    },
+    querySelector(sel) {
+      return this.querySelectorAll(sel)[0] || null;
+    },
+    querySelectorAll(sel) {
+      const out = [];
+      const walk = (n) => {
+        for (const child of n.children) {
+          if (child.matches(sel)) out.push(child);
+          walk(child);
+        }
+      };
+      walk(this);
+      return out;
+    },
+    addEventListener(_type, fn) {
+      this.listeners.push((event) => {
+        this.clickCount += 1;
+        return fn(event);
+      });
+    },
+  };
+  for (const child of self.children) child.parentElement = self;
+  return self;
+}
+
+function openCodeBlank(cardRect, statsRect) {
+  const stats = peekNode("agent-stats", {rect: statsRect});
+  const blank = peekNode("agent-blank", {dataset: {phase: "idle"}});
+  const card = peekNode("agent-item agent-usage", {
+    dataset: {tool: "opencode"},
+    children: [stats, blank],
+    rect: cardRect,
+  });
+  const list = peekNode("agent-list", {id: "agentList", children: [card]});
+  return {list, card, stats, blank};
+}
+
+test("an idle blank is laid out before the first click and again when the card grows", () => {
+  const scope = load();
+  const observers = [];
+  scope.ResizeObserver = class {
+    constructor(cb) { this.cb = cb; this.nodes = []; observers.push(this); }
+    observe(node) { this.nodes.push(node); }
+    disconnect() { this.disconnected = true; }
+  };
+  const sized = openCodeBlank(
+    {top: 183, height: 154, bottom: 337, left: 0, right: 210, width: 210},
+    {top: 200, height: 80, bottom: 280, left: 0, right: 210, width: 210},
+  );
+  assert.equal(sized.blank.clientWidth, 0);
+  assert.equal(sized.blank.clientHeight, 0);
+  scope.mountBlankPeeks(sized.list);
+  assert.equal(sized.blank.clickCount, 0);
+  assert.equal(sized.blank.style.top, "97px");
+  assert.equal(sized.blank.clientWidth, 192);
+  assert.equal(sized.blank.clientHeight, 56);
+
+  const growing = openCodeBlank(
+    {top: 0, height: 0, bottom: 0, left: 0, right: 0, width: 0},
+    {top: 0, height: 0, bottom: 0, left: 0, right: 0, width: 0},
+  );
+  const before = observers.length;
+  scope.mountBlankPeeks(growing.list);
+  assert.equal(growing.blank.clientWidth, 0);
+  assert.equal(growing.blank.clientHeight, 0);
+  assert.ok(observers.length > before, "a size change must lay the idle blank out again");
+  const watch = observers[observers.length - 1];
+  assert.ok(watch.nodes.includes(growing.card));
+  growing.card.rect = {top: 183, height: 154, bottom: 337, left: 0, right: 210, width: 210};
+  growing.stats.rect = {top: 200, height: 80, bottom: 280, left: 0, right: 210, width: 210};
+  watch.cb();
+  assert.equal(growing.blank.clickCount, 0);
+  assert.equal(growing.blank.style.top, "97px");
+  assert.equal(growing.blank.clientWidth, 192);
+  assert.equal(growing.blank.clientHeight, 56);
+});
