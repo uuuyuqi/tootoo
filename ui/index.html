@@ -8932,8 +8932,58 @@
   .agent-usage .agent-stats {
     margin-bottom: 6px;
   }
-  .agent-usage .agent-stats:last-child {
+  .agent-usage .agent-stats:last-child,
+  .agent-usage .agent-stats:has(+ .agent-blank) {
     margin-bottom: 0;
+  }
+  /* Blank under the stats of a quota-less card. The card stays the same size;
+     this layer only covers the stretched empty area and clips the peek. */
+  .agent-item.agent-usage { --peek-face: var(--bg-subtle); }
+  body.popover-mode #agentCardPop .agent-item.agent-usage { --peek-face: var(--surface); }
+  .agent-blank {
+    position: absolute;
+    overflow: hidden;
+    z-index: 2;
+    background: transparent;
+    pointer-events: auto;
+  }
+  .agent-peek-rabbit {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 29px;
+    height: 29px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    display: block;
+    pointer-events: none;
+    visibility: hidden;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  .agent-blank[data-phase="rest"] .agent-peek-rabbit { pointer-events: auto; cursor: pointer; }
+  .agent-peek-rabbit:focus { outline: none; }
+  .agent-peek-rabbit:focus-visible {
+    outline: 1px solid #c4b8a6;
+    outline-offset: 2px;
+    border-radius: 50%;
+  }
+  .agent-peek-pop { display: block; width: 29px; height: 29px; transform-origin: center; }
+  .agent-peek-svg { display: block; width: 29px; height: 29px; overflow: visible; }
+  .agent-peek-bubble {
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    margin: -10px 0 0 -10px;
+    border: 1.25px solid #c4b9aa;
+    border-radius: 50%;
+    pointer-events: none;
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .agent-peek-pop { transform: none !important; }
   }
   .quota-batt-head {
     margin-bottom: 2px;
@@ -14914,6 +14964,258 @@ function renderQoderCredits(t) {
   </div></div>` : "";
 }
 
+const BLANK_PEEK_SIZE = 29;
+const BLANK_PEEK_ORDER = ["left", "right", "bottom", "rest"];
+const blankPeekJobs = new Map();
+
+function blankPeekRabbitSvg() {
+  // Level-1 TooToo rabbit, redrawn as a thin warm-gray line. Same ears, face,
+  // eyes, nose and mouth. No orange, no cheeks, no heavy black fill.
+  return `<svg class="agent-peek-svg" viewBox="0 0 36 36" aria-hidden="true">
+    <g transform="rotate(-9 13 15)"><rect x="9.6" y="3.2" width="5.6" height="13.8" rx="2.8" fill="#D9D1C3" stroke="#8A8276" stroke-width="1.2"/></g>
+    <g transform="rotate(13 23 15)"><rect x="20.6" y="3.6" width="5.6" height="13.4" rx="2.8" fill="#D9D1C3" stroke="#8A8276" stroke-width="1.2"/></g>
+    <rect class="agent-peek-face" x="6.5" y="13.5" width="23" height="18.2" rx="9.1" fill="var(--peek-face)" stroke="#8A8276" stroke-width="1.2"/>
+    <g><ellipse cx="13.6" cy="21.4" rx="1.45" ry="1.85" fill="#8A8276"/><ellipse cx="22.4" cy="21.4" rx="1.45" ry="1.85" fill="#8A8276"/><circle cx="14.0" cy="20.7" r="0.5" fill="var(--peek-face)"/><circle cx="22.8" cy="20.7" r="0.5" fill="var(--peek-face)"/></g>
+    <rect x="16.8" y="23.0" width="2.4" height="1.5" rx="0.75" fill="#8A8276"/>
+    <path d="M15.7 25.5 Q16.8 26.8 18 25.4 Q19.2 26.8 20.3 25.5" stroke="#8A8276" stroke-width="1.15" stroke-linecap="round" fill="none"/>
+  </svg>`;
+}
+
+function blankPeekMarkup() {
+  return `<div class="agent-blank" data-blank-peek data-phase="idle"><button type="button" class="agent-peek-rabbit" tabindex="-1" aria-hidden="true" aria-label="小兔"><span class="agent-peek-pop">${blankPeekRabbitSvg()}</span></button><span class="agent-peek-bubble" aria-hidden="true"></span></div>`;
+}
+
+function blankPeekPoses(w, h, rw, rh) {
+  const rest = {x: (w - rw) / 2, y: (h - rh) / 2};
+  // The line drawing is inset in the 36 viewBox, so a quarter of the element
+  // past the edge clips the face while both ears stay upright.
+  const clipX = rw * 0.24;
+  const clipY = rh * 0.5;
+  return {
+    offLeft: {x: -rw - 2, y: rest.y},
+    left: {x: -clipX, y: rest.y},
+    offRight: {x: w + 2, y: rest.y},
+    right: {x: w - (rw - clipX), y: rest.y},
+    offBottom: {x: rest.x, y: h + 2},
+    bottom: {x: rest.x, y: h - (rh - clipY)},
+    rest,
+  };
+}
+
+function blankPeekFits(h, rh) {
+  return h >= rh + 16;
+}
+
+function blankPeekAction(phase, target) {
+  if (phase === "idle" && target === "blank") return "play";
+  if (phase === "rest" && target === "rabbit") return "pop";
+  return "ignore";
+}
+
+function blankPeekKey(blank) {
+  const list = blank.closest(".agent-list");
+  const tool = blank.parentElement && blank.parentElement.dataset.tool || "";
+  return (list && list.id || "list") + ":" + tool;
+}
+
+function layoutBlank(blank) {
+  const card = blank.closest(".agent-item");
+  const stats = card && card.querySelector(".agent-stats");
+  if (!card || !stats) return 0;
+  const cardBox = card.getBoundingClientRect();
+  const statsBox = stats.getBoundingClientRect();
+  if (cardBox.height < 1 || statsBox.height < 1) return 0;
+  const top = statsBox.bottom - cardBox.top - (card.clientTop || 0);
+  blank.style.top = Math.max(0, top) + "px";
+  blank.style.left = "0";
+  blank.style.right = "0";
+  blank.style.bottom = "0";
+  return blank.clientHeight;
+}
+
+function placeBlankRabbit(rabbit, pose) {
+  rabbit.style.left = pose.x + "px";
+  rabbit.style.top = pose.y + "px";
+  rabbit.style.transform = "none";
+}
+
+function showBlankPeekRest(blank) {
+  const h = layoutBlank(blank);
+  const rabbit = blank.querySelector(".agent-peek-rabbit");
+  if (!rabbit || !blankPeekFits(h, BLANK_PEEK_SIZE)) return false;
+  const poses = blankPeekPoses(blank.clientWidth, h, BLANK_PEEK_SIZE, BLANK_PEEK_SIZE);
+  placeBlankRabbit(rabbit, poses.rest);
+  const pop = rabbit.querySelector(".agent-peek-pop");
+  if (pop) pop.style.transform = "none";
+  rabbit.style.visibility = "visible";
+  rabbit.hidden = false;
+  rabbit.setAttribute("aria-hidden", "false");
+  blank.dataset.phase = "rest";
+  return true;
+}
+
+function hideBlankPeek(blank) {
+  const rabbit = blank.querySelector(".agent-peek-rabbit");
+  const bubble = blank.querySelector(".agent-peek-bubble");
+  if (rabbit) {
+    rabbit.style.visibility = "hidden";
+    rabbit.setAttribute("aria-hidden", "true");
+    const pop = rabbit.querySelector(".agent-peek-pop");
+    if (pop) { pop.style.transform = "none"; pop.style.opacity = ""; }
+  }
+  if (bubble) bubble.style.opacity = "0";
+  blank.dataset.phase = "idle";
+}
+
+function waitBlankPeek(ms, job) {
+  return new Promise(resolve => {
+    const timer = setTimeout(() => resolve(!job.cancelled), ms);
+    job.timers.push(timer);
+  });
+}
+
+function moveBlankRabbit(rabbit, from, to, ms, easing, job) {
+  placeBlankRabbit(rabbit, from);
+  if (ms <= 0 || job.cancelled) {
+    placeBlankRabbit(rabbit, to);
+    return Promise.resolve(!job.cancelled);
+  }
+  const anim = rabbit.animate([
+    {left: from.x + "px", top: from.y + "px"},
+    {left: to.x + "px", top: to.y + "px"},
+  ], {duration: ms, easing, fill: "forwards"});
+  job.anims.push(anim);
+  return anim.finished.then(() => {
+    placeBlankRabbit(rabbit, to);
+    return !job.cancelled && rabbit.isConnected;
+  }).catch(() => false);
+}
+
+function startBlankPeek(blank, key) {
+  const prev = blankPeekJobs.get(key);
+  if (prev && prev.cancel) prev.cancel();
+  const h = layoutBlank(blank);
+  if (!blankPeekFits(h, BLANK_PEEK_SIZE)) return;
+  const job = {phase: "play", cancelled: false, timers: [], anims: [], cancel() {
+    this.cancelled = true;
+    this.timers.forEach(clearTimeout);
+    this.anims.forEach(anim => { try { anim.cancel(); } catch {} });
+  }};
+  blankPeekJobs.set(key, job);
+  blank.dataset.phase = "play";
+  const rabbit = blank.querySelector(".agent-peek-rabbit");
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const poses = blankPeekPoses(blank.clientWidth, h, BLANK_PEEK_SIZE, BLANK_PEEK_SIZE);
+  rabbit.hidden = false;
+  rabbit.style.visibility = "visible";
+  if (reduce) {
+    if (showBlankPeekRest(blank)) blankPeekJobs.set(key, {phase: "rest"});
+    return;
+  }
+  const peekIn = "cubic-bezier(0.16, 0.84, 0.32, 1)";
+  const peekOut = "cubic-bezier(0.4, 0, 0.72, 0.2)";
+  const rise = "cubic-bezier(0.16, 0.9, 0.28, 1)";
+  (async () => {
+    placeBlankRabbit(rabbit, poses.offLeft);
+    // Face stays upright for every edge. The blank clips it; nothing rotates.
+    const steps = [
+      ["offLeft", "left", 240, peekIn],
+      ["left", "left", 820, null],
+      ["left", "offLeft", 180, peekOut],
+      ["offLeft", "offRight", 110, null],
+      ["offRight", "right", 240, peekIn],
+      ["right", "right", 820, null],
+      ["right", "offRight", 180, peekOut],
+      ["offRight", "offBottom", 120, null],
+      ["offBottom", "bottom", 260, peekIn],
+      ["bottom", "bottom", 700, null],
+      ["bottom", "rest", 480, rise],
+    ];
+    for (const [from, to, ms, easing] of steps) {
+      if (job.cancelled || !blank.isConnected) return;
+      if (!easing) {
+        const jumping = from !== to;
+        if (jumping) rabbit.style.visibility = "hidden";
+        placeBlankRabbit(rabbit, poses[to]);
+        const ok = await waitBlankPeek(ms, job);
+        if (jumping && ok) rabbit.style.visibility = "visible";
+        if (!ok) return;
+      } else if (!await moveBlankRabbit(rabbit, poses[from], poses[to], ms, easing, job)) return;
+    }
+    if (job.cancelled || !blank.isConnected) return;
+    if (showBlankPeekRest(blank)) blankPeekJobs.set(key, {phase: "rest", cancel() {}});
+  })();
+}
+
+function popBlankPeek(blank, key) {
+  const prev = blankPeekJobs.get(key);
+  if (prev && prev.cancel) prev.cancel();
+  const job = {phase: "pop", cancelled: false, timers: [], anims: [], cancel() {
+    this.cancelled = true;
+    this.timers.forEach(clearTimeout);
+    this.anims.forEach(anim => { try { anim.cancel(); } catch {} });
+  }};
+  blankPeekJobs.set(key, job);
+  blank.dataset.phase = "pop";
+  const rabbit = blank.querySelector(".agent-peek-rabbit");
+  const pop = rabbit.querySelector(".agent-peek-pop");
+  const bubble = blank.querySelector(".agent-peek-bubble");
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const dur = reduce ? 80 : 380;
+  const cx = parseFloat(rabbit.style.left) + BLANK_PEEK_SIZE / 2;
+  const cy = parseFloat(rabbit.style.top) + BLANK_PEEK_SIZE / 2;
+  bubble.style.left = cx + "px";
+  bubble.style.top = cy + "px";
+  const popAnim = pop.animate([
+    {transform: "scale(1)", opacity: 1, offset: 0},
+    {transform: "scale(1.08)", opacity: 1, offset: 0.28},
+    {transform: "scale(1.42)", opacity: 0, offset: 1},
+  ], {duration: dur, easing: "ease-out", fill: "forwards"});
+  const bubbleAnim = bubble.animate([
+    {transform: "translate(-50%, -50%) scale(0.4)", opacity: 0, offset: 0},
+    {transform: "translate(-50%, -50%) scale(0.85)", opacity: 0.9, offset: 0.22},
+    {transform: "translate(-50%, -50%) scale(1.85)", opacity: 0, offset: 1},
+  ], {duration: dur, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)", fill: "forwards"});
+  job.anims.push(popAnim, bubbleAnim);
+  Promise.all([popAnim.finished, bubbleAnim.finished].map(p => p.catch(() => {}))).then(() => {
+    if (job.cancelled || blankPeekJobs.get(key) !== job) return;
+    hideBlankPeek(blank);
+    blankPeekJobs.delete(key);
+  });
+}
+
+function mountBlankPeeks(root) {
+  if (!root || !root.querySelectorAll) return;
+  root.querySelectorAll(".agent-blank").forEach(blank => {
+    const key = blankPeekKey(blank);
+    const job = blankPeekJobs.get(key);
+    if (job && job.phase === "play") {
+      job.cancel();
+      if (!showBlankPeekRest(blank)) hideBlankPeek(blank);
+      else blankPeekJobs.set(key, {phase: "rest", cancel() {}});
+    } else if (job && job.phase === "rest") {
+      if (!showBlankPeekRest(blank)) {
+        hideBlankPeek(blank);
+        blankPeekJobs.delete(key);
+      }
+    } else if (job && job.phase === "pop") {
+      job.cancel();
+      hideBlankPeek(blank);
+      blankPeekJobs.delete(key);
+    }
+    blank.addEventListener("click", (event) => {
+      const target = event.target.closest(".agent-peek-rabbit") ? "rabbit" : "blank";
+      const phase = (blankPeekJobs.get(key) && blankPeekJobs.get(key).phase) || blank.dataset.phase || "idle";
+      const action = blankPeekAction(phase, target);
+      if (action === "play") startBlankPeek(blank, key);
+      else if (action === "pop") {
+        event.stopPropagation();
+        popBlankPeek(blank, key);
+      }
+    });
+  });
+}
+
 function renderAgents(d) {
   const targets = [
     [document.getElementById("agentList"), document.getElementById("agentCountPill"), document.getElementById("agentQuotaFoldAll")],
@@ -15042,7 +15344,7 @@ function renderAgents(d) {
           </div>`;
         }
 
-        return `<div class="agent-item agent-usage" style="--tool-ink:${accent}">
+        return `<div class="agent-item agent-usage" style="--tool-ink:${accent}" data-tool="${esc(t.tool)}">
           <div class="agent-top">
             ${renderAgentIdentity(t.label, t.quota, t.tool)}
             <span class="agent-vol">
@@ -15068,7 +15370,7 @@ function renderAgents(d) {
               <strong class="stat-val ${costTone}">${costHtml}</strong>
             </div>
           </div>
-          ${quotaHtml}
+          ${quotaHtml || blankPeekMarkup()}
         </div>`;
       }).join("");
 
@@ -15119,6 +15421,7 @@ function renderAgents(d) {
           }
         });
       });
+      mountBlankPeeks(el);
     }
   }
 }
