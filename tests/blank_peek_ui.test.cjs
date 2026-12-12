@@ -191,6 +191,44 @@ function openCodeBlank(cardRect, statsRect) {
   return {list, card, stats, blank};
 }
 
+test("the bottom rise rebounds five times and the pop keeps the rabbit whole", () => {
+  const {blankPeekRiseFrames, blankPeekRabbitPopPose} = load();
+  assert.match(html, /const BLANK_PEEK_RISE_MS = 2210;/);
+  assert.match(html, /const BLANK_POP_MS = 440;/);
+  assert.match(html, /const BLANK_POP_RABBIT_H = 52;/);
+  const frames = blankPeekRiseFrames(28, 13.5);
+  const peaks = [];
+  let above = false;
+  for (const frame of frames) {
+    if (frame.dy < -1) {
+      if (!above) {
+        above = true;
+        peaks.push(frame.dy);
+      } else if (frame.dy < peaks[peaks.length - 1]) peaks[peaks.length - 1] = frame.dy;
+    } else if (frame.dy > -0.5) above = false;
+  }
+  assert.equal(peaks.length, 5);
+  for (let i = 1; i < peaks.length; i++) assert.ok(peaks[i] > peaks[i - 1], "rebounds get lower");
+  assert.ok(frames[0].dy > 20, "rise still starts down at the bottom peek");
+  assert.ok(Math.abs(frames.at(-1).dy) < 0.01);
+  assert.ok(frames.some(frame => frame.sy < 0.9 && frame.sx > 1), "landings squash a little");
+  const popSrc = html.slice(html.indexOf("function blankPeekPopClamp"), html.indexOf("function moveBlankRabbit"));
+  assert.match(popSrc, /138, 130, 118/);
+  assert.match(popSrc, /158, 150, 138/);
+  assert.match(popSrc, /217, 209, 195/);
+  assert.match(popSrc, /tSpawn:132/);
+  assert.match(popSrc, /angleDeg:-32/);
+  assert.doesNotMatch(popSrc, /#E54826|#EC4899|#F59E0B|M15\.7 25\.5|agent-peek-face/);
+  const inflate = blankPeekRabbitPopPose(118);
+  assert.ok(inflate.alpha > 0.99 && inflate.sx > 1.08 && inflate.sy > 1.08);
+  assert.equal(blankPeekRabbitPopPose(150).alpha, 0);
+  assert.equal(blankPeekRabbitPopPose(160), null);
+  const popFn = html.slice(html.indexOf("function blankPeekApplyRabbitPop"), html.indexOf("function watchBlankPeekLayout"));
+  assert.match(popFn, /pop\.style\.visibility = "hidden"/);
+  assert.match(popFn, /duration: 80/);
+  assert.match(html, /prefers-reduced-motion: reduce[\s\S]*agent-peek-pop \{ transform: none !important; \}/);
+});
+
 test("an idle blank is laid out before the first click and again when the card grows", () => {
   const scope = load();
   const observers = [];

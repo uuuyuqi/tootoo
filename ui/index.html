@@ -8972,18 +8972,23 @@
   }
   .agent-peek-pop { display: block; width: 29px; height: 29px; transform-origin: center; }
   .agent-peek-svg { display: block; width: 29px; height: 29px; overflow: visible; }
-  .agent-peek-bubble {
+  .agent-peek-bubble,
+  .agent-peek-burst {
     position: absolute;
-    width: 20px;
-    height: 20px;
-    margin: -10px 0 0 -10px;
-    border: 1.25px solid #c4b9aa;
-    border-radius: 50%;
     pointer-events: none;
     opacity: 0;
   }
+  .agent-peek-bubble { width: 0; height: 0; }
+  .agent-peek-burst {
+    width: 104px;
+    height: 104px;
+    margin: -52px 0 0 -52px;
+    overflow: visible;
+  }
+  .agent-peek-burst canvas { display: block; width: 104px; height: 104px; }
   @media (prefers-reduced-motion: reduce) {
     .agent-peek-pop { transform: none !important; }
+    .agent-peek-burst { display: none !important; }
   }
   .quota-batt-head {
     margin-bottom: 2px;
@@ -14966,8 +14971,21 @@ function renderQoderCredits(t) {
 
 const BLANK_PEEK_SIZE = 29;
 const BLANK_PEEK_ORDER = ["left", "right", "bottom", "rest"];
+const BLANK_PEEK_RISE_MS = 2210;
+const BLANK_POP_MS = 440;
+const BLANK_POP_RABBIT_H = 52;
 const blankPeekJobs = new Map();
 const blankPeekWatchers = new WeakMap();
+// Top of the rabbit relative to the resting line, in the approved 2.21s preview.
+// One sample per source frame (86 frames). Positive is above the line, negative is below.
+const BLANK_PEEK_RISE = [
+  -55,-55,-55,-55,-55,-55,-55,-55,-55,-55,
+  -44,-34,-25,-16,-8,-1,6,12,17,21,25,28,31,33,34,34,34,32,30,27,24,19,13,7,0,-6,-2,
+  9,15,20,23,24,23,20,15,9,0,-5,
+  7,12,15,16,15,12,7,0,-4,
+  6,9,10,9,6,0,-3,
+  4,5,5,4,0,-2,0,
+];
 
 function blankPeekRabbitSvg() {
   // Level-1 TooToo rabbit, redrawn as a thin warm-gray line. Same ears, face,
@@ -14983,7 +15001,7 @@ function blankPeekRabbitSvg() {
 }
 
 function blankPeekMarkup() {
-  return `<div class="agent-blank" data-blank-peek data-phase="idle"><button type="button" class="agent-peek-rabbit" tabindex="-1" aria-hidden="true" aria-label="小兔"><span class="agent-peek-pop">${blankPeekRabbitSvg()}</span></button><span class="agent-peek-bubble" aria-hidden="true"></span></div>`;
+  return `<div class="agent-blank" data-blank-peek data-phase="idle"><button type="button" class="agent-peek-rabbit" tabindex="-1" aria-hidden="true" aria-label="小兔"><span class="agent-peek-pop">${blankPeekRabbitSvg()}</span></button><span class="agent-peek-bubble" aria-hidden="true"></span><span class="agent-peek-burst" aria-hidden="true"></span></div>`;
 }
 
 function blankPeekPoses(w, h, rw, rh) {
@@ -15040,14 +15058,27 @@ function placeBlankRabbit(rabbit, pose) {
   rabbit.style.transform = "none";
 }
 
+function clearBlankPeekMotion(blank) {
+  const pop = blank.querySelector(".agent-peek-pop");
+  const bubble = blank.querySelector(".agent-peek-bubble");
+  const burst = blank.querySelector(".agent-peek-burst");
+  if (pop) {
+    pop.style.transform = "none";
+    pop.style.opacity = "";
+    pop.style.visibility = "";
+    pop.style.transformOrigin = "";
+  }
+  if (bubble) { bubble.style.opacity = "0"; bubble.style.transform = "none"; }
+  if (burst) { burst.style.opacity = "0"; burst.replaceChildren(); }
+}
+
 function showBlankPeekRest(blank) {
   const h = layoutBlank(blank);
   const rabbit = blank.querySelector(".agent-peek-rabbit");
   if (!rabbit || !blankPeekFits(h, BLANK_PEEK_SIZE)) return false;
   const poses = blankPeekPoses(blank.clientWidth, h, BLANK_PEEK_SIZE, BLANK_PEEK_SIZE);
   placeBlankRabbit(rabbit, poses.rest);
-  const pop = rabbit.querySelector(".agent-peek-pop");
-  if (pop) pop.style.transform = "none";
+  clearBlankPeekMotion(blank);
   rabbit.style.visibility = "visible";
   rabbit.hidden = false;
   rabbit.setAttribute("aria-hidden", "false");
@@ -15057,14 +15088,11 @@ function showBlankPeekRest(blank) {
 
 function hideBlankPeek(blank) {
   const rabbit = blank.querySelector(".agent-peek-rabbit");
-  const bubble = blank.querySelector(".agent-peek-bubble");
   if (rabbit) {
     rabbit.style.visibility = "hidden";
     rabbit.setAttribute("aria-hidden", "true");
-    const pop = rabbit.querySelector(".agent-peek-pop");
-    if (pop) { pop.style.transform = "none"; pop.style.opacity = ""; }
   }
-  if (bubble) bubble.style.opacity = "0";
+  clearBlankPeekMotion(blank);
   blank.dataset.phase = "idle";
 }
 
@@ -15073,6 +15101,568 @@ function waitBlankPeek(ms, job) {
     const timer = setTimeout(() => resolve(!job.cancelled), ms);
     job.timers.push(timer);
   });
+}
+
+function blankPeekRiseFrames(drop, restY) {
+  const refDrop = 27.5;
+  const dropScale = drop / refDrop;
+  const maxUp = Math.max(0, restY + 4);
+  let risen = false;
+  return BLANK_PEEK_RISE.map((sample, i) => {
+    if (sample > 8) risen = true;
+    let dy;
+    let sy = 1;
+    let sx = 1;
+    if (!risen) {
+      dy = sample >= 0 ? -sample / 2 : (-sample / 2) * dropScale;
+    } else if (sample < 0) {
+      // The preview's top dips on impact while the feet stay on the resting line.
+      dy = 0;
+      const crush = Math.min(0.14, -sample / 46);
+      sy = 1 - crush;
+      sx = 1 + crush * 0.6;
+    } else {
+      dy = -Math.min(sample / 2, maxUp);
+    }
+    return {dy, sy, sx, offset: i / 86};
+  }).concat([{dy: 0, sy: 1, sx: 1, offset: 1}]);
+}
+
+function bounceBlankRabbit(rabbit, from, to, job) {
+  const pop = rabbit.querySelector(".agent-peek-pop");
+  rabbit.getAnimations?.().forEach(anim => { try { anim.cancel(); } catch {} });
+  placeBlankRabbit(rabbit, from);
+  if (pop) {
+    pop.style.transform = "none";
+    pop.style.opacity = "";
+    pop.style.visibility = "";
+    pop.style.transformOrigin = "center bottom";
+  }
+  const frames = blankPeekRiseFrames(Math.abs(to.y - from.y), to.y);
+  // dy > 0 sits below the resting line (the bottom peek). dy < 0 overshoots above it.
+  const topFrames = frames.map(frame => ({
+    left: to.x + "px",
+    top: (to.y + frame.dy) + "px",
+    offset: frame.offset,
+  }));
+  const scaleFrames = frames.map(frame => ({
+    transform: `scale(${frame.sx}, ${frame.sy})`,
+    offset: frame.offset,
+  }));
+  if (job.cancelled) return Promise.resolve(false);
+  const rise = rabbit.animate(topFrames, {duration: BLANK_PEEK_RISE_MS, easing: "linear", fill: "forwards"});
+  const squash = pop ? pop.animate(scaleFrames, {duration: BLANK_PEEK_RISE_MS, easing: "linear", fill: "forwards"}) : null;
+  job.anims.push(rise);
+  if (squash) job.anims.push(squash);
+  return Promise.all([rise.finished, squash ? squash.finished : Promise.resolve()]).then(() => {
+    if (job.cancelled || !rabbit.isConnected) return false;
+    placeBlankRabbit(rabbit, to);
+    if (pop) { pop.style.transform = "none"; pop.style.transformOrigin = ""; }
+    try { rise.cancel(); } catch {}
+    if (squash) { try { squash.cancel(); } catch {} }
+    return true;
+  }).catch(() => false);
+}
+
+function blankPeekPopClamp(x, lo, hi) {
+  lo = lo === undefined ? 0 : lo;
+  hi = hi === undefined ? 1 : hi;
+  return Math.min(Math.max(x, lo), hi);
+}
+function blankPeekPopLerp(a, b, t) { return a + (b - a) * t; }
+function blankPeekEaseOutCubic(t) { const u = 1 - blankPeekPopClamp(t); return 1 - u * u * u; }
+function blankPeekEaseOutQuart(t) { const u = 1 - blankPeekPopClamp(t); return 1 - u * u * u * u; }
+function blankPeekEaseOutQuint(t) { const u = 1 - blankPeekPopClamp(t); return 1 - u * u * u * u * u; }
+function blankPeekEaseInQuad(t) { const u = blankPeekPopClamp(t); return u * u; }
+function blankPeekEaseInOutSine(t) { return -(Math.cos(Math.PI * blankPeekPopClamp(t)) - 1) / 2; }
+function blankPeekEaseOutBack(t, overshoot) {
+  const c3 = (overshoot === undefined ? 1.35 : overshoot) + 1;
+  const u = blankPeekPopClamp(t) - 1;
+  return 1 + c3 * u * u * u + (overshoot === undefined ? 1.35 : overshoot) * u * u;
+}
+function blankPeekPopColor(r, g, b, a) {
+  return "rgba(" + r + "," + g + "," + b + "," + blankPeekPopClamp(a) + ")";
+}
+function blankPeekPopScale() { return BLANK_PEEK_SIZE / BLANK_POP_RABBIT_H; }
+
+// Swift preview space, y downward, origin on the rabbit center.
+// bubbleCY - 1.8 is the rupture / shard origin.
+const BLANK_POP_OY = 277.5 - 1.8 - 278.5;
+const BLANK_POP_STROKE = [138, 130, 118];
+const BLANK_POP_SOFT = [158, 150, 138];
+const BLANK_POP_BEIGE = [217, 209, 195];
+const BLANK_POP_FILM = [232, 226, 215];
+
+const BLANK_POP_SHARDS = [
+  {kind:"plumpDroplet", angleDeg:-32, rStart:24, rEnd:50, tangDrift:-2.0, floatY:-5.0, length:8.6, thickness:5.0, rotStartDeg:-32, rotDeltaDeg:14, tSpawn:132, tEnd:376, strokeWeight:1.25, hasHighlight:true},
+  {kind:"commaShard", angleDeg:-60, rStart:21, rEnd:43, tangDrift:3.5, floatY:-5.5, length:10.6, thickness:4.4, rotStartDeg:-42, rotDeltaDeg:-22, tSpawn:135, tEnd:348, strokeWeight:1.25, hasHighlight:true},
+  {kind:"longCrescent", angleDeg:8, rStart:25, rEnd:48, tangDrift:2.5, floatY:-2.5, length:14.2, thickness:4.7, rotStartDeg:22, rotDeltaDeg:24, tSpawn:140, tEnd:354, strokeWeight:1.30, hasHighlight:true},
+  {kind:"shortCurl", angleDeg:-14, rStart:10, rEnd:22, tangDrift:-2.5, floatY:-4.0, length:8.2, thickness:4.3, rotStartDeg:-68, rotDeltaDeg:28, tSpawn:142, tEnd:324, strokeWeight:1.20, hasHighlight:false},
+  {kind:"commaShard", angleDeg:58, rStart:16, rEnd:31, tangDrift:-3.0, floatY:0.5, length:9.2, thickness:4.2, rotStartDeg:40, rotDeltaDeg:26, tSpawn:148, tEnd:340, strokeWeight:1.25, hasHighlight:true},
+  {kind:"shortCurl", angleDeg:-124, rStart:22, rEnd:40, tangDrift:-3.0, floatY:-4.5, length:9.4, thickness:4.6, rotStartDeg:-102, rotDeltaDeg:-26, tSpawn:144, tEnd:346, strokeWeight:1.30, hasHighlight:true},
+  {kind:"plumpDroplet", angleDeg:146, rStart:8, rEnd:19, tangDrift:2.0, floatY:-1.0, length:6.8, thickness:4.1, rotStartDeg:146, rotDeltaDeg:-18, tSpawn:152, tEnd:336, strokeWeight:1.20, hasHighlight:false},
+  {kind:"longCrescent", angleDeg:122, rStart:22, rEnd:37, tangDrift:-2.0, floatY:1.5, length:13.0, thickness:4.8, rotStartDeg:106, rotDeltaDeg:-20, tSpawn:156, tEnd:358, strokeWeight:1.30, hasHighlight:true},
+  {kind:"plumpDroplet", angleDeg:178, rStart:23, rEnd:41, tangDrift:2.0, floatY:-2.5, length:8.0, thickness:4.6, rotStartDeg:178, rotDeltaDeg:-14, tSpawn:154, tEnd:374, strokeWeight:1.25, hasHighlight:true},
+];
+const BLANK_POP_BUBBLES = [
+  {angleDeg:-154, rStart:9, rEnd:24, floatY:-4.5, radius:3.6, tSpawn:146, tEnd:386, hasHighlight:true, strokeAlpha:0.80},
+  {angleDeg:-46, rStart:25, rEnd:45, floatY:-7.5, radius:2.9, tSpawn:134, tEnd:424, hasHighlight:true, strokeAlpha:0.78},
+  {angleDeg:-96, rStart:19, rEnd:34, floatY:-6.5, radius:4.2, tSpawn:140, tEnd:410, hasHighlight:true, strokeAlpha:0.84},
+  {angleDeg:34, rStart:22, rEnd:39, floatY:-1.5, radius:2.7, tSpawn:146, tEnd:368, hasHighlight:false, strokeAlpha:0.72},
+  {angleDeg:86, rStart:16, rEnd:30, floatY:0.5, radius:2.5, tSpawn:154, tEnd:360, hasHighlight:false, strokeAlpha:0.70},
+];
+const BLANK_POP_MIST = [
+  {angleDeg:-22, rStart:18, rEnd:36, radius:1.6, tSpawn:133, tEnd:268, isBeige:true},
+  {angleDeg:-80, rStart:14, rEnd:28, radius:1.4, tSpawn:136, tEnd:255, isBeige:false},
+  {angleDeg:26, rStart:15, rEnd:29, radius:1.5, tSpawn:142, tEnd:276, isBeige:true},
+  {angleDeg:108, rStart:16, rEnd:29, radius:1.4, tSpawn:150, tEnd:284, isBeige:false},
+  {angleDeg:-112, rStart:16, rEnd:30, radius:1.6, tSpawn:144, tEnd:278, isBeige:true},
+  {angleDeg:164, rStart:14, rEnd:26, radius:1.3, tSpawn:152, tEnd:264, isBeige:false},
+  {angleDeg:-4, rStart:24, rEnd:43, radius:1.3, tSpawn:138, tEnd:290, isBeige:true},
+];
+const BLANK_POP_TICKS = [
+  {angleDeg:-38, rStart:30, rEnd:41, len:5.5, tSpawn:131, tEnd:194},
+  {angleDeg:-14, rStart:31, rEnd:40, len:4.2, tSpawn:133, tEnd:188},
+  {angleDeg:-62, rStart:30, rEnd:39, len:4.2, tSpawn:134, tEnd:190},
+  {angleDeg:142, rStart:30, rEnd:38, len:4.4, tSpawn:146, tEnd:198},
+];
+
+function blankPeekRabbitPopPose(tMs) {
+  if (tMs > 150) return null;
+  let sx = 1, sy = 1, dx = 0, dy = 0, alpha = 1, whiteWash = 0;
+  if (tMs >= 0 && tMs < 45) {
+    const p = blankPeekEaseOutCubic(tMs / 45);
+    sx = blankPeekPopLerp(1, 1.08, p);
+    sy = blankPeekPopLerp(1, 0.90, p);
+    dy = blankPeekPopLerp(0, 2, p);
+  } else if (tMs >= 45 && tMs < 130) {
+    const p = (tMs - 45) / 85;
+    const bounce = blankPeekEaseOutBack(p, 1.15);
+    sx = blankPeekPopLerp(1.08, 1.11, bounce);
+    sy = blankPeekPopLerp(0.90, 1.11, bounce);
+    dy = blankPeekPopLerp(2, -2, blankPeekEaseOutCubic(p));
+    if (tMs > 105) {
+      const qp = (tMs - 105) / 25;
+      dx = Math.sin(qp * Math.PI * 5) * 0.65 * qp;
+    }
+  } else if (tMs >= 130) {
+    const p = blankPeekPopClamp((tMs - 130) / 18);
+    const popEase = blankPeekEaseOutCubic(p);
+    sx = blankPeekPopLerp(1.11, 1.23, popEase);
+    sy = blankPeekPopLerp(1.11, 1.21, popEase);
+    dy = blankPeekPopLerp(-2, -3.5, popEase);
+    alpha = 1 - blankPeekEaseInQuad(p);
+    whiteWash = p * 0.85;
+  }
+  return {sx, sy, dx, dy, alpha, whiteWash};
+}
+
+function blankPeekApplyRabbitPop(pop, tMs) {
+  const pose = blankPeekRabbitPopPose(tMs);
+  const s = blankPeekPopScale();
+  if (!pose || pose.alpha < 0.005) {
+    pop.style.opacity = "0";
+    pop.style.visibility = "hidden";
+    return;
+  }
+  pop.style.visibility = "";
+  pop.style.opacity = String(pose.alpha);
+  pop.style.transform = "translate(" + (pose.dx * s) + "px, " + (pose.dy * s) + "px) scale(" + pose.sx + ", " + pose.sy + ")";
+}
+
+function blankPeekMountPopCanvas(burst) {
+  const css = 104;
+  const dpr = window.devicePixelRatio || 1;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(css * dpr);
+  canvas.height = Math.round(css * dpr);
+  burst.replaceChildren(canvas);
+  burst.style.opacity = "1";
+  return {canvas, ctx: canvas.getContext("2d"), css, dpr};
+}
+
+function blankPeekResetPopCtx(ctx, css, dpr, scale) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  ctx.setTransform(dpr * scale, 0, 0, dpr * scale, css * dpr / 2, css * dpr / 2);
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+}
+
+function blankPeekDrawPopWash(ctx, tMs) {
+  const pose = blankPeekRabbitPopPose(tMs);
+  if (!pose || pose.whiteWash < 0.01 || pose.alpha < 0.005) return;
+  ctx.save();
+  ctx.translate(pose.dx, 4 + pose.dy);
+  ctx.scale(pose.sx, pose.sy);
+  ctx.fillStyle = blankPeekPopColor(255, 255, 255, pose.whiteWash * pose.alpha * pose.alpha);
+  ctx.beginPath();
+  ctx.ellipse(0, -3, 20, 22, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function blankPeekDrawIntactBubble(ctx, tMs) {
+  if (tMs < 0 || tMs > 134) return;
+  let rx, ry, cyOffset, alpha, jitterX = 0;
+  if (tMs < 45) {
+    const p = blankPeekEaseOutCubic(tMs / 45);
+    rx = blankPeekPopLerp(24, 28, p);
+    ry = blankPeekPopLerp(22.5, 25.2, p);
+    cyOffset = blankPeekPopLerp(1, 1.6, p);
+    alpha = blankPeekPopLerp(0, 0.80, p);
+  } else if (tMs <= 130) {
+    const p = (tMs - 45) / 85;
+    const b = blankPeekEaseOutBack(p, 1.15);
+    rx = blankPeekPopLerp(28, 32.8, b);
+    ry = blankPeekPopLerp(25.2, 32.4, b);
+    cyOffset = blankPeekPopLerp(1.6, -1.8, blankPeekEaseOutCubic(p));
+    alpha = blankPeekPopLerp(0.80, 1, blankPeekPopClamp(p * 2));
+    if (tMs > 105) {
+      const qp = (tMs - 105) / 25;
+      jitterX = Math.sin(qp * Math.PI * 5) * 0.55 * qp;
+      rx += qp * 0.9;
+      ry += qp * 0.6;
+    }
+  } else {
+    const p = (tMs - 130) / 4;
+    rx = 33.7 + p * 0.6;
+    ry = 33.0 + p * 0.5;
+    cyOffset = -1.8;
+    alpha = 1 - p;
+  }
+  const avgR = (rx + ry) * 0.5;
+  ctx.save();
+  ctx.translate(jitterX, (277.5 - 278.5) + cyOffset);
+  ctx.scale(rx / avgR, ry / avgR);
+  const grad = ctx.createRadialGradient(-avgR * 0.20, -avgR * 0.24, 0, 0, 0, avgR);
+  grad.addColorStop(0, blankPeekPopColor(255, 255, 255, 0.08 * alpha));
+  grad.addColorStop(0.62, blankPeekPopColor(255, 255, 255, 0.24 * alpha));
+  grad.addColorStop(0.88, blankPeekPopColor(BLANK_POP_FILM[0], BLANK_POP_FILM[1], BLANK_POP_FILM[2], 0.42 * alpha));
+  grad.addColorStop(1, blankPeekPopColor(BLANK_POP_BEIGE[0], BLANK_POP_BEIGE[1], BLANK_POP_BEIGE[2], 0.36 * alpha));
+  ctx.beginPath();
+  ctx.arc(0, 0, avgR, 0, Math.PI * 2);
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.strokeStyle = blankPeekPopColor(255, 255, 255, 0.65 * alpha);
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.arc(0, 0, avgR - 1.5, 0, Math.PI * 2);
+  ctx.stroke();
+  const reflectR = avgR - 3.4;
+  ctx.beginPath();
+  ctx.arc(0, 0, reflectR, 20 * Math.PI / 180, 80 * Math.PI / 180, false);
+  ctx.strokeStyle = blankPeekPopColor(BLANK_POP_BEIGE[0], BLANK_POP_BEIGE[1], BLANK_POP_BEIGE[2], 0.78 * alpha);
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+  ctx.strokeStyle = blankPeekPopColor(BLANK_POP_STROKE[0], BLANK_POP_STROKE[1], BLANK_POP_STROKE[2], 0.70 * alpha);
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.arc(0, 0, avgR, 0, Math.PI * 2);
+  ctx.stroke();
+  const hlR = avgR - 5.2;
+  const hl0 = -150 * Math.PI / 180;
+  const hl1 = -116 * Math.PI / 180;
+  ctx.beginPath();
+  ctx.arc(0, 0, hlR, hl0, hl1, false);
+  ctx.strokeStyle = blankPeekPopColor(BLANK_POP_STROKE[0], BLANK_POP_STROKE[1], BLANK_POP_STROKE[2], 0.16 * alpha);
+  ctx.lineWidth = 4.4;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(0, 0, hlR, hl0, hl1, false);
+  ctx.strokeStyle = blankPeekPopColor(255, 255, 255, 0.98 * alpha);
+  ctx.lineWidth = 3.2;
+  ctx.stroke();
+  const dotAngle = -104 * Math.PI / 180;
+  ctx.fillStyle = blankPeekPopColor(255, 255, 255, 0.96 * alpha);
+  ctx.beginPath();
+  ctx.arc(Math.cos(dotAngle) * hlR, Math.sin(dotAngle) * hlR, 1.75, 0, Math.PI * 2);
+  ctx.fill();
+  if (tMs >= 106 && tMs <= 133) {
+    const gp = Math.sin(blankPeekPopClamp((tMs - 106) / 27) * Math.PI);
+    const bAngle = -38 * Math.PI / 180;
+    ctx.fillStyle = blankPeekPopColor(255, 255, 255, 0.95 * gp);
+    ctx.beginPath();
+    ctx.arc(Math.cos(bAngle) * avgR, Math.sin(bAngle) * avgR, 2.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function blankPeekDrawTaperedArc(ctx, radius, startRad, endRad, alpha, p) {
+  const steps = 20;
+  const span = endRad - startRad;
+  if (span <= 0.08) return;
+  const outer = [];
+  const inner = [];
+  for (let i = 0; i <= steps; i++) {
+    const u = i / steps;
+    const a = startRad + span * u;
+    const wProfile = u < 0.12
+      ? blankPeekPopLerp(0.55, 1, u / 0.12)
+      : blankPeekPopLerp(1, 0.18, Math.pow((u - 0.12) / 0.88, 1.35));
+    const halfW = blankPeekPopLerp(1.5, 1.05, p) * wProfile;
+    outer.push([Math.cos(a) * (radius + halfW), Math.sin(a) * (radius + halfW)]);
+    inner.push([Math.cos(a) * (radius - halfW), Math.sin(a) * (radius - halfW)]);
+  }
+  ctx.beginPath();
+  ctx.moveTo(outer[0][0], outer[0][1]);
+  for (let i = 1; i < outer.length; i++) ctx.lineTo(outer[i][0], outer[i][1]);
+  for (let i = inner.length - 1; i >= 0; i--) ctx.lineTo(inner[i][0], inner[i][1]);
+  ctx.closePath();
+  ctx.fillStyle = blankPeekPopColor(255, 255, 255, Math.min(1, alpha * 1.1));
+  ctx.fill();
+  ctx.strokeStyle = blankPeekPopColor(BLANK_POP_STROKE[0], BLANK_POP_STROKE[1], BLANK_POP_STROKE[2], alpha * 0.92);
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  const bx = Math.cos(startRad) * radius;
+  const by = Math.sin(startRad) * radius;
+  const beadLen = blankPeekPopLerp(4.2, 2.8, p);
+  const beadW = blankPeekPopLerp(2.8, 1.9, p);
+  ctx.save();
+  ctx.translate(bx, by);
+  ctx.rotate(startRad + Math.PI * 0.5);
+  ctx.beginPath();
+  ctx.ellipse(0, 0, beadLen * 0.5, beadW * 0.5, 0, 0, Math.PI * 2);
+  ctx.fillStyle = blankPeekPopColor(255, 255, 255, Math.min(1, alpha * 1.15));
+  ctx.fill();
+  ctx.strokeStyle = blankPeekPopColor(BLANK_POP_STROKE[0], BLANK_POP_STROKE[1], BLANK_POP_STROKE[2], alpha);
+  ctx.lineWidth = 1.05;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function blankPeekDrawRupture(ctx, tMs) {
+  if (tMs < 130 || tMs > 176) return;
+  const p = blankPeekPopClamp((tMs - 130) / 46);
+  const breachDeg = -38;
+  const r = blankPeekPopLerp(33.2, 34.8, blankPeekEaseOutCubic(p));
+  if (tMs <= 172) {
+    const fp = blankPeekPopClamp((tMs - 130) / 42);
+    const fAlpha = (1 - blankPeekEaseOutCubic(fp)) * 0.65;
+    const fRadius = blankPeekPopLerp(24, 36, blankPeekEaseOutCubic(fp));
+    const mist = ctx.createRadialGradient(0, BLANK_POP_OY, 0, 0, BLANK_POP_OY, fRadius);
+    mist.addColorStop(0, blankPeekPopColor(255, 255, 255, fAlpha));
+    mist.addColorStop(0.55, blankPeekPopColor(255, 255, 255, fAlpha * 0.45));
+    mist.addColorStop(1, blankPeekPopColor(255, 255, 255, 0));
+    ctx.fillStyle = mist;
+    ctx.beginPath();
+    ctx.arc(0, BLANK_POP_OY, fRadius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const halfGapDeg = blankPeekPopLerp(28, 162, blankPeekEaseOutCubic(p));
+  const rimAlpha = (1 - blankPeekEaseInQuad(p)) * 0.86;
+  if (halfGapDeg >= 160 || rimAlpha <= 0.02) return;
+  const startRad = (breachDeg + halfGapDeg) * Math.PI / 180;
+  const endRad = (breachDeg + 360 - halfGapDeg) * Math.PI / 180;
+  ctx.save();
+  ctx.translate(0, BLANK_POP_OY);
+  if (p < 0.65) {
+    const filmAlpha = (1 - p / 0.65) * 0.42;
+    const midAngle = (breachDeg + 180) * Math.PI / 180;
+    const ctrlDist = r * blankPeekPopLerp(0.18, 0.78, p / 0.65);
+    ctx.beginPath();
+    ctx.arc(0, 0, r, startRad, endRad, false);
+    ctx.quadraticCurveTo(Math.cos(midAngle) * ctrlDist, Math.sin(midAngle) * ctrlDist, Math.cos(startRad) * r, Math.sin(startRad) * r);
+    ctx.closePath();
+    ctx.fillStyle = blankPeekPopColor(255, 255, 255, filmAlpha);
+    ctx.fill();
+  }
+  if (p < 0.44) {
+    blankPeekDrawTaperedArc(ctx, r, startRad, endRad, rimAlpha, p);
+  } else {
+    const splitGap = blankPeekPopLerp(0.10, 0.36, (p - 0.44) / 0.56);
+    const mid = (startRad + endRad) * 0.5 + 0.18;
+    if (mid - splitGap > startRad + 0.12) blankPeekDrawTaperedArc(ctx, r + 1, startRad, mid - splitGap, rimAlpha, p);
+    if (endRad > mid + splitGap + 0.12) blankPeekDrawTaperedArc(ctx, r - 0.6, mid + splitGap, endRad, rimAlpha * 0.9, p);
+  }
+  ctx.restore();
+}
+
+function blankPeekDrawSnapTicks(ctx, tMs) {
+  for (const tick of BLANK_POP_TICKS) {
+    if (tMs < tick.tSpawn || tMs > tick.tEnd) continue;
+    const p = blankPeekPopClamp((tMs - tick.tSpawn) / (tick.tEnd - tick.tSpawn));
+    const move = blankPeekEaseOutQuart(p);
+    const rad = tick.angleDeg * Math.PI / 180;
+    const tipR = blankPeekPopLerp(tick.rStart + 2, tick.rEnd + tick.len, move);
+    const tailR = blankPeekPopLerp(tick.rStart, tick.rEnd + tick.len, blankPeekEaseInQuad(p) * 0.85 + move * 0.15);
+    if (tipR - tailR <= 0.5) continue;
+    const alpha = (1 - blankPeekEaseInQuad(p)) * 0.68;
+    ctx.strokeStyle = blankPeekPopColor(BLANK_POP_SOFT[0], BLANK_POP_SOFT[1], BLANK_POP_SOFT[2], alpha);
+    ctx.lineWidth = 1.3 * (1 - p * 0.3);
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(rad) * tailR, BLANK_POP_OY + Math.sin(rad) * tailR);
+    ctx.lineTo(Math.cos(rad) * tipR, BLANK_POP_OY + Math.sin(rad) * tipR);
+    ctx.stroke();
+  }
+}
+
+function blankPeekTraceShard(ctx, kind, len, thick) {
+  ctx.beginPath();
+  if (kind === "longCrescent") {
+    const halfL = len * 0.5;
+    const tipR = thick * 0.22;
+    ctx.moveTo(-halfL + tipR, thick * 0.18);
+    ctx.quadraticCurveTo(0, -thick * 1.05, halfL - tipR, thick * 0.18);
+    ctx.quadraticCurveTo(halfL + tipR * 0.4, thick * 0.40, halfL - tipR * 1.4, thick * 0.55);
+    ctx.quadraticCurveTo(0, -thick * 0.08, -halfL + tipR * 1.4, thick * 0.55);
+    ctx.quadraticCurveTo(-halfL - tipR * 0.4, thick * 0.40, -halfL + tipR, thick * 0.18);
+    ctx.closePath();
+  } else if (kind === "shortCurl") {
+    const halfL = len * 0.46;
+    ctx.moveTo(-halfL, thick * 0.48);
+    ctx.bezierCurveTo(-halfL * 0.72, -thick * 0.98, halfL * 0.75, -thick * 0.92, halfL, thick * 0.36);
+    ctx.quadraticCurveTo(halfL * 1.08, thick * 0.55, halfL * 0.72, thick * 0.62);
+    ctx.bezierCurveTo(halfL * 0.32, -thick * 0.22, -halfL * 0.25, -thick * 0.18, -halfL * 0.68, thick * 0.72);
+    ctx.quadraticCurveTo(-halfL * 1.06, thick * 0.66, -halfL, thick * 0.48);
+    ctx.closePath();
+  } else if (kind === "commaShard") {
+    const headX = len * 0.38;
+    const tailX = -len * 0.54;
+    const rHead = thick * 0.46;
+    ctx.moveTo(tailX, thick * 0.36);
+    ctx.bezierCurveTo(-len * 0.20, -rHead * 1.05, headX * 0.55, -rHead * 1.25, headX, -rHead * 0.2);
+    ctx.bezierCurveTo(headX + rHead * 0.85, -rHead * 0.05, headX + rHead * 0.65, rHead * 0.75, headX * 0.55, rHead * 0.78);
+    ctx.quadraticCurveTo(-len * 0.12, rHead * 0.22, tailX, thick * 0.36);
+    ctx.closePath();
+  } else {
+    const frontX = len * 0.46;
+    const tailX = -len * 0.54;
+    const rFront = thick * 0.50;
+    ctx.moveTo(tailX, 0);
+    ctx.bezierCurveTo(-len * 0.10, -rFront * 1.15, frontX, -rFront * 1.05, frontX, 0);
+    ctx.bezierCurveTo(frontX, rFront * 1.05, -len * 0.10, rFront * 1.15, tailX, 0);
+    ctx.closePath();
+  }
+}
+
+function blankPeekDrawShards(ctx, tMs) {
+  for (const s of BLANK_POP_SHARDS) {
+    if (tMs < s.tSpawn || tMs > s.tEnd) continue;
+    const p = blankPeekPopClamp((tMs - s.tSpawn) / (s.tEnd - s.tSpawn));
+    const travel = blankPeekEaseOutQuart(p);
+    const rad = s.angleDeg * Math.PI / 180;
+    const tangRad = rad + Math.PI * 0.5;
+    const r = blankPeekPopLerp(s.rStart, s.rEnd, travel);
+    const x = Math.cos(rad) * r + Math.cos(tangRad) * s.tangDrift * travel;
+    const y = BLANK_POP_OY + Math.sin(rad) * r + Math.sin(tangRad) * s.tangDrift * travel + s.floatY * blankPeekEaseInOutSine(p);
+    const scaleIn = p < 0.09
+      ? blankPeekPopLerp(0.58, 1.06, blankPeekEaseOutCubic(p / 0.09))
+      : (p < 0.20 ? blankPeekPopLerp(1.06, 1, (p - 0.09) / 0.11) : 1);
+    const shrinkOut = p > 0.54 ? blankPeekPopLerp(1, 0.10, blankPeekEaseInQuad((p - 0.54) / 0.46)) : 1;
+    const scale = scaleIn * shrinkOut;
+    const alpha = p < 0.07 ? (p / 0.07) : (p > 0.60 ? (1 - blankPeekEaseInQuad((p - 0.60) / 0.40)) : 1);
+    if (alpha <= 0.01 || scale <= 0.05) continue;
+    const base = (s.kind === "longCrescent" || s.kind === "shortCurl") ? s.rotStartDeg + 90 : s.rotStartDeg;
+    const rot = (base + s.rotDeltaDeg * blankPeekEaseOutCubic(p)) * Math.PI / 180;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.scale(scale, scale);
+    blankPeekTraceShard(ctx, s.kind, s.length, s.thickness);
+    ctx.fillStyle = blankPeekPopColor(255, 255, 255, 0.94 * alpha);
+    ctx.fill();
+    ctx.save();
+    blankPeekTraceShard(ctx, s.kind, s.length, s.thickness);
+    ctx.clip();
+    ctx.fillStyle = blankPeekPopColor(BLANK_POP_BEIGE[0], BLANK_POP_BEIGE[1], BLANK_POP_BEIGE[2], 0.40 * alpha);
+    ctx.fillRect(-s.length, s.thickness * 0.06, s.length * 2, s.thickness);
+    ctx.restore();
+    blankPeekTraceShard(ctx, s.kind, s.length, s.thickness);
+    ctx.strokeStyle = blankPeekPopColor(BLANK_POP_STROKE[0], BLANK_POP_STROKE[1], BLANK_POP_STROKE[2], 0.86 * alpha);
+    ctx.lineWidth = s.strokeWeight;
+    ctx.stroke();
+    if (s.hasHighlight) {
+      ctx.fillStyle = blankPeekPopColor(255, 255, 255, 0.98 * alpha);
+      if (s.kind === "plumpDroplet" || s.kind === "commaShard") {
+        ctx.beginPath();
+        ctx.ellipse(s.length * 0.08 + 0.95, -s.thickness * 0.28 + 0.7, 0.95, 0.7, 0, 0, Math.PI * 2);
+      } else {
+        ctx.beginPath();
+        ctx.ellipse(-s.length * 0.16 + 1.4, -s.thickness * 0.30 + 0.7, 1.4, 0.7, 0, 0, Math.PI * 2);
+      }
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
+function blankPeekDrawMiniBubbles(ctx, tMs) {
+  for (const b of BLANK_POP_BUBBLES) {
+    if (tMs < b.tSpawn || tMs > b.tEnd) continue;
+    const p = blankPeekPopClamp((tMs - b.tSpawn) / (b.tEnd - b.tSpawn));
+    const travel = blankPeekEaseOutQuart(p);
+    const rad = b.angleDeg * Math.PI / 180;
+    const r = blankPeekPopLerp(b.rStart, b.rEnd, travel);
+    const sway = Math.sin(p * Math.PI * 2.2) * 1.1;
+    const x = Math.cos(rad) * r + sway;
+    const y = BLANK_POP_OY + Math.sin(rad) * r + b.floatY * blankPeekEaseInOutSine(p);
+    const scaleIn = p < 0.12 ? blankPeekEaseOutBack(p / 0.12, 1.1) : 1;
+    const shrinkOut = p > 0.72 ? blankPeekPopLerp(1, 0.05, blankPeekEaseInQuad((p - 0.72) / 0.28)) : 1;
+    const radCur = b.radius * scaleIn * shrinkOut;
+    const alpha = p > 0.76 ? (1 - (p - 0.76) / 0.24) : 1;
+    if (radCur <= 0.35 || alpha <= 0.02) continue;
+    ctx.fillStyle = blankPeekPopColor(255, 255, 255, 0.86 * alpha);
+    ctx.beginPath();
+    ctx.arc(x, y, radCur, 0, Math.PI * 2);
+    ctx.fill();
+    if (radCur >= 2.5) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(x, y, radCur, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.strokeStyle = blankPeekPopColor(BLANK_POP_BEIGE[0], BLANK_POP_BEIGE[1], BLANK_POP_BEIGE[2], 0.55 * alpha);
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(x, y, radCur - 0.8, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.strokeStyle = blankPeekPopColor(BLANK_POP_STROKE[0], BLANK_POP_STROKE[1], BLANK_POP_STROKE[2], b.strokeAlpha * alpha);
+    ctx.lineWidth = 1.15;
+    ctx.beginPath();
+    ctx.arc(x, y, radCur, 0, Math.PI * 2);
+    ctx.stroke();
+    if (b.hasHighlight && radCur >= 2.1) {
+      const hr = Math.max(0.75, radCur * 0.28);
+      ctx.fillStyle = blankPeekPopColor(255, 255, 255, 0.98 * alpha);
+      ctx.beginPath();
+      ctx.arc(x - radCur * 0.40, y - radCur * 0.40, hr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
+function blankPeekDrawMist(ctx, tMs) {
+  for (const d of BLANK_POP_MIST) {
+    if (tMs < d.tSpawn || tMs > d.tEnd) continue;
+    const p = blankPeekPopClamp((tMs - d.tSpawn) / (d.tEnd - d.tSpawn));
+    const travel = blankPeekEaseOutQuint(p);
+    const rad = d.angleDeg * Math.PI / 180;
+    const r = blankPeekPopLerp(d.rStart, d.rEnd, travel);
+    const x = Math.cos(rad) * r;
+    const y = BLANK_POP_OY + Math.sin(rad) * r - 2 * p;
+    const scale = p > 0.48 ? blankPeekPopLerp(1, 0.1, blankPeekEaseInQuad((p - 0.48) / 0.52)) : 1;
+    const alpha = (p < 0.10 ? p / 0.10 : (p > 0.52 ? 1 - (p - 0.52) / 0.48 : 1)) * 0.86;
+    const cr = d.radius * scale;
+    if (cr <= 0.25 || alpha <= 0.02) continue;
+    const c = d.isBeige ? BLANK_POP_BEIGE : BLANK_POP_SOFT;
+    ctx.fillStyle = blankPeekPopColor(c[0], c[1], c[2], alpha);
+    ctx.beginPath();
+    ctx.arc(x, y, cr, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function blankPeekDrawPop(ctx, tMs) {
+  blankPeekDrawPopWash(ctx, tMs);
+  blankPeekDrawIntactBubble(ctx, tMs);
+  blankPeekDrawRupture(ctx, tMs);
+  blankPeekDrawSnapTicks(ctx, tMs);
+  blankPeekDrawMist(ctx, tMs);
+  blankPeekDrawShards(ctx, tMs);
+  blankPeekDrawMiniBubbles(ctx, tMs);
 }
 
 function moveBlankRabbit(rabbit, from, to, ms, easing, job) {
@@ -15107,6 +15697,7 @@ function startBlankPeek(blank, key) {
   const rabbit = blank.querySelector(".agent-peek-rabbit");
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const poses = blankPeekPoses(blank.clientWidth, h, BLANK_PEEK_SIZE, BLANK_PEEK_SIZE);
+  clearBlankPeekMotion(blank);
   rabbit.hidden = false;
   rabbit.style.visibility = "visible";
   if (reduce) {
@@ -15130,11 +15721,13 @@ function startBlankPeek(blank, key) {
       ["offRight", "offBottom", 120, null],
       ["offBottom", "bottom", 260, peekIn],
       ["bottom", "bottom", 700, null],
-      ["bottom", "rest", 480, rise],
+      ["bottom", "rest", 2210, rise],
     ];
     for (const [from, to, ms, easing] of steps) {
       if (job.cancelled || !blank.isConnected) return;
-      if (!easing) {
+      if (from === "bottom" && to === "rest") {
+        if (!await bounceBlankRabbit(rabbit, poses.bottom, poses.rest, job)) return;
+      } else if (!easing) {
         const jumping = from !== to;
         if (jumping) rabbit.style.visibility = "hidden";
         placeBlankRabbit(rabbit, poses[to]);
@@ -15148,12 +15741,24 @@ function startBlankPeek(blank, key) {
   })();
 }
 
+function placeBlankPeekLayer(node, rabbit) {
+  node.style.left = (parseFloat(rabbit.style.left) + BLANK_PEEK_SIZE / 2) + "px";
+  node.style.top = (parseFloat(rabbit.style.top) + BLANK_PEEK_SIZE / 2) + "px";
+}
+
+function finishBlankPop(blank, key, job) {
+  if (job.cancelled || blankPeekJobs.get(key) !== job) return;
+  hideBlankPeek(blank);
+  blankPeekJobs.delete(key);
+}
+
 function popBlankPeek(blank, key) {
   const prev = blankPeekJobs.get(key);
   if (prev && prev.cancel) prev.cancel();
-  const job = {phase: "pop", cancelled: false, timers: [], anims: [], cancel() {
+  const job = {phase: "pop", cancelled: false, timers: [], anims: [], raf: 0, cancel() {
     this.cancelled = true;
     this.timers.forEach(clearTimeout);
+    if (this.raf) cancelAnimationFrame(this.raf);
     this.anims.forEach(anim => { try { anim.cancel(); } catch {} });
   }};
   blankPeekJobs.set(key, job);
@@ -15161,28 +15766,34 @@ function popBlankPeek(blank, key) {
   const rabbit = blank.querySelector(".agent-peek-rabbit");
   const pop = rabbit.querySelector(".agent-peek-pop");
   const bubble = blank.querySelector(".agent-peek-bubble");
+  const burst = blank.querySelector(".agent-peek-burst");
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const dur = reduce ? 80 : 380;
-  const cx = parseFloat(rabbit.style.left) + BLANK_PEEK_SIZE / 2;
-  const cy = parseFloat(rabbit.style.top) + BLANK_PEEK_SIZE / 2;
-  bubble.style.left = cx + "px";
-  bubble.style.top = cy + "px";
-  const popAnim = pop.animate([
-    {transform: "scale(1)", opacity: 1, offset: 0},
-    {transform: "scale(1.08)", opacity: 1, offset: 0.28},
-    {transform: "scale(1.42)", opacity: 0, offset: 1},
-  ], {duration: dur, easing: "ease-out", fill: "forwards"});
-  const bubbleAnim = bubble.animate([
-    {transform: "translate(-50%, -50%) scale(0.4)", opacity: 0, offset: 0},
-    {transform: "translate(-50%, -50%) scale(0.85)", opacity: 0.9, offset: 0.22},
-    {transform: "translate(-50%, -50%) scale(1.85)", opacity: 0, offset: 1},
-  ], {duration: dur, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)", fill: "forwards"});
-  job.anims.push(popAnim, bubbleAnim);
-  Promise.all([popAnim.finished, bubbleAnim.finished].map(p => p.catch(() => {}))).then(() => {
+  if (reduce) {
+    const fade = pop.animate([
+      {opacity: 1, offset: 0},
+      {opacity: 0, offset: 1},
+    ], {duration: 80, easing: "ease-out", fill: "forwards"});
+    job.anims.push(fade);
+    fade.finished.then(() => finishBlankPop(blank, key, job)).catch(() => {});
+    return;
+  }
+  if (bubble) bubble.style.opacity = "0";
+  placeBlankPeekLayer(burst, rabbit);
+  pop.style.transformOrigin = "center";
+  pop.style.visibility = "";
+  pop.style.opacity = "1";
+  const view = blankPeekMountPopCanvas(burst);
+  const t0 = performance.now();
+  const step = (now) => {
     if (job.cancelled || blankPeekJobs.get(key) !== job) return;
-    hideBlankPeek(blank);
-    blankPeekJobs.delete(key);
-  });
+    const t = now - t0;
+    blankPeekResetPopCtx(view.ctx, view.css, view.dpr, blankPeekPopScale());
+    blankPeekDrawPop(view.ctx, t);
+    blankPeekApplyRabbitPop(pop, t);
+    if (t >= BLANK_POP_MS) finishBlankPop(blank, key, job);
+    else job.raf = requestAnimationFrame(step);
+  };
+  job.raf = requestAnimationFrame(step);
 }
 
 function watchBlankPeekLayout(root, blanks) {
