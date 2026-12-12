@@ -14991,8 +14991,8 @@ function blankPeekRabbitSvg() {
   // Level-1 TooToo rabbit, redrawn as a thin warm-gray line. Same ears, face,
   // eyes, nose and mouth. No orange, no cheeks, no heavy black fill.
   return `<svg class="agent-peek-svg" viewBox="0 0 36 36" aria-hidden="true">
-    <g transform="rotate(-9 13 15)"><rect x="9.6" y="3.2" width="5.6" height="13.8" rx="2.8" fill="#D9D1C3" stroke="#8A8276" stroke-width="1.2"/></g>
-    <g transform="rotate(13 23 15)"><rect x="20.6" y="3.6" width="5.6" height="13.4" rx="2.8" fill="#D9D1C3" stroke="#8A8276" stroke-width="1.2"/></g>
+    <g class="agent-peek-ear-l" transform="rotate(-9 13 15)"><rect x="9.6" y="3.2" width="5.6" height="13.8" rx="2.8" fill="#D9D1C3" stroke="#8A8276" stroke-width="1.2"/></g>
+    <g class="agent-peek-ear-r" transform="rotate(13 23 15)"><rect x="20.6" y="3.6" width="5.6" height="13.4" rx="2.8" fill="#D9D1C3" stroke="#8A8276" stroke-width="1.2"/></g>
     <rect class="agent-peek-face" x="6.5" y="13.5" width="23" height="18.2" rx="9.1" fill="var(--peek-face)" stroke="#8A8276" stroke-width="1.2"/>
     <g><ellipse cx="13.6" cy="21.4" rx="1.45" ry="1.85" fill="#8A8276"/><ellipse cx="22.4" cy="21.4" rx="1.45" ry="1.85" fill="#8A8276"/><circle cx="14.0" cy="20.7" r="0.5" fill="var(--peek-face)"/><circle cx="22.8" cy="20.7" r="0.5" fill="var(--peek-face)"/></g>
     <rect x="16.8" y="23.0" width="2.4" height="1.5" rx="0.75" fill="#8A8276"/>
@@ -15004,21 +15004,49 @@ function blankPeekMarkup() {
   return `<div class="agent-blank" data-blank-peek data-phase="idle"><button type="button" class="agent-peek-rabbit" tabindex="-1" aria-hidden="true" aria-label="小兔"><span class="agent-peek-pop">${blankPeekRabbitSvg()}</span></button><span class="agent-peek-bubble" aria-hidden="true"></span><span class="agent-peek-burst" aria-hidden="true"></span></div>`;
 }
 
+function blankPeekPose(x, y, tilt, mirror, earL, earR) {
+  return {x, y, tilt: tilt || 0, mirror: !!mirror, earL: earL || 0, earR: earR || 0};
+}
+
 function blankPeekPoses(w, h, rw, rh) {
   const rest = {x: (w - rw) / 2, y: (h - rh) / 2};
-  // The line drawing is inset in the 36 viewBox, so a quarter of the element
-  // past the edge clips the face while both ears stay upright.
-  const clipX = rw * 0.24;
+  // The face starts inset in the 36 viewBox. Hang the sprite far enough past
+  // the side that the edge covers part of the cheek. v4 A then tilts the head
+  // into the card; it is not parked upright inside the corner.
+  const clipX = rw * 0.40;
   const clipY = rh * 0.5;
   return {
-    offLeft: {x: -rw - 2, y: rest.y},
-    left: {x: -clipX, y: rest.y},
-    offRight: {x: w + 2, y: rest.y},
-    right: {x: w - (rw - clipX), y: rest.y},
-    offBottom: {x: rest.x, y: h + 2},
-    bottom: {x: rest.x, y: h - (rh - clipY)},
-    rest,
+    offLeft: blankPeekPose(-rw - 2, rest.y, 0, false, 0, 0),
+    left: blankPeekPose(-clipX, rest.y, 14, false, -4, 0),
+    offRight: blankPeekPose(w + 2, rest.y, 0, true, 0, 0),
+    right: blankPeekPose(w - (rw - clipX), rest.y, -14, true, 0, 4),
+    offBottom: blankPeekPose(rest.x, h + 2, 0, false, 0, 0),
+    bottom: blankPeekPose(rest.x, h - (rh - clipY), -5, false, 0, 0),
+    rest: blankPeekPose(rest.x, rest.y, 0, false, 0, 0),
   };
+}
+
+// Approved v4 A. Hold t is seconds. Rise t is 0 at the bottom peek and 1 at rest.
+function blankPeekHoldTilt(edge, t) {
+  const bob = Math.sin(t * Math.PI * 2) * 3;
+  if (edge === "left") return 14 + bob;
+  if (edge === "right") return -14 - bob;
+  if (edge === "bottom") return -5 + bob * 0.6;
+  if (edge === "rise") return -5 * (1 - t);
+  return 0;
+}
+
+function blankPeekTransform(tilt, mirror) {
+  const turn = tilt || 0;
+  if (!mirror && Math.abs(turn) < 0.05) return "none";
+  return mirror ? `rotate(${turn}deg) scaleX(-1)` : `rotate(${turn}deg)`;
+}
+
+function applyBlankPeekEars(rabbit, earL, earR) {
+  const left = rabbit.querySelector(".agent-peek-ear-l");
+  const right = rabbit.querySelector(".agent-peek-ear-r");
+  if (left) left.setAttribute("transform", "rotate(" + (-9 + (earL || 0)) + " 13 15)");
+  if (right) right.setAttribute("transform", "rotate(" + (13 + (earR || 0)) + " 23 15)");
 }
 
 function blankPeekFits(h, rh) {
@@ -15055,7 +15083,10 @@ function layoutBlank(blank) {
 function placeBlankRabbit(rabbit, pose) {
   rabbit.style.left = pose.x + "px";
   rabbit.style.top = pose.y + "px";
-  rabbit.style.transform = "none";
+  rabbit.style.transformOrigin = "50% 63%";
+  rabbit.style.transform = blankPeekTransform(pose.tilt, pose.mirror);
+  applyBlankPeekEars(rabbit, pose.earL, pose.earR);
+  delete rabbit.dataset.peekTilt;
 }
 
 function clearBlankPeekMotion(blank) {
@@ -15070,6 +15101,8 @@ function clearBlankPeekMotion(blank) {
   }
   if (bubble) { bubble.style.opacity = "0"; bubble.style.transform = "none"; }
   if (burst) { burst.style.opacity = "0"; burst.replaceChildren(); }
+  const rabbit = blank.querySelector(".agent-peek-rabbit");
+  if (rabbit) applyBlankPeekEars(rabbit, 0, 0);
 }
 
 function showBlankPeekRest(blank) {
@@ -15143,6 +15176,8 @@ function bounceBlankRabbit(rabbit, from, to, job) {
   const topFrames = frames.map(frame => ({
     left: to.x + "px",
     top: (to.y + frame.dy) + "px",
+    transform: blankPeekTransform(blankPeekHoldTilt("rise", frame.offset), false),
+    transformOrigin: "50% 63%",
     offset: frame.offset,
   }));
   const scaleFrames = frames.map(frame => ({
@@ -15665,15 +15700,53 @@ function blankPeekDrawPop(ctx, tMs) {
   blankPeekDrawMiniBubbles(ctx, tMs);
 }
 
+function bobBlankRabbit(rabbit, pose, edge, ms, job) {
+  placeBlankRabbit(rabbit, pose);
+  const samples = 16;
+  const frames = [];
+  for (let i = 0; i <= samples; i++) {
+    const t = (ms / 1000) * (i / samples);
+    frames.push({
+      transform: blankPeekTransform(blankPeekHoldTilt(edge, t), pose.mirror),
+      transformOrigin: "50% 63%",
+      offset: i / samples,
+    });
+  }
+  if (job.cancelled) return Promise.resolve(false);
+  const anim = rabbit.animate(frames, {duration: ms, easing: "linear", fill: "forwards"});
+  job.anims.push(anim);
+  return anim.finished.then(() => {
+    if (job.cancelled || !rabbit.isConnected) return false;
+    const endTilt = blankPeekHoldTilt(edge, ms / 1000);
+    rabbit.style.transform = blankPeekTransform(endTilt, pose.mirror);
+    rabbit.dataset.peekTilt = String(endTilt);
+    try { anim.cancel(); } catch {}
+    return true;
+  }).catch(() => false);
+}
+
 function moveBlankRabbit(rabbit, from, to, ms, easing, job) {
+  const startTilt = rabbit.dataset.peekTilt != null && rabbit.dataset.peekTilt !== ""
+    ? parseFloat(rabbit.dataset.peekTilt) : (from.tilt || 0);
+  delete rabbit.dataset.peekTilt;
   placeBlankRabbit(rabbit, from);
+  rabbit.style.transform = blankPeekTransform(startTilt, from.mirror);
+  applyBlankPeekEars(rabbit, to.earL, to.earR);
   if (ms <= 0 || job.cancelled) {
     placeBlankRabbit(rabbit, to);
     return Promise.resolve(!job.cancelled);
   }
   const anim = rabbit.animate([
-    {left: from.x + "px", top: from.y + "px"},
-    {left: to.x + "px", top: to.y + "px"},
+    {
+      left: from.x + "px", top: from.y + "px",
+      transform: blankPeekTransform(startTilt, from.mirror),
+      transformOrigin: "50% 63%",
+    },
+    {
+      left: to.x + "px", top: to.y + "px",
+      transform: blankPeekTransform(to.tilt, to.mirror),
+      transformOrigin: "50% 63%",
+    },
   ], {duration: ms, easing, fill: "forwards"});
   job.anims.push(anim);
   return anim.finished.then(() => {
@@ -15709,7 +15782,7 @@ function startBlankPeek(blank, key) {
   const rise = "cubic-bezier(0.16, 0.9, 0.28, 1)";
   (async () => {
     placeBlankRabbit(rabbit, poses.offLeft);
-    // Face stays upright for every edge. The blank clips it; nothing rotates.
+    // v4 A: each edge tilts the head into the card. Rest ends upright.
     const steps = [
       ["offLeft", "left", 240, peekIn],
       ["left", "left", 820, null],
@@ -15730,10 +15803,14 @@ function startBlankPeek(blank, key) {
       } else if (!easing) {
         const jumping = from !== to;
         if (jumping) rabbit.style.visibility = "hidden";
-        placeBlankRabbit(rabbit, poses[to]);
-        const ok = await waitBlankPeek(ms, job);
-        if (jumping && ok) rabbit.style.visibility = "visible";
-        if (!ok) return;
+        if (!jumping && (to === "left" || to === "right" || to === "bottom")) {
+          if (!await bobBlankRabbit(rabbit, poses[to], to, ms, job)) return;
+        } else {
+          placeBlankRabbit(rabbit, poses[to]);
+          const ok = await waitBlankPeek(ms, job);
+          if (jumping && ok) rabbit.style.visibility = "visible";
+          if (!ok) return;
+        }
       } else if (!await moveBlankRabbit(rabbit, poses[from], poses[to], ms, easing, job)) return;
     }
     if (job.cancelled || !blank.isConnected) return;
