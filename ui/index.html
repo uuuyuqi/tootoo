@@ -15184,43 +15184,50 @@ function blankPeekBurstPoint(deg, r) {
 }
 
 function blankPeekBurstPieces() {
+  // Positions are CSS px from the rabbit center, y downward.
+  // They are copied from the approved scatter: mixed distances, a few left
+  // near the middle, and the upper-right tear kept in one cluster.
   return [
-    {k:"arc", b:"0", deg:24, len:6.2, r0:17.5, r1:25.5, spin:18},
-    {k:"arc", b:"0", deg:48, len:4.4, r0:16.5, r1:24.5, spin:-20},
-    {k:"ring", b:"0", deg:16, rad:2.15, r0:18, r1:26, spin:0},
-    {k:"dot", b:"0", deg:60, rad:1.05, r0:15.5, r1:23.5, spin:0},
-    {k:"dash", b:"0", deg:36, len:5.2, r0:19.5, r1:27, spin:0},
-    {k:"dot", b:"0", deg:4, rad:0.72, r0:16, r1:23, spin:0},
-    {k:"arc", b:"1", deg:98, len:6.2, r0:16.4, r1:23.2, spin:10},
-    {k:"arc", b:"1", deg:134, len:5, r0:16.2, r1:22.4, spin:-14},
-    {k:"arc", b:"1", deg:176, len:9.4, r0:16.6, r1:22.2, spin:4},
-    {k:"arc", b:"1", deg:214, len:6.4, r0:16.4, r1:23.4, spin:16},
-    {k:"arc", b:"1", deg:252, len:4.6, r0:15.6, r1:22, spin:-12},
-    {k:"arc", b:"1", deg:294, len:5.2, r0:16.2, r1:23, spin:11},
-    {k:"arc", b:"1", deg:334, len:4.2, r0:16.4, r1:23.2, spin:-8},
-    {k:"dot", b:"1", deg:156, rad:0.8, r0:14.2, r1:21, spin:0},
-    {k:"ring", b:"2", deg:340, rad:2.3, r0:15.2, r1:22.4, spin:0},
-    {k:"ring", b:"2", deg:198, rad:1.65, r0:13.2, r1:19.6, spin:0},
-    {k:"ring", b:"2", deg:116, rad:1.85, r0:14.4, r1:21.2, spin:0},
-    {k:"dot", b:"2", deg:168, rad:0.7, r0:12.4, r1:18.2, spin:0},
-    {k:"dot", b:"2", deg:230, rad:0.82, r0:13.4, r1:19.4, spin:0},
+    {k:"arc", b:"0", len:4.6, x0:9, y0:-11, rot0:35, x1:14, y1:-17, rot1:58},
+    {k:"dash", b:"0", len:5.2, x0:13, y0:-7, rot0:-28, x1:20, y1:-13, rot1:-48},
+    {k:"ring", b:"0", rad:1.85, x0:7, y0:-13, rot0:0, x1:11, y1:-18, rot1:0},
+    {k:"dot", b:"0", rad:0.75, x0:15, y0:-5, rot0:0, x1:21, y1:-9, rot1:0},
+    {k:"arc", b:"0", len:3.4, x0:11, y0:-14, rot0:8, x1:16, y1:-19, rot1:22},
+    {k:"arc", b:"1", len:8.2, x0:-6, y0:8, rot0:12, x1:-9, y1:15, rot1:6},
+    {k:"arc", b:"1", len:5.2, x0:-5, y0:-6, rot0:-55, x1:-11, y1:-7, rot1:-18},
+    {k:"arc", b:"1", len:4.4, x0:4, y0:6, rot0:100, x1:9, y1:12, rot1:128},
+    {k:"arc", b:"1", len:4.8, x0:-1, y0:-8, rot0:18, x1:-2, y1:-16, rot1:4},
+    {k:"arc", b:"1", len:3.6, x0:6, y0:-2, rot0:70, x1:10, y1:-5, rot1:96},
+    {k:"ring", b:"1", rad:2.05, x0:-3, y0:1, rot0:0, x1:-6, y1:3, rot1:0},
+    {k:"ring", b:"1", rad:1.45, x0:1.2, y0:-0.6, rot0:0, x1:1.4, y1:-2.2, rot1:0},
+    {k:"dot", b:"1", rad:0.85, x0:1, y0:6, rot0:0, x1:0.6, y1:13, rot1:0},
+    {k:"dot", b:"1", rad:0.7, x0:-6, y0:2, rot0:0, x1:-14, y1:-1, rot1:0},
+    {k:"dash", b:"1", len:4.2, x0:-8, y0:6, rot0:38, x1:-13, y1:11, rot1:52},
+    {k:"arc", b:"1", len:3.8, x0:10, y0:3, rot0:-12, x1:18, y1:4, rot1:-4},
+    {k:"dot", b:"1", rad:0.62, x0:3, y0:2, rot0:0, x1:4.5, y1:3.2, rot1:0},
+    {k:"arc", b:"2", len:4.6, x0:-7, y0:-6, rot0:-30, x1:-11, y1:-8, rot1:-8},
+    {k:"ring", b:"2", rad:1.7, x0:8, y0:5, rot0:0, x1:15, y1:9, rot1:0},
+    {k:"arc", b:"2", len:4.2, x0:-1, y0:-11, rot0:8, x1:-2, y1:-18, rot1:-6},
+    {k:"dash", b:"2", len:4.8, x0:-12, y0:-1, rot0:80, x1:-18, y1:-2, rot1:96},
+    {k:"arc", b:"2", len:3.6, x0:9, y0:-9, rot0:42, x1:14, y1:-16, rot1:60},
+    {k:"dot", b:"2", rad:0.72, x0:12, y0:-8, rot0:0, x1:19, y1:-14, rot1:0},
   ];
 }
 
 function blankPeekBurstSvg(maxR) {
   const cap = Math.max(16, maxR);
-  const fit = (r) => Math.min(r, cap);
-  const shellR = fit(17.2);
+  const scale = Math.min(1, cap / 26);
+  const shellR = Math.min(17.2, cap);
   const [sx0, sy0] = blankPeekBurstPoint(108, shellR);
   const [sx1, sy1] = blankPeekBurstPoint(312, shellR);
   const shell = `M ${sx0.toFixed(2)} ${sy0.toFixed(2)} A ${shellR.toFixed(2)} ${shellR.toFixed(2)} 0 1 1 ${sx1.toFixed(2)} ${sy1.toFixed(2)}`;
   const ink = "#8A8276";
   const parts = [`<g data-batch="shell"><path d="${shell}" fill="none" stroke="${ink}" stroke-width="1.2" stroke-linecap="round"/></g>`];
   for (const piece of blankPeekBurstPieces()) {
-    const r0 = fit(piece.r0);
-    const r1 = fit(piece.r1);
-    const [x0, y0] = blankPeekBurstPoint(piece.deg, r0);
-    const [x1, y1] = blankPeekBurstPoint(piece.deg, r1);
+    const x0 = piece.x0 * scale;
+    const y0 = piece.y0 * scale;
+    const x1 = piece.x1 * scale;
+    const y1 = piece.y1 * scale;
     let art = "";
     if (piece.k === "arc") {
       const c = piece.len / 2;
@@ -15233,7 +15240,7 @@ function blankPeekBurstSvg(maxR) {
     } else {
       art = `<path d="M 0 2.2 L 0 ${(-piece.len).toFixed(2)}" fill="none" stroke="${ink}" stroke-width="1.1" stroke-linecap="round"/>`;
     }
-    parts.push(`<g data-batch="${piece.b}" data-x0="${x0.toFixed(2)}" data-y0="${y0.toFixed(2)}" data-x1="${x1.toFixed(2)}" data-y1="${y1.toFixed(2)}" data-rot0="${piece.deg}" data-rot1="${piece.deg + piece.spin}">${art}</g>`);
+    parts.push(`<g data-batch="${piece.b}" data-x0="${x0.toFixed(2)}" data-y0="${y0.toFixed(2)}" data-x1="${x1.toFixed(2)}" data-y1="${y1.toFixed(2)}" data-rot0="${piece.rot0}" data-rot1="${piece.rot1}">${art}</g>`);
   }
   return `<svg viewBox="-36 -36 72 72" aria-hidden="true">${parts.join("")}</svg>`;
 }
@@ -15243,9 +15250,9 @@ function blankPeekBurstKeys(node) {
   if (batch === "shell") {
     return [
       {opacity: 1, transform: "scale(1)", offset: 0},
-      {opacity: 1, transform: "scale(1.04)", offset: 0.08},
-      {opacity: 0, transform: "scale(1.08)", offset: 0.2},
-      {opacity: 0, transform: "scale(1.08)", offset: 1},
+      {opacity: 1, transform: "scale(1.03)", offset: 0.06},
+      {opacity: 0, transform: "scale(1.05)", offset: 0.16},
+      {opacity: 0, transform: "scale(1.05)", offset: 1},
     ];
   }
   const x0 = parseFloat(node.dataset.x0);

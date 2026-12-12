@@ -218,6 +218,11 @@ test("the bottom rise rebounds five times and the pop keeps the rabbit whole", (
   assert.match(burst, /data-batch="2"/);
   assert.match(burst, /#8A8276/);
   assert.doesNotMatch(burst, /#E54826|#EC4899|#F59E0B|M15\.7 25\.5|agent-peek-face/);
+  const ends = [...burst.matchAll(/data-x1="([-0-9.]+)" data-y1="([-0-9.]+)"/g)]
+    .map((match) => Math.hypot(Number(match[1]), Number(match[2])));
+  assert.ok(ends.filter((dist) => dist < 9).length >= 3, "some shards stay near the center");
+  assert.ok(ends.filter((dist) => dist > 16).length >= 4, "some shards travel well outside the bubble");
+  assert.ok(Math.max(...ends) - Math.min(...ends) > 14, "shards are not spaced on one circle");
   const popFn = html.slice(html.indexOf("function popBlankPeek"), html.indexOf("function watchBlankPeekLayout"));
   assert.match(popFn, /pop\.style\.visibility = "hidden"/);
   assert.match(popFn, /duration: 80/);
