@@ -192,10 +192,10 @@ function openCodeBlank(cardRect, statsRect) {
 }
 
 test("the bottom rise rebounds five times and the pop keeps the rabbit whole", () => {
-  const {blankPeekRiseFrames, blankPeekBurstSvg} = load();
+  const {blankPeekRiseFrames, blankPeekRabbitPopPose} = load();
   assert.match(html, /const BLANK_PEEK_RISE_MS = 2210;/);
-  assert.match(html, /const BLANK_POP_FORM_MS = 180;/);
-  assert.match(html, /const BLANK_POP_BURST_MS = 400;/);
+  assert.match(html, /const BLANK_POP_MS = 440;/);
+  assert.match(html, /const BLANK_POP_RABBIT_H = 52;/);
   const frames = blankPeekRiseFrames(28, 13.5);
   const peaks = [];
   let above = false;
@@ -212,18 +212,18 @@ test("the bottom rise rebounds five times and the pop keeps the rabbit whole", (
   assert.ok(frames[0].dy > 20, "rise still starts down at the bottom peek");
   assert.ok(Math.abs(frames.at(-1).dy) < 0.01);
   assert.ok(frames.some(frame => frame.sy < 0.9 && frame.sx > 1), "landings squash a little");
-  const burst = blankPeekBurstSvg(24);
-  assert.match(burst, /data-batch="shell"/);
-  assert.match(burst, /data-batch="0"/);
-  assert.match(burst, /data-batch="2"/);
-  assert.match(burst, /#8A8276/);
-  assert.doesNotMatch(burst, /#E54826|#EC4899|#F59E0B|M15\.7 25\.5|agent-peek-face/);
-  const ends = [...burst.matchAll(/data-x1="([-0-9.]+)" data-y1="([-0-9.]+)"/g)]
-    .map((match) => Math.hypot(Number(match[1]), Number(match[2])));
-  assert.ok(ends.filter((dist) => dist < 9).length >= 3, "some shards stay near the center");
-  assert.ok(ends.filter((dist) => dist > 16).length >= 4, "some shards travel well outside the bubble");
-  assert.ok(Math.max(...ends) - Math.min(...ends) > 14, "shards are not spaced on one circle");
-  const popFn = html.slice(html.indexOf("function popBlankPeek"), html.indexOf("function watchBlankPeekLayout"));
+  const popSrc = html.slice(html.indexOf("function blankPeekPopClamp"), html.indexOf("function moveBlankRabbit"));
+  assert.match(popSrc, /138, 130, 118/);
+  assert.match(popSrc, /158, 150, 138/);
+  assert.match(popSrc, /217, 209, 195/);
+  assert.match(popSrc, /tSpawn:132/);
+  assert.match(popSrc, /angleDeg:-32/);
+  assert.doesNotMatch(popSrc, /#E54826|#EC4899|#F59E0B|M15\.7 25\.5|agent-peek-face/);
+  const inflate = blankPeekRabbitPopPose(118);
+  assert.ok(inflate.alpha > 0.99 && inflate.sx > 1.08 && inflate.sy > 1.08);
+  assert.equal(blankPeekRabbitPopPose(150).alpha, 0);
+  assert.equal(blankPeekRabbitPopPose(160), null);
+  const popFn = html.slice(html.indexOf("function blankPeekApplyRabbitPop"), html.indexOf("function watchBlankPeekLayout"));
   assert.match(popFn, /pop\.style\.visibility = "hidden"/);
   assert.match(popFn, /duration: 80/);
   assert.match(html, /prefers-reduced-motion: reduce[\s\S]*agent-peek-pop \{ transform: none !important; \}/);
