@@ -43,7 +43,7 @@ const pools = [
 
 test("the icon set covers every scanner and UI harness, including Grok Bot", () => {
   assert.deepEqual(scannerIds.sort(), colorIds.sort());
-  assert.equal(scannerIds.length, 18);
+  assert.equal(scannerIds.length, 19);
   const ctx = kit();
   const fallback = markOf(ctx, "not-a-harness");
   const seen = new Map();
@@ -51,10 +51,17 @@ test("the icon set covers every scanner and UI harness, including Grok Bot", () 
     const mark = markOf(ctx, id);
     assert.notEqual(mark, fallback, id);
     assert.doesNotMatch(mark, /#[0-9A-Fa-f]{3,8}|<image\b|url\(/, id);
-    assert.equal(seen.has(mark), false, `${id} repeats ${seen.get(mark)}`);
-    seen.set(mark, id);
+    const cursorPair = id === "codex" || id === "grokbuild";
+    if (cursorPair) {
+      const cursorMark = markOf(ctx, "codex");
+      assert.equal(mark, cursorMark, `${id} should use the Cursor harness mark`);
+    } else {
+      assert.equal(seen.has(mark), false, `${id} repeats ${seen.get(mark)}`);
+    }
+    if (!cursorPair) seen.set(mark, id);
   }
-  assert.equal(seen.size, harnessIds.length);
+  assert.equal(seen.size, harnessIds.length - 2);
+  assert.equal(markOf(ctx, "grokbuild"), markOf(ctx, "codex"));
   assert.notEqual(markOf(ctx, "grokbot"), markOf(ctx, "grok"));
   assert.ok(markOf(ctx, "grokbot").includes("M2.250 12"));
   assert.doesNotMatch(markOf(ctx, "grokbot"), /M8\.05 16\.55/);

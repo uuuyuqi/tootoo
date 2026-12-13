@@ -7295,6 +7295,17 @@
   body.grokbot-view .deck { grid-template-columns: minmax(0, 1fr); }
   body.grokbot-view.popover-mode #agentCardPop { display: block; }
 
+  /* Grok Build (agent-host-daemon) has local activity but no token meters. */
+  body.grokbuild-view .hero-grid,
+  body.grokbuild-view #topQuota,
+  body.grokbuild-view #popTabs,
+  body.grokbuild-view .deck .col > .card:not(.agent-breakdown),
+  body.grokbuild-view:not(.popover-mode) .deck > .col:first-child,
+  body.grokbuild-view.popover-mode .deck > .col:last-child { display: none; }
+  body.grokbuild-view .deck { grid-template-columns: minmax(0, 1fr); }
+  body.grokbuild-view.popover-mode #agentCardPop { display: block; }
+  .agent-item[data-tool="grokbuild"] .agent-stats { grid-template-columns: repeat(4, 1fr); }
+
   body.popover-mode .model-row {
     grid-template-columns: minmax(0, 1fr) 84px;
     gap: 8px;
@@ -8130,7 +8141,8 @@
   [data-theme="dark"] .telemetry-deck .filter-bar {
     background: rgba(255, 255, 255, 0.025);
   }
-  body.grokbot-view .telemetry-deck .filter-bar {
+  body.grokbot-view .telemetry-deck .filter-bar,
+  body.grokbuild-view .telemetry-deck .filter-bar {
     border-bottom: none;
     background: var(--surface);
   }
@@ -13131,6 +13143,7 @@ const TOOL_COLORS = {
   droid: "#EA580C",
   opencode: "#D97706",
   grok: "var(--grok-accent)",
+  grokbuild: "#5B53CE",
   claude: "#D97757",
   gemini: "#7C3AED",
   hermes: "#0891B2",
@@ -13152,6 +13165,7 @@ const TOOL_LABELS = {
   droid: "Factory Droid",
   opencode: "OpenCode",
   grok: "Grok CLI",
+  grokbuild: "Grok Build",
   claude: "Claude Code",
   gemini: "Gemini CLI",
   hermes: "Hermes",
@@ -13795,6 +13809,7 @@ function renderToolChips(d) {
     if (typeof fetchTelemetry === "function") fetchTelemetry(false);
   }
   document.body.classList.toggle("grokbot-view", state.tool === "grokbot");
+  document.body.classList.toggle("grokbuild-view", state.tool === "grokbuild");
   const totalReqs = d.available_tools.reduce((a, b) => a + b.requests, 0);
   let html = `<button class="chip ${state.tool === "all" ? "active" : ""}" data-tool="all">
     <span class="dot" style="background:currentColor"></span>全部<span class="cnt">${totalReqs}</span>
@@ -13803,10 +13818,11 @@ function renderToolChips(d) {
     const active = state.tool === t.tool ? "active" : "";
     const lbl = isPopover ? t.short : t.label;
     const accent = t.tool === "grok" ? "var(--grok-accent)" : t.tool === "qoder" ? "var(--qoder-accent)" : esc(t.accent || "#6B7280");
+    const chipMetric = t.activity_only ? fmtNum(t.requests) : fmtNum(t.tokens);
     html += `<button class="chip ${active}" data-tool="${esc(t.tool)}">
       <span class="mark" style="color:${accent}" aria-hidden="true">${harnessIcon(t.tool, false, 13)}</span>
       ${esc(lbl)}
-      <span class="cnt">${fmtNum(t.tokens)}</span>
+      <span class="cnt">${chipMetric}</span>
     </button>`;
   }
   if (botInRange) html += `<button type="button" class="chip ${state.tool === "grokbot" ? "active" : ""}" data-tool="grokbot" title="筛选 Grok Bot 消息与本地周额度">
@@ -14658,11 +14674,14 @@ function chooseQuotaBattery(pools, pinnedKey) {
 }
 
 const GROK_HARNESS_MARK = `<circle cx="11.15" cy="12.7" r="5.65"/><path d="M8.05 16.55 19.55 4.35"/>`;
+// Cursor / Grok Build desktop mark (also used for Codex CLI in this app).
+const CURSOR_HARNESS_MARK = `<path fill="currentColor" stroke="none" fill-rule="evenodd" transform="translate(12 12) scale(0.86) translate(-12 -12)" d="M8.086.457a6.105 6.105 0 013.046-.415c1.333.153 2.521.72 3.564 1.7a.117.117 0 00.107.029c1.408-.346 2.762-.224 4.061.366l.063.03.154.076c1.357.703 2.33 1.77 2.918 3.198.278.679.418 1.388.421 2.126a5.655 5.655 0 01-.18 1.631.167.167 0 00.04.155 5.982 5.982 0 011.578 2.891c.385 1.901-.01 3.615-1.183 5.14l-.182.22a6.063 6.063 0 01-2.934 1.851.162.162 0 00-.108.102c-.255.736-.511 1.364-.987 1.992-1.199 1.582-2.962 2.462-4.948 2.451-1.583-.008-2.986-.587-4.21-1.736a.145.145 0 00-.14-.032c-.518.167-1.04.191-1.604.185a5.924 5.924 0 01-2.595-.622 6.058 6.058 0 01-2.146-1.781c-.203-.269-.404-.522-.551-.821a7.74 7.74 0 01-.495-1.283 6.11 6.11 0 01-.017-3.064.166.166 0 00.008-.074.115.115 0 00-.037-.064 5.958 5.958 0 01-1.38-2.202 5.196 5.196 0 01-.333-1.589 6.915 6.915 0 01.188-2.132c.45-1.484 1.309-2.648 2.577-3.493.282-.188.55-.334.802-.438.286-.12.573-.22.861-.304a.129.129 0 00.087-.087A6.016 6.016 0 015.635 2.31C6.315 1.464 7.132.846 8.086.457zm-.804 7.85a.848.848 0 00-1.473.842l1.694 2.965-1.688 2.848a.849.849 0 001.46.864l1.94-3.272a.849.849 0 00.007-.854l-1.94-3.393zm5.446 6.24a.849.849 0 000 1.695h4.848a.849.849 0 000-1.696h-4.848z"/>`;
 
 // One monochrome mark per harness, same viewBox and weight. Quota details tile them; harnessIcon() is reusable elsewhere.
 const HARNESS_MARKS = {
   antigravity: `<path fill="currentColor" stroke="none" d="M3.2 19.1C4.1 15.2 5.8 10.2 7.6 6.8 8.8 4.55 10.35 3.3 12 3.3 13.65 3.3 15.2 4.55 16.4 6.8 18.2 10.2 19.9 15.2 20.8 19.1 19.6 20.65 17.5 19.1 16.05 16.75 14.45 14.1 13.3 12.75 12 12.75 10.7 12.75 9.55 14.1 7.95 16.75 6.5 19.1 4.4 20.65 3.2 19.1Z"/>`,
-  codex: `<path fill="currentColor" stroke="none" fill-rule="evenodd" transform="translate(12 12) scale(0.86) translate(-12 -12)" d="M8.086.457a6.105 6.105 0 013.046-.415c1.333.153 2.521.72 3.564 1.7a.117.117 0 00.107.029c1.408-.346 2.762-.224 4.061.366l.063.03.154.076c1.357.703 2.33 1.77 2.918 3.198.278.679.418 1.388.421 2.126a5.655 5.655 0 01-.18 1.631.167.167 0 00.04.155 5.982 5.982 0 011.578 2.891c.385 1.901-.01 3.615-1.183 5.14l-.182.22a6.063 6.063 0 01-2.934 1.851.162.162 0 00-.108.102c-.255.736-.511 1.364-.987 1.992-1.199 1.582-2.962 2.462-4.948 2.451-1.583-.008-2.986-.587-4.21-1.736a.145.145 0 00-.14-.032c-.518.167-1.04.191-1.604.185a5.924 5.924 0 01-2.595-.622 6.058 6.058 0 01-2.146-1.781c-.203-.269-.404-.522-.551-.821a7.74 7.74 0 01-.495-1.283 6.11 6.11 0 01-.017-3.064.166.166 0 00.008-.074.115.115 0 00-.037-.064 5.958 5.958 0 01-1.38-2.202 5.196 5.196 0 01-.333-1.589 6.915 6.915 0 01.188-2.132c.45-1.484 1.309-2.648 2.577-3.493.282-.188.55-.334.802-.438.286-.12.573-.22.861-.304a.129.129 0 00.087-.087A6.016 6.016 0 015.635 2.31C6.315 1.464 7.132.846 8.086.457zm-.804 7.85a.848.848 0 00-1.473.842l1.694 2.965-1.688 2.848a.849.849 0 001.46.864l1.94-3.272a.849.849 0 00.007-.854l-1.94-3.393zm5.446 6.24a.849.849 0 000 1.695h4.848a.849.849 0 000-1.696h-4.848z"/>`,
+  codex: CURSOR_HARNESS_MARK,
+  grokbuild: CURSOR_HARNESS_MARK,
   omp: `<path stroke-width="2.05" stroke-linecap="square" stroke-linejoin="miter" d="M3.9 5.9h16.2M8.05 5.9v9.1M14.55 5.9v12.4"/>`,
   pi: `<path fill="currentColor" stroke="none" d="M2.05 2.05h4.15v4.15h-4.15ZM7.30 2.05h4.15v4.15h-4.15ZM12.55 2.05h4.15v4.15h-4.15ZM2.05 7.30h4.15v4.15h-4.15ZM12.55 7.30h4.15v4.15h-4.15ZM2.05 12.55h4.15v4.15h-4.15ZM7.30 12.55h4.15v4.15h-4.15ZM17.80 12.55h4.15v4.15h-4.15ZM2.05 17.80h4.15v4.15h-4.15ZM17.80 17.80h4.15v4.15h-4.15Z"/>`,
   devin: `<rect x="4.7" y="3.35" width="8.1" height="17.3" rx="4.05" fill="currentColor" stroke="none"/><rect x="9.3" y="8.55" width="10.5" height="6.9" rx="3.45" fill="currentColor" stroke="none"/>`,
@@ -16010,8 +16029,12 @@ function renderAgents(d) {
   const html = !tools.length
     ? (hasGrokBot ? "" : `<div class="empty">暂无本地会话数据</div>`)
     : tools.map(t => {
-        const share = Math.round((t.tokens / grand) * 100);
+        const activityOnly = !!t.activity_only;
+        const share = activityOnly ? 0 : Math.round((t.tokens / grand) * 100);
         const accent = t.tool === "grok" ? "var(--grok-accent)" : t.tool === "qoder" ? "var(--qoder-accent)" : esc(t.accent || "#6B7280");
+        const modelSummary = activityOnly
+          ? ((t.activity_models || []).slice(0, 2).join(" · ") || "—")
+          : "";
 
         // Semantic tones for instant numeric scannability
         const tpsTone = t.tps == null ? "tone-muted" : t.tps >= 70 ? "tone-good" : t.tps < 25 ? "tone-warn" : "";
@@ -16120,15 +16143,18 @@ function renderAgents(d) {
           </div>`;
         }
 
-        return `<div class="agent-item agent-usage" style="--tool-ink:${accent}" data-tool="${esc(t.tool)}">
-          <div class="agent-top">
-            ${renderAgentIdentity(t.label, t.quota, t.tool)}
-            <span class="agent-vol">
-              <span class="agent-vol-num">${splitNumUnit(fmtNum(t.tokens))}</span>
-              <span class="agent-share-pill" style="color:${accent}">${share}%</span>
-            </span>
+        const volHtml = activityOnly
+          ? `<span class="agent-vol-num">${fmtNum(t.requests)}<em class="u">条消息</em></span>`
+          : `<span class="agent-vol-num">${splitNumUnit(fmtNum(t.tokens))}</span>
+            <span class="agent-share-pill" style="color:${accent}">${share}%</span>`;
+        const statsHtml = activityOnly
+          ? `<div class="agent-stats" title="本地 Grok Build 会话记录（无 Token 用量）">
+            <div class="stat-cell"><span class="stat-lbl">消息</span><strong class="stat-val">${fmtNum(t.requests)}</strong></div>
+            <div class="stat-cell"><span class="stat-lbl">会话</span><strong class="stat-val">${fmtNum(t.sessions)}</strong></div>
+            <div class="stat-cell" style="grid-column: span 2"><span class="stat-lbl">模型</span><strong class="stat-val" title="${esc(modelSummary)}">${esc(modelSummary)}</strong></div>
           </div>
-          <div class="agent-stats">
+          <div class="grokbot-meta" title="Grok Build 本地未记录 Token 用量">本地无 Token 计数 · 仅统计消息与会话</div>`
+          : `<div class="agent-stats">
             <div class="stat-cell">
               <span class="stat-lbl" title="速度"><span aria-hidden="true">速</span><span class="agent-label-full">速度</span></span>
               <strong class="stat-val ${tpsTone}"${t.tool === "mcode" && t.tps == null ? mcodeSpeedNote : ""}>${tpsHtml}</strong>
@@ -16145,8 +16171,15 @@ function renderAgents(d) {
               <span class="stat-lbl" title="费用"><span aria-hidden="true">费</span><span class="agent-label-full">费用</span></span>
               <strong class="stat-val ${costTone}">${costHtml}</strong>
             </div>
+          </div>`;
+
+        return `<div class="agent-item agent-usage" style="--tool-ink:${accent}" data-tool="${esc(t.tool)}">
+          <div class="agent-top">
+            ${renderAgentIdentity(t.label, t.quota, t.tool)}
+            <span class="agent-vol">${volHtml}</span>
           </div>
-          ${quotaHtml || blankPeekMarkup()}
+          ${statsHtml}
+          ${activityOnly ? "" : (quotaHtml || blankPeekMarkup())}
         </div>`;
       }).join("");
 
