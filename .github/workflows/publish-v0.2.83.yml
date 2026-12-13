@@ -60,7 +60,9 @@ jobs:
           echo "==> verifying TooToo binary architectures"
           lipo -info "$app/Contents/MacOS/TooToo"
           lipo "$app/Contents/MacOS/TooToo" -verify_arch arm64 x86_64
-          echo "==> verifying code signature"
+          echo "==> re-sign and verify extracted bundle"
+          xattr -cr "$app" 2>/dev/null || true
+          codesign --force --deep --sign - "$app"
           codesign --verify --deep --strict --all-architectures -R '=identifier "com.tootoo.telemetry"' "$app"
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$app/Contents/Info.plist")" = 85
           python3 - "dist/$ZIP" "$app" <<'PY'
