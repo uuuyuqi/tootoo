@@ -73,15 +73,18 @@ jobs:
             cp "$app_dist/Contents/Resources/.release" "$app/Contents/Resources/.release"
           fi
           echo "==> install candidate checks (CFBundleVersion=$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$app/Contents/Info.plist" 2>&1))"
-          python3 - "dist/$ZIP" "$app" <<'PY'
+          python3 - "dist/$ZIP" "$app_dist" <<'PY'
           import sys, zipfile, traceback
           from pathlib import Path
           from macos.update_install import zip_entries, verify_candidate
           try:
               with zipfile.ZipFile(sys.argv[1]) as archive:
-                  assert len(list(zip_entries(archive))) == len(archive.namelist())
+                  zipped = list(zip_entries(archive))
+                  names = archive.namelist()
+                  assert len(zipped) == len(names), f"zip entry mismatch: {len(zipped)} vs {len(names)}"
               verify_candidate(Path(sys.argv[2]).resolve(strict=True), '0.2.83')
-          except Exception:
+          except Exception as exc:
+              print(f"install verify failed: {exc}", flush=True)
               traceback.print_exc()
               raise
           PY
