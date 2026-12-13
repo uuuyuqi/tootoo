@@ -6222,14 +6222,12 @@
     gap: 5px;
   }
 
-  .tag {
-    display: inline-block;
-    font-size: 9px;
-    font-weight: 700;
-    padding: 1px 5px;
-    border-radius: 2px;
-    letter-spacing: 0.04em;
-    color: #fff;
+  .model-tools {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    line-height: 0;
   }
 
   .race-track {
@@ -9320,12 +9318,14 @@
     border-color: var(--border-strong);
     background: color-mix(in srgb, var(--surface-2) 60%, var(--bg-subtle));
   }
-  .tag {
-    border-radius: 4px;
-    padding: 1.5px 5.5px;
-    font-size: 8.5px;
-    font-weight: 700;
-    letter-spacing: 0.03em;
+  table.tape thead th.tape-tool,
+  table.tape tbody td.tape-tool {
+    text-align: center;
+    width: 1%;
+    white-space: nowrap;
+  }
+  table.tape tbody td.tape-tool {
+    vertical-align: middle;
   }
   .race-track {
     height: 5px;
@@ -10393,7 +10393,7 @@
             <thead>
               <tr>
                 <th>时间</th>
-                <th>工具</th>
+                <th class="tape-tool">工具</th>
                 <th>模型</th>
                 <th class="r hide-pop">输出</th>
                 <th class="r hide-pop">耗时</th>
@@ -14342,7 +14342,7 @@ function renderModelList(d) {
   el.innerHTML = list.slice(0, 12).map((m, idx) => {
     const primaryTool = m.tools[0] || "codex";
     const col = TOOL_COLORS[primaryTool] || "#6B7280";
-    const tags = m.tools.map(t => `<span class="tag" style="background:${TOOL_COLORS[t] || "#6B7280"}">${t === "antigravity" ? "AGY" : t.toUpperCase()}</span>`).join("");
+    const tags = m.tools.map(projectToolMark).join("");
 
     let primaryVal = "—";
     let primaryLbl = "";
@@ -14391,7 +14391,7 @@ function renderModelList(d) {
     return `<div class="model-row">
       <div style="min-width:0">
         <div class="model-name" title="${esc(m.model)}">${esc(m.model)}</div>
-        <div class="model-meta">${tags} <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${metaInline}</span></div>
+        <div class="model-meta"><span class="model-tools">${tags}</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">${metaInline}</span></div>
         <div class="pop-inline-bar">
           <div class="race-track" style="height:4.5px"><div class="${rbCls}" style="--d:${rbDelay}ms;width:${barWidth}%;background:${barCol}"></div></div>
         </div>
@@ -16335,7 +16335,7 @@ function renderTape(d) {
     if (isNew) hasNew = true;
     return `<tr class="${isNew ? "is-new-call" : ""}">
       <td style="color:var(--muted)">${esc(tShort)}</td>
-      <td><span class="tag" style="background:${esc(c.accent)}">${esc(c.tool_short)}</span></td>
+      <td class="tape-tool">${projectToolMark(c.tool)}</td>
       <td title="${esc(c.model)}">${esc(mShort)}</td>
       <td class="r hide-pop">${c.out.toLocaleString()}</td>
       <td class="r hide-pop" style="color:var(--muted)">${c.gen != null ? c.gen.toFixed(1) + "s" : "—"}</td>
