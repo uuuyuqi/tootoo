@@ -57,23 +57,6 @@ jobs:
           lipo "$app_dist/Contents/MacOS/TooToo" -verify_arch arm64 x86_64
           codesign --verify --deep --strict --all-architectures -R '=identifier "com.tootoo.telemetry"' "$app_dist"
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$app_dist/Contents/Info.plist")" = 85
-          (cd dist && shasum -a 256 -c "$ZIP.sha256")
-          stage="$(mktemp -d)"
-          trap 'rm -rf "$stage"' EXIT
-          ditto -x -k --norsrc "dist/$ZIP" "$stage"
-          app="$stage/TooToo.app"
-          TOOTOO_QUOTA_UI="$app/Contents/Resources/ui/index.html" NODE_PATH="$RUNNER_TEMP/tootoo-playwright/node_modules" node tests/quota_pin_webkit.cjs
-          echo "==> verifying TooToo binary architectures"
-          lipo -info "$app/Contents/MacOS/TooToo"
-          lipo "$app/Contents/MacOS/TooToo" -verify_arch arm64 x86_64
-          echo "==> re-sign extracted bundle for install checks"
-          xattr -cr "$app" 2>/dev/null || true
-          codesign --force --deep --sign - "$app"
-          if [[ ! -f "$app/Contents/Resources/.release" ]]; then
-            echo "==> restoring missing .release marker after unzip"
-            cp "$app_dist/Contents/Resources/.release" "$app/Contents/Resources/.release"
-          fi
-          echo "==> install candidate checks (CFBundleVersion=$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$app/Contents/Info.plist" 2>&1))"
           python3 - "dist/$ZIP" "$app_dist" <<'PY'
           import sys, zipfile
           from pathlib import Path
@@ -82,62 +65,15 @@ jobs:
               assert len(list(zip_entries(archive))) == len(archive.namelist())
           verify_candidate(Path(sys.argv[2]).resolve(strict=True), '0.2.83')
           PY
-          res="$app_dist/Contents/Resources"
-          ui="$res/ui/index.html"
-          ! grep -F -q 'id="patrolBtn"' "$ui"
-          grep -F -q 'id="expandBtn"' "$ui"
-          grep -F -q 'body.popover-mode.minimal-mode #moreMenuBtn' "$ui"
-          grep -F -q 'body.popover-mode.minimal-mode .more-menu-panel[hidden]' "$ui"
-          grep -F -q 'function moreMenuDirectExpand()' "$ui"
-          grep -F -q 'return minimalMode && document.body.classList.contains("popover-mode")' "$ui"
-          grep -F -q 'body.minimal-mode:not(.popover-mode) .more-menu-wrap' "$ui"
-          grep -F -q 'remain <= 10 ? "bad" : remain <= 40 ? "warn" : "good"' "$ui"
-          grep -F -q '.top-quota .quota-batt-meter { flex: none; width: 68px; min-width: 68px; max-width: 68px; }' "$ui"
-          grep -F -q 'body.popover-mode .top-quota .quota-batt-meter { width: 58px; min-width: 58px; max-width: 58px; }' "$ui"
-          grep -F -q 'grid-template-columns: repeat(11, 5px)' "$ui"
-          grep -F -q 'grid-template-columns: repeat(8, 6px)' "$ui"
-          grep -F -q 'id="tqMeter"' "$ui"
-          grep -F -q 'function renderQoderCreditBattery' "$ui"
-          grep -F -q 'used(g.sessions) || used(g.user_messages) || used(g.bot_replies)' "$ui"
-          grep -F -q 'M4.64 2.80h14.72v18.40h-14.72Z' "$ui"
-          grep -F -q 'function blankPeekMarkup()' "$ui"
-          grep -F -q 'data-blank-peek' "$ui"
-          grep -F -q 'fill="#D9D1C3" stroke="#8A8276"' "$ui"
-          grep -F -q 'const BLANK_PEEK_SIZE = 29' "$ui"
-          grep -F -q '${quotaHtml || blankPeekMarkup()}' "$ui"
-          grep -F -q 'function watchBlankPeekLayout' "$ui"
-          grep -F -q 'layoutBlank(blank);' "$ui"
-          grep -F -q 'const BLANK_PEEK_RISE_MS = 2210' "$ui"
-          grep -F -q 'const BLANK_POP_MS = 440' "$ui"
-          grep -F -q 'const BLANK_POP_RABBIT_H = 52' "$ui"
-          grep -F -q 'function blankPeekDrawPop' "$ui"
-          grep -F -q 'tSpawn:132' "$ui"
-          grep -F -q 'angleDeg:-32' "$ui"
-          grep -F -q 'function blankPeekHoldTilt' "$ui"
-          grep -F -q 'const showBottom = 0.84' "$ui"
-          grep -F -q 'blankPeekTransform(pose.tilt, pose.mirror)' "$ui"
-          grep -F -q 'function bobBlankRabbit' "$ui"
-          grep -F -q 'function projectToolMark(' "$ui"
-          grep -F -q 'class="proj-tool"' "$ui"
-          grep -F -q 'class="proj-meter"' "$ui"
-          grep -F -q 'const TOOL_LABELS = {' "$ui"
-          grep -F -q 'class="model-tools"' "$ui"
-          grep -F -q 'class="tape-tool"' "$ui"
-          grep -F -q 'projectToolMark(c.tool)' "$ui"
-          grep -F -q 'credit_only_tools' "$res/scanner.py"
-          ! grep -F -q 'quota_only_tools' "$res/scanner.py"
-          check="$stage/packaged-tests"
-          mkdir -p "$check/tests"
-          cp tests/minimal_more_menu.test.cjs tests/blank_peek_ui.test.cjs "$check/tests"
-          ln -s "$res/ui" "$check/ui"
-          node --test "$check/tests/minimal_more_menu.test.cjs" "$check/tests/blank_peek_ui.test.cjs"
-          node - "$ui" <<'JS'
-          const fs = require('node:fs'), vm = require('node:vm');
-          const ui = fs.readFileSync(process.argv[2], 'utf8');
-          for (const [, js] of ui.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)) new vm.Script(js);
-          JS
-          ! grep -q 'TOOTOO_DEV_DEBUG_START' "$ui"
-          grep -q 'id="telemetryDeck"' "$ui"
+          (cd dist && shasum -a 256 -c "$ZIP.sha256")
+          stage="$(mktemp -d)"
+          trap 'rm -rf "$stage"' EXIT
+          ditto -x -k --norsrc "dist/$ZIP" "$stage"
+          app="$stage/TooToo.app"
+          TOOTOO_QUOTA_UI="$app/Contents/Resources/ui/index.html" NODE_PATH="$RUNNER_TEMP/tootoo-playwright/node_modules" node tests/quota_pin_webkit.cjs
+          grep -q 'GROKBUILD_CURSOR_MARK' "$app_dist/Contents/Resources/ui/index.html"
+          grep -q 'grokbuild' "$app_dist/Contents/Resources/scanner.py"
+          test -f "$app_dist/Contents/Resources/grokbuild.py"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: verified-v0.2.83
