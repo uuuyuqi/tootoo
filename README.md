@@ -6,7 +6,7 @@
 
 **零外部依赖的本地 AI 编程遥测控制台 · macOS 原生菜单栏小兔桌宠**
 
-实时追踪 18 款 AI 编程工具的 Token 用量、输出速度（TPS）、首字延迟（TTFT）、缓存命中率、剩余额度与估算费用。<br/>
+实时追踪 19 款 AI 编程工具的 Token 用量、输出速度（TPS）、首字延迟（TTFT）、缓存命中率、剩余额度与估算费用。<br/>
 纯本地只读扫描 · 零代理零侵入 · 写代码养一只会进化的菜单栏小兔。
 
 [![macOS 13+](https://img.shields.io/badge/macOS-13%2B%20(Apple%20Silicon%20%26%20Intel)-181715?style=flat-square&logo=apple&logoColor=white)](https://github.com/uuuyuqi/tootoo/releases)
@@ -106,7 +106,7 @@ brew upgrade --cask tootoo
 
 ### 方式二：下载 GitHub Release 安装包
 
-1. 前往 [**Releases**](https://github.com/uuuyuqi/tootoo/releases) 下载最新版 `TooToo-v0.2.82-macos-universal.zip`。
+1. 前往 [**Releases**](https://github.com/uuuyuqi/tootoo/releases) 下载最新版 `TooToo-v0.2.83-macos-universal.zip`。
 2. 解压后将 `TooToo.app` 拖入 `/Applications`。
 3. 此安装包使用 ad-hoc 签名，未经过 Apple 公证。首次安装或手动替换时，macOS 仍可能提示无法验证开发者。
 
@@ -123,7 +123,7 @@ open /Applications/TooToo.app
 
 ---
 
-## 支持 18 款本地 AI 编程工具
+## 支持 19 款本地 AI 编程工具
 
 TooToo 启动后自动发现本机已安装工具的会话记录，零配置开箱即用：
 
@@ -133,7 +133,7 @@ TooToo 启动后自动发现本机已安装工具的会话记录，零配置开�
 | **Gemini CLI** | **GitHub Copilot CLI** | **Devin CLI** | **Cline / Roo** |
 | **Qwen Code** | **Kimi Code** | **MiMoCode** | **Qoder CLI** |
 | **Factory Droid** | **Grok CLI** | **Hermes** | **Oh My Pi (OMP)** |
-| **Pi** | **MiniMax Code (mcode)** | | |
+| **Pi** | **MiniMax Code (mcode)** | **Grok Build** | |
 
 Qoder CLI 继续从 `~/.qoder/projects` 的本地日志展示所选时段的已耗积分。支持额度查询且已登录的官方 CLI 会把套餐、加购和组织余额合成一行剩余积分，无需填写 Key；旧版、未登录或查询不可用时只显示本地统计，不推算余额。可设置 `TOOTOO_QODER_QUOTA=off` 禁用后台余额读取。
 
@@ -173,6 +173,10 @@ MiniMax Code 默认只读 `~/.minimax/v2/sqlite/runtime-state.sqlite` 的本地�
 
 - Codex 优先保留本地日志已有的有效额度。近期使用过且日志没有可用额度时，macOS 应用才会从标准 Homebrew 位置启动 Codex，后台只向当前 Codex CLI 账号读取额度，不合并不同来源的窗口。
 - Codex 和 AGY 都默认按条件自动读取；设置仅显示来源，不重复显示额度列表。旧版明确保存的 AGY 关闭状态会保留。管理员可为应用进程设置 `TOOTOO_AGY_CLI=off` 或 `TOOTOO_CODEX_QUOTA_AUTO=off`，禁用新的后台读取。
+
+### v0.2.83 更新
+
+- 新增 **Grok Build** 独立工具：读取本机 `~/.grok/agent-host-daemon` 的会话与消息活动；本地没有 Token 计数时不编造用量，以消息数与会话展示。使用圆角 Cursor 立方体图标，与 Grok CLI、Grok Bot 分开筛选。
 
 ### v0.2.82 更新
 
