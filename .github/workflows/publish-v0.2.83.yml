@@ -74,21 +74,25 @@ jobs:
             cp "$app_dist/Contents/Resources/.release" "$app/Contents/Resources/.release"
           fi
           echo "==> install candidate checks (CFBundleVersion=$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$app/Contents/Info.plist" 2>&1))"
-          python3 - "dist/$ZIP" "$app_dist" <<'PY'
+          echo "==> python install verification"
+          pylog="$(mktemp)"
+          if ! python3 - "dist/$ZIP" "$app_dist" >"$pylog" 2>&1 <<'PY'
           import sys, zipfile, traceback
           from pathlib import Path
           from macos.update_install import zip_entries, verify_candidate
-          try:
-              with zipfile.ZipFile(sys.argv[1]) as archive:
-                  zipped = list(zip_entries(archive))
-                  names = archive.namelist()
-                  assert len(zipped) == len(names), f"zip entry mismatch: {len(zipped)} vs {len(names)}"
-              verify_candidate(Path(sys.argv[2]).resolve(strict=True), '0.2.83')
-          except Exception as exc:
-              print(f"install verify failed: {exc}", flush=True)
-              traceback.print_exc()
-              raise
+          with zipfile.ZipFile(sys.argv[1]) as archive:
+              zipped = list(zip_entries(archive))
+              names = archive.namelist()
+              print(f"zip entries {len(zipped)} namelist {len(names)}")
+              assert len(zipped) == len(names)
+          verify_candidate(Path(sys.argv[2]).resolve(strict=True), '0.2.83')
+          print("verify_candidate ok")
           PY
+          then
+            cat "$pylog"
+            exit 1
+          fi
+          cat "$pylog"
           res="$app/Contents/Resources"
           ui="$res/ui/index.html"
           ! grep -F -q 'id="patrolBtn"' "$ui"
@@ -107,7 +111,7 @@ jobs:
           grep -F -q 'function renderQoderCreditBattery' "$ui"
           grep -F -q 'used(g.sessions) || used(g.user_messages) || used(g.bot_replies)' "$ui"
           grep -F -q 'M4.64 2.80h14.72v18.40h-14.72Z' "$ui"
-          ! grep -F -q 'x="5.35"' "$ui"
+          if grep -F -q 'x="5.35"' "$ui"; then echo "legacy pi icon attribute still present"; exit 1; fi
           grep -F -q 'function blankPeekMarkup()' "$ui"
           grep -F -q 'data-blank-peek' "$ui"
           grep -F -q 'fill="#D9D1C3" stroke="#8A8276"' "$ui"
