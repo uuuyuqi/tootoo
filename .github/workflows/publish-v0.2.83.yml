@@ -57,7 +57,10 @@ jobs:
           ditto -x -k "dist/$ZIP" "$stage"
           app="$stage/TooToo.app"
           TOOTOO_QUOTA_UI="$app/Contents/Resources/ui/index.html" NODE_PATH="$RUNNER_TEMP/tootoo-playwright/node_modules" node tests/quota_pin_webkit.cjs
+          echo "==> verifying TooToo binary architectures"
+          lipo -info "$app/Contents/MacOS/TooToo"
           lipo "$app/Contents/MacOS/TooToo" -verify_arch arm64 x86_64
+          echo "==> verifying code signature"
           codesign --verify --deep --strict --all-architectures -R '=identifier "com.tootoo.telemetry"' "$app"
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$app/Contents/Info.plist")" = 85
           python3 - "dist/$ZIP" "$app" <<'PY'
@@ -111,6 +114,10 @@ jobs:
           grep -F -q 'class="model-tools"' "$ui"
           grep -F -q 'class="tape-tool"' "$ui"
           grep -F -q 'projectToolMark(c.tool)' "$ui"
+          test -f "$res/grokbuild.py"
+          grep -F -q 'grokbuild' "$res/scanner.py"
+          grep -F -q 'GROKBUILD_CURSOR_MARK' "$ui"
+          grep -F -q 'M10.3 3.2' "$ui"
           grep -F -q 'credit_only_tools' "$res/scanner.py"
           ! grep -F -q 'quota_only_tools' "$res/scanner.py"
           check="$stage/packaged-tests"
