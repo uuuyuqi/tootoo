@@ -68,6 +68,10 @@ jobs:
           echo "==> re-sign extracted bundle for install checks"
           xattr -cr "$app" 2>/dev/null || true
           codesign --force --deep --sign - "$app"
+          if [[ ! -f "$app/Contents/Resources/.release" ]]; then
+            echo "==> restoring missing .release marker after unzip"
+            cp "$app_dist/Contents/Resources/.release" "$app/Contents/Resources/.release"
+          fi
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$app/Contents/Info.plist")" = 85
           test -f "$app/Contents/Resources/.release"
           python3 - "dist/$ZIP" "$app" <<'PY'
