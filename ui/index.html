@@ -9385,6 +9385,41 @@
     background: var(--bg-subtle);
     padding: 9px 11px;
   }
+  .proj-card,
+  .proj-list,
+  .proj-row,
+  .proj-meter,
+  .proj-tools { min-width: 0; }
+  .proj-card { max-width: 100%; }
+  .proj-meter {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .proj-meter > .race-track { min-width: 28px; }
+  .proj-tools {
+    display: flex;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    align-content: center;
+    gap: 4px;
+    line-height: 0;
+  }
+  .proj-tool {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 13px;
+    height: 13px;
+  }
+  .proj-tool svg {
+    display: block;
+    width: 13px;
+    height: 13px;
+  }
 
   /* 9. Modals, Boot Loader & Popover Footer */
   .evo-backdrop {
@@ -10407,7 +10442,7 @@
       </div>
 
       <!-- Projects Leaderboard -->
-      <div class="card" data-pop-panel="rhythm">
+      <div class="card proj-card" data-pop-panel="rhythm">
         <div class="card-head">
           <span class="kicker">工作区消耗排行</span>
           <span class="pill">本地目录</span>
@@ -13104,6 +13139,27 @@ const TOOL_COLORS = {
   mimocode: "#B45309",
   mcode: "#E72A51",
   cline: "#BE123C",
+};
+
+const TOOL_LABELS = {
+  antigravity: "Antigravity (agy)",
+  codex: "Codex CLI",
+  omp: "Oh My Pi",
+  pi: "Pi",
+  devin: "Devin CLI",
+  qoder: "Qoder CLI",
+  copilot: "Copilot CLI",
+  droid: "Factory Droid",
+  opencode: "OpenCode",
+  grok: "Grok CLI",
+  claude: "Claude Code",
+  gemini: "Gemini CLI",
+  hermes: "Hermes",
+  qwencode: "Qwen Code",
+  kimicode: "Kimi Code",
+  mimocode: "MiMoCode",
+  mcode: "MiniMax Code",
+  cline: "Cline / Roo",
 };
 
 function fmtNum(n) {
@@ -16299,6 +16355,12 @@ function renderTape(d) {
   if (newestTs > lastSeenCallTs) lastSeenCallTs = newestTs;
 }
 
+function projectToolMark(tool) {
+  const name = TOOL_LABELS[tool] || (tool === "antigravity" ? "AGY" : String(tool).toUpperCase());
+  const color = tool === "qoder" ? "var(--qoder-accent)" : (TOOL_COLORS[tool] || "#6B7280");
+  return `<span class="proj-tool" data-tool="${esc(tool)}" role="img" title="${esc(name)}" aria-label="${esc(name)}" style="color:${esc(color)}">${harnessIcon(tool, false, 13)}</span>`;
+}
+
 function renderProjects(d) {
   const el = document.getElementById("projList");
   const projs = d.projects || [];
@@ -16309,7 +16371,7 @@ function renderProjects(d) {
   const maxT = Math.max(1, projs[0].tokens);
   el.innerHTML = projs.slice(0, 8).map((p, idx) => {
     const pct = Math.max(4, Math.round((p.tokens / maxT) * 100));
-    const tags = p.tools.map(t => `<span class="tag" style="background:${TOOL_COLORS[t] || "#6B7280"}">${t === "antigravity" ? "AGY" : t.toUpperCase()}</span>`).join(" ");
+    const tools = (p.tools || []).map(projectToolMark).join("");
     const rbCls = shouldAnimateCharts ? "race-bar sprint" : "race-bar";
     return `<div class="proj-row">
       <div class="proj-top">
@@ -16317,9 +16379,9 @@ function renderProjects(d) {
         <span>${fmtNum(p.tokens)} · ${fmtCost(p.cost)}</span>
       </div>
       <div class="proj-path" title="${esc(p.path)}">${esc(p.path)}</div>
-      <div style="display:flex;align-items:center;gap:8px">
+      <div class="proj-meter">
         <div class="race-track" style="flex:1;height:4.5px"><div class="${rbCls}" style="--d:${idx * 26}ms;width:${pct}%;background:var(--teal)"></div></div>
-        ${tags}
+        <span class="proj-tools">${tools}</span>
       </div>
     </div>`;
   }).join("");
