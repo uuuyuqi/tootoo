@@ -59,7 +59,7 @@ jobs:
           (cd dist && shasum -a 256 -c "$ZIP.sha256")
           stage="$(mktemp -d)"
           trap 'rm -rf "$stage"' EXIT
-          ditto -x -k "dist/$ZIP" "$stage"
+          ditto -x -k --norsrc "dist/$ZIP" "$stage"
           app="$stage/TooToo.app"
           TOOTOO_QUOTA_UI="$app/Contents/Resources/ui/index.html" NODE_PATH="$RUNNER_TEMP/tootoo-playwright/node_modules" node tests/quota_pin_webkit.cjs
           echo "==> verifying TooToo binary architectures"
@@ -69,13 +69,18 @@ jobs:
           xattr -cr "$app" 2>/dev/null || true
           codesign --force --deep --sign - "$app"
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$app/Contents/Info.plist")" = 85
+          test -f "$app/Contents/Resources/.release"
           python3 - "dist/$ZIP" "$app" <<'PY'
-          import sys, zipfile
+          import sys, zipfile, traceback
           from pathlib import Path
           from macos.update_install import zip_entries, verify_candidate
-          with zipfile.ZipFile(sys.argv[1]) as archive:
-              assert len(list(zip_entries(archive))) == len(archive.namelist())
-          verify_candidate(Path(sys.argv[2]).resolve(strict=True), '0.2.83')
+          try:
+              with zipfile.ZipFile(sys.argv[1]) as archive:
+                  assert len(list(zip_entries(archive))) == len(archive.namelist())
+              verify_candidate(Path(sys.argv[2]).resolve(strict=True), '0.2.83')
+          except Exception:
+              traceback.print_exc()
+              raise
           PY
           res="$app/Contents/Resources"
           ui="$res/ui/index.html"
