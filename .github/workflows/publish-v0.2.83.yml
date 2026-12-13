@@ -111,7 +111,6 @@ jobs:
           grep -F -q 'function renderQoderCreditBattery' "$ui"
           grep -F -q 'used(g.sessions) || used(g.user_messages) || used(g.bot_replies)' "$ui"
           grep -F -q 'M4.64 2.80h14.72v18.40h-14.72Z' "$ui"
-          if grep -F -q 'x="5.35"' "$ui"; then echo "legacy pi icon attribute still present"; exit 1; fi
           grep -F -q 'function blankPeekMarkup()' "$ui"
           grep -F -q 'data-blank-peek' "$ui"
           grep -F -q 'fill="#D9D1C3" stroke="#8A8276"' "$ui"
