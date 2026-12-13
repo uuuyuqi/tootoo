@@ -669,7 +669,7 @@ TOOL_META = {
     "droid": {"label": "Factory Droid", "short": "DROID", "accent": "#EA580C"},
     "opencode": {"label": "OpenCode", "short": "OPENCODE", "accent": "#D97706"},
     "grok": {"label": "Grok CLI", "short": "GROK", "accent": "#28282E"},
-    "grokbuild": {"label": "Grok Build", "short": "BUILD", "accent": "#5B53CE"},
+    "grokbuild": {"label": "Grok Build", "short": "BUILD", "accent": "#2A2A30"},
     "claude": {"label": "Claude Code", "short": "CLAUDE", "accent": "#D97757"},
     "gemini": {"label": "Gemini CLI", "short": "GEMINI", "accent": "#7C3AED"},
     "hermes": {"label": "Hermes", "short": "HERMES", "accent": "#0891B2"},
@@ -4692,6 +4692,10 @@ def build_telemetry(
             "ttft": round(ttft, 2) if ttft is not None else None,
             "tps": tps,
             "cost": round(rc_cost, 4),
+            **({
+                "activity_only": True,
+                "activity_role": ev.get("activity_role"),
+            } if ev.get("tool") == "grokbuild" or ev.get("activity_only") else {}),
         })
 
     # Projects

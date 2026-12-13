@@ -27,6 +27,7 @@
     --quota-short: #5660b8;
     --violet: #7c4dff;
     --grok-accent: #2c2c33;
+    --grokbuild-accent: #2a2a30;
     --qoder-accent: #171614;
     --good: #0f8b72;
     --warn: #c97a10;
@@ -63,6 +64,7 @@
     --quota-short: #8d95eb;
     --violet: #a78bfa;
     --grok-accent: #a6a7b2;
+    --grokbuild-accent: #e8e8ed;
     --qoder-accent: #f3f3f3;
     --good: #22c4a0;
     --warn: #f0a32a;
@@ -7298,12 +7300,16 @@
   /* Grok Build (agent-host-daemon) has local activity but no token meters. */
   body.grokbuild-view .hero-grid,
   body.grokbuild-view #topQuota,
-  body.grokbuild-view #popTabs,
-  body.grokbuild-view .deck .col > .card:not(.agent-breakdown),
-  body.grokbuild-view:not(.popover-mode) .deck > .col:first-child,
-  body.grokbuild-view.popover-mode .deck > .col:last-child { display: none; }
-  body.grokbuild-view .deck { grid-template-columns: minmax(0, 1fr); }
-  body.grokbuild-view.popover-mode #agentCardPop { display: block; }
+  body.grokbuild-view #popTabs { display: none; }
+  body.grokbuild-view .deck .card[data-pop-panel="overview"]:not(.agent-breakdown),
+  body.grokbuild-view .deck .card[data-pop-panel="rhythm"],
+  body.grokbuild-view .deck > .col:last-child > .card[data-pop-panel="speed"] { display: none; }
+  body.grokbuild-view.popover-mode[data-pop-tab="overview"] .card.grokbuild-activity-panel { display: block; }
+  body.grokbuild-view #modelSortTabs button[data-sort="tps"],
+  body.grokbuild-view #modelSortTabs button[data-sort="ttft_p50"],
+  body.grokbuild-view #modelSortTabs button[data-sort="cost"] { display: none; }
+  body.grokbuild-view .tape th.r.hide-pop,
+  body.grokbuild-view .tape td.r.hide-pop { display: none; }
   .agent-item[data-tool="grokbuild"] .agent-stats { grid-template-columns: repeat(4, 1fr); }
 
   body.popover-mode .model-row {
@@ -8674,6 +8680,7 @@
   .quota-detail-icon { display:grid; place-items:center; flex:0 0 33px; height:33px; border-radius:9px;
     color:var(--ink-soft); background:var(--surface); border:1px solid var(--border); box-shadow:var(--shadow); }
   .quota-detail-icon[data-harness-icon="qoder"] { color: var(--qoder-accent); }
+  .quota-detail-icon[data-harness-icon="grokbuild"] { color: var(--grokbuild-accent); }
   .quota-detail-caption { color:var(--ink-soft); font-size:10px; margin:3px 0 0; }
   .quota-detail-heading { display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin:14px 2px 8px; }
   .quota-detail-heading h4 { font-size:13px; color:var(--ink); margin:0; }
@@ -10381,7 +10388,7 @@
       </div>
 
       <!-- Model Velocity Leaderboard -->
-      <div class="card" data-pop-panel="speed">
+      <div class="card grokbuild-activity-panel" data-pop-panel="speed">
         <div class="card-head">
           <span class="kicker">模型排行</span>
           <div class="sort-tabs" id="modelSortTabs">
@@ -10395,7 +10402,7 @@
       </div>
 
       <!-- Recent Live Calls Tape (flows directly below Model Leaderboard on desktop) -->
-      <div class="card" data-pop-panel="live">
+      <div class="card grokbuild-activity-panel" data-pop-panel="live">
         <div class="card-head">
           <span class="kicker">实时调用流水（最新 40 条）</span>
           <span class="pill" id="updatedPill"><span class="live-dot" id="liveDot"></span>更新于 —</span>
@@ -13143,7 +13150,7 @@ const TOOL_COLORS = {
   droid: "#EA580C",
   opencode: "#D97706",
   grok: "var(--grok-accent)",
-  grokbuild: "#5B53CE",
+  grokbuild: "var(--grokbuild-accent)",
   claude: "#D97757",
   gemini: "#7C3AED",
   hermes: "#0891B2",
@@ -13817,7 +13824,7 @@ function renderToolChips(d) {
   for (const t of d.available_tools) {
     const active = state.tool === t.tool ? "active" : "";
     const lbl = isPopover ? t.short : t.label;
-    const accent = t.tool === "grok" ? "var(--grok-accent)" : t.tool === "qoder" ? "var(--qoder-accent)" : esc(t.accent || "#6B7280");
+    const accent = esc(harnessToolAccent(t.tool, t.accent || "#6B7280"));
     const chipMetric = t.activity_only ? fmtNum(t.requests) : fmtNum(t.tokens);
     html += `<button class="chip ${active}" data-tool="${esc(t.tool)}">
       <span class="mark" style="color:${accent}" aria-hidden="true">${harnessIcon(t.tool, false, 13)}</span>
@@ -14341,15 +14348,20 @@ function renderModelList(d) {
     return;
   }
 
-  const key = state.modelSort;
+  let key = state.modelSort;
+  if (grokBuildActivityView() && key !== "tokens") key = "tokens";
   list.sort((a, b) => {
     if (key === "ttft_p50") {
       const av = a.ttft_p50 ?? 9999, bv = b.ttft_p50 ?? 9999;
       return av - bv;
     }
+    if (grokBuildActivityView() && key === "tokens") {
+      return (b.requests ?? 0) - (a.requests ?? 0);
+    }
     return (b[key] ?? -1) - (a[key] ?? -1);
   });
 
+  const maxReq = Math.max(1, ...list.map(m => m.requests || 0));
   const maxTok = Math.max(1, ...list.map(m => m.tokens || 0));
   const maxTps = Math.max(10, ...list.map(m => m.tps || 0));
   const maxTtft = Math.max(1, ...list.map(m => m.ttft_p50 || 0));
@@ -14357,8 +14369,9 @@ function renderModelList(d) {
 
   el.innerHTML = list.slice(0, 12).map((m, idx) => {
     const primaryTool = m.tools[0] || "codex";
-    const col = TOOL_COLORS[primaryTool] || "#6B7280";
+    const col = harnessToolAccent(primaryTool, TOOL_COLORS[primaryTool]);
     const tags = m.tools.map(projectToolMark).join("");
+    const activityRow = modelUsesActivityMetrics(m);
 
     let primaryVal = "—";
     let primaryLbl = "";
@@ -14368,7 +14381,15 @@ function renderModelList(d) {
     let subLeft = "";
     let subRight = "";
 
-    if (key === "tokens") {
+    if (activityRow) {
+      primaryVal = fmtNum(m.requests);
+      primaryLbl = "消息数";
+      primaryCls = "speed-mid";
+      barPct = Math.round(((m.requests || 0) / maxReq) * 100);
+      barCol = col;
+      subLeft = `${m.requests || 0} 条消息`;
+      subRight = "无 Token 计数";
+    } else if (key === "tokens") {
       primaryVal = fmtNum(m.tokens);
       primaryLbl = "总用量";
       barPct = Math.round((m.tokens / maxTok) * 100);
@@ -14402,7 +14423,8 @@ function renderModelList(d) {
     const barWidth = Math.max(barPct > 0 ? 4 : 0, barPct);
     const rbCls = shouldAnimateCharts ? "race-bar sprint" : "race-bar";
     const rbDelay = Math.min(240, idx * 24);
-    const metaInline = key !== "cost" ? `${subLeft} · ${fmtCost(m.cost)}` : subLeft;
+    const metaInline = activityRow ? subLeft
+      : key !== "cost" ? `${subLeft} · ${fmtCost(m.cost)}` : subLeft;
 
     return `<div class="model-row">
       <div style="min-width:0">
@@ -14674,14 +14696,32 @@ function chooseQuotaBattery(pools, pinnedKey) {
 }
 
 const GROK_HARNESS_MARK = `<circle cx="11.15" cy="12.7" r="5.65"/><path d="M8.05 16.55 19.55 4.35"/>`;
-// Cursor / Grok Build desktop mark (also used for Codex CLI in this app).
-const CURSOR_HARNESS_MARK = `<path fill="currentColor" stroke="none" fill-rule="evenodd" transform="translate(12 12) scale(0.86) translate(-12 -12)" d="M8.086.457a6.105 6.105 0 013.046-.415c1.333.153 2.521.72 3.564 1.7a.117.117 0 00.107.029c1.408-.346 2.762-.224 4.061.366l.063.03.154.076c1.357.703 2.33 1.77 2.918 3.198.278.679.418 1.388.421 2.126a5.655 5.655 0 01-.18 1.631.167.167 0 00.04.155 5.982 5.982 0 011.578 2.891c.385 1.901-.01 3.615-1.183 5.14l-.182.22a6.063 6.063 0 01-2.934 1.851.162.162 0 00-.108.102c-.255.736-.511 1.364-.987 1.992-1.199 1.582-2.962 2.462-4.948 2.451-1.583-.008-2.986-.587-4.21-1.736a.145.145 0 00-.14-.032c-.518.167-1.04.191-1.604.185a5.924 5.924 0 01-2.595-.622 6.058 6.058 0 01-2.146-1.781c-.203-.269-.404-.522-.551-.821a7.74 7.74 0 01-.495-1.283 6.11 6.11 0 01-.017-3.064.166.166 0 00.008-.074.115.115 0 00-.037-.064 5.958 5.958 0 01-1.38-2.202 5.196 5.196 0 01-.333-1.589 6.915 6.915 0 01.188-2.132c.45-1.484 1.309-2.648 2.577-3.493.282-.188.55-.334.802-.438.286-.12.573-.22.861-.304a.129.129 0 00.087-.087A6.016 6.016 0 015.635 2.31C6.315 1.464 7.132.846 8.086.457zm-.804 7.85a.848.848 0 00-1.473.842l1.694 2.965-1.688 2.848a.849.849 0 001.46.864l1.94-3.272a.849.849 0 00.007-.854l-1.94-3.393zm5.446 6.24a.849.849 0 000 1.695h4.848a.849.849 0 000-1.696h-4.848z"/>`;
+// Cursor brand 2.5D cube (Icon Cube 2.5D), scaled to harness size.
+const GROKBUILD_CURSOR_MARK = `<g transform="translate(12 12) scale(0.0305) translate(-800 -500)"><path fill="currentColor" stroke="none" fill-opacity="0.42" d="M920.015 424.958L805.919 359.086C802.256 356.97 797.735 356.97 794.071 359.086L679.981 424.958C676.901 426.736 675 430.025 675 433.587V566.419C675 569.981 676.901 573.269 679.981 575.048L794.077 640.92C797.74 643.036 802.261 643.036 805.925 640.92L920.02 575.048C923.1 573.269 925.001 569.981 925.001 566.419V433.587C925.001 430.025 923.1 426.736 920.02 424.958H920.015Z"/><path fill="currentColor" stroke="none" d="M912.848 438.911L802.706 629.682C801.961 630.968 799.995 630.443 799.995 628.954V504.039C799.995 501.543 798.662 499.234 796.498 497.981L688.321 435.526C687.036 434.781 687.561 432.816 689.05 432.816H909.334C912.462 432.816 914.417 436.206 912.853 438.917H912.848V438.911Z"/></g>`;
+
+function grokBuildActivityView() {
+  return state.tool === "grokbuild";
+}
+
+function harnessToolAccent(tool, fallback) {
+  if (tool === "grok") return "var(--grok-accent)";
+  if (tool === "grokbuild") return "var(--grokbuild-accent)";
+  if (tool === "qoder") return "var(--qoder-accent)";
+  return fallback || TOOL_COLORS[tool] || "#6B7280";
+}
+
+function modelUsesActivityMetrics(m) {
+  if (grokBuildActivityView()) return true;
+  const tools = m && m.tools;
+  if (!Array.isArray(tools) || tools.length !== 1 || tools[0] !== "grokbuild") return false;
+  return !(Number(m.tokens) > 0);
+}
 
 // One monochrome mark per harness, same viewBox and weight. Quota details tile them; harnessIcon() is reusable elsewhere.
 const HARNESS_MARKS = {
   antigravity: `<path fill="currentColor" stroke="none" d="M3.2 19.1C4.1 15.2 5.8 10.2 7.6 6.8 8.8 4.55 10.35 3.3 12 3.3 13.65 3.3 15.2 4.55 16.4 6.8 18.2 10.2 19.9 15.2 20.8 19.1 19.6 20.65 17.5 19.1 16.05 16.75 14.45 14.1 13.3 12.75 12 12.75 10.7 12.75 9.55 14.1 7.95 16.75 6.5 19.1 4.4 20.65 3.2 19.1Z"/>`,
-  codex: CURSOR_HARNESS_MARK,
-  grokbuild: CURSOR_HARNESS_MARK,
+  codex: `<path fill="currentColor" stroke="none" fill-rule="evenodd" transform="translate(12 12) scale(0.86) translate(-12 -12)" d="M8.086.457a6.105 6.105 0 013.046-.415c1.333.153 2.521.72 3.564 1.7a.117.117 0 00.107.029c1.408-.346 2.762-.224 4.061.366l.063.03.154.076c1.357.703 2.33 1.77 2.918 3.198.278.679.418 1.388.421 2.126a5.655 5.655 0 01-.18 1.631.167.167 0 00.04.155 5.982 5.982 0 011.578 2.891c.385 1.901-.01 3.615-1.183 5.14l-.182.22a6.063 6.063 0 01-2.934 1.851.162.162 0 00-.108.102c-.255.736-.511 1.364-.987 1.992-1.199 1.582-2.962 2.462-4.948 2.451-1.583-.008-2.986-.587-4.21-1.736a.145.145 0 00-.14-.032c-.518.167-1.04.191-1.604.185a5.924 5.924 0 01-2.595-.622 6.058 6.058 0 01-2.146-1.781c-.203-.269-.404-.522-.551-.821a7.74 7.74 0 01-.495-1.283 6.11 6.11 0 01-.017-3.064.166.166 0 00.008-.074.115.115 0 00-.037-.064 5.958 5.958 0 01-1.38-2.202 5.196 5.196 0 01-.333-1.589 6.915 6.915 0 01.188-2.132c.45-1.484 1.309-2.648 2.577-3.493.282-.188.55-.334.802-.438.286-.12.573-.22.861-.304a.129.129 0 00.087-.087A6.016 6.016 0 015.635 2.31C6.315 1.464 7.132.846 8.086.457zm-.804 7.85a.848.848 0 00-1.473.842l1.694 2.965-1.688 2.848a.849.849 0 001.46.864l1.94-3.272a.849.849 0 00.007-.854l-1.94-3.393zm5.446 6.24a.849.849 0 000 1.695h4.848a.849.849 0 000-1.696h-4.848z"/>`,
+  grokbuild: GROKBUILD_CURSOR_MARK,
   omp: `<path stroke-width="2.05" stroke-linecap="square" stroke-linejoin="miter" d="M3.9 5.9h16.2M8.05 5.9v9.1M14.55 5.9v12.4"/>`,
   pi: `<path fill="currentColor" stroke="none" d="M2.05 2.05h4.15v4.15h-4.15ZM7.30 2.05h4.15v4.15h-4.15ZM12.55 2.05h4.15v4.15h-4.15ZM2.05 7.30h4.15v4.15h-4.15ZM12.55 7.30h4.15v4.15h-4.15ZM2.05 12.55h4.15v4.15h-4.15ZM7.30 12.55h4.15v4.15h-4.15ZM17.80 12.55h4.15v4.15h-4.15ZM2.05 17.80h4.15v4.15h-4.15ZM17.80 17.80h4.15v4.15h-4.15Z"/>`,
   devin: `<rect x="4.7" y="3.35" width="8.1" height="17.3" rx="4.05" fill="currentColor" stroke="none"/><rect x="9.3" y="8.55" width="10.5" height="6.9" rx="3.45" fill="currentColor" stroke="none"/>`,
@@ -16031,7 +16071,7 @@ function renderAgents(d) {
     : tools.map(t => {
         const activityOnly = !!t.activity_only;
         const share = activityOnly ? 0 : Math.round((t.tokens / grand) * 100);
-        const accent = t.tool === "grok" ? "var(--grok-accent)" : t.tool === "qoder" ? "var(--qoder-accent)" : esc(t.accent || "#6B7280");
+        const accent = esc(harnessToolAccent(t.tool, t.accent || "#6B7280"));
         const modelSummary = activityOnly
           ? ((t.activity_models || []).slice(0, 2).join(" · ") || "—")
           : "";
@@ -16359,21 +16399,24 @@ function renderTape(d) {
   const prevTop = lastSeenCallTs;
   const newestTs = calls[0] ? (calls[0].ts || 0) : 0;
   let hasNew = false;
+  const activityTape = grokBuildActivityView();
   tb.innerHTML = calls.map(c => {
+    const activityRow = activityTape || c.tool === "grokbuild" || c.activity_only;
     const tpsCls = c.tps == null ? "" : c.tps >= 70 ? "speed-fast" : c.tps < 25 ? "speed-slow" : "speed-mid";
     const ttftCls = c.ttft == null ? "" : c.ttft <= 1.2 ? "speed-fast" : c.ttft >= 6 ? "speed-slow" : "speed-mid";
     const tShort = isPopover ? c.time.slice(6) : c.time;
     const mShort = isPopover ? c.model.slice(0, 16) : c.model.slice(0, 26);
     const isNew = prevTop > 0 && (c.ts || 0) > prevTop;
+    const roleLbl = c.activity_role === "assistant" ? "助手" : c.activity_role === "user" ? "用户" : "消息";
     if (isNew) hasNew = true;
     return `<tr class="${isNew ? "is-new-call" : ""}">
       <td style="color:var(--muted)">${esc(tShort)}</td>
       <td class="tape-tool">${projectToolMark(c.tool)}</td>
       <td title="${esc(c.model)}">${esc(mShort)}</td>
-      <td class="r hide-pop">${c.out.toLocaleString()}</td>
-      <td class="r hide-pop" style="color:var(--muted)">${c.gen != null ? c.gen.toFixed(1) + "s" : "—"}</td>
-      <td class="r ${tpsCls}">${c.tps != null ? c.tps.toFixed(1) + "/s" : "—"}</td>
-      <td class="r ${ttftCls}">${c.ttft != null ? c.ttft.toFixed(2) + "s" : "—"}</td>
+      <td class="r hide-pop">${activityRow ? roleLbl : c.out.toLocaleString()}</td>
+      <td class="r hide-pop" style="color:var(--muted)">${activityRow ? "—" : (c.gen != null ? c.gen.toFixed(1) + "s" : "—")}</td>
+      <td class="r ${tpsCls}">${activityRow ? "—" : (c.tps != null ? c.tps.toFixed(1) + "/s" : "—")}</td>
+      <td class="r ${ttftCls}">${activityRow ? "—" : (c.ttft != null ? c.ttft.toFixed(2) + "s" : "—")}</td>
     </tr>`;
   }).join("");
   if (hasNew) {
@@ -16390,7 +16433,7 @@ function renderTape(d) {
 
 function projectToolMark(tool) {
   const name = TOOL_LABELS[tool] || (tool === "antigravity" ? "AGY" : String(tool).toUpperCase());
-  const color = tool === "qoder" ? "var(--qoder-accent)" : (TOOL_COLORS[tool] || "#6B7280");
+  const color = harnessToolAccent(tool);
   return `<span class="proj-tool" data-tool="${esc(tool)}" role="img" title="${esc(name)}" aria-label="${esc(name)}" style="color:${esc(color)}">${harnessIcon(tool, false, 13)}</span>`;
 }
 
@@ -16401,15 +16444,20 @@ function renderProjects(d) {
     el.innerHTML = `<div class="empty">当前范围暂无带目录信息的会话</div>`;
     return;
   }
-  const maxT = Math.max(1, projs[0].tokens);
+  const activityProj = grokBuildActivityView();
+  const maxT = Math.max(1, activityProj ? (projs[0].requests || 1) : projs[0].tokens);
   el.innerHTML = projs.slice(0, 8).map((p, idx) => {
-    const pct = Math.max(4, Math.round((p.tokens / maxT) * 100));
+    const metric = activityProj ? (p.requests || 0) : (p.tokens || 0);
+    const pct = Math.max(4, Math.round((metric / maxT) * 100));
     const tools = (p.tools || []).map(projectToolMark).join("");
     const rbCls = shouldAnimateCharts ? "race-bar sprint" : "race-bar";
+    const volTxt = activityProj
+      ? `${fmtNum(p.requests)} 条 · ${p.sessions} 会话`
+      : `${fmtNum(p.tokens)} · ${fmtCost(p.cost)}`;
     return `<div class="proj-row">
       <div class="proj-top">
         <strong>${esc(p.name)}</strong>
-        <span>${fmtNum(p.tokens)} · ${fmtCost(p.cost)}</span>
+        <span>${volTxt}</span>
       </div>
       <div class="proj-path" title="${esc(p.path)}">${esc(p.path)}</div>
       <div class="proj-meter">
