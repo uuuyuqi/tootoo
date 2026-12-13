@@ -51,6 +51,11 @@ jobs:
         run: |
           set -euo pipefail
           NO_INSTALL=1 TOOTOO_DEBUG=0 UNIVERSAL=1 PACKAGE_ZIP=1 bash macos/build_app.sh
+          app_dist="dist/TooToo.app"
+          echo "==> verifying dist bundle before packaging"
+          lipo "$app_dist/Contents/MacOS/TooToo" -verify_arch arm64 x86_64
+          codesign --verify --deep --strict --all-architectures -R '=identifier "com.tootoo.telemetry"' "$app_dist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$app_dist/Contents/Info.plist")" = 85
           (cd dist && shasum -a 256 -c "$ZIP.sha256")
           stage="$(mktemp -d)"
           trap 'rm -rf "$stage"' EXIT
@@ -60,10 +65,9 @@ jobs:
           echo "==> verifying TooToo binary architectures"
           lipo -info "$app/Contents/MacOS/TooToo"
           lipo "$app/Contents/MacOS/TooToo" -verify_arch arm64 x86_64
-          echo "==> re-sign and verify extracted bundle"
+          echo "==> re-sign extracted bundle for install checks"
           xattr -cr "$app" 2>/dev/null || true
           codesign --force --deep --sign - "$app"
-          codesign --verify --deep --strict --all-architectures -R '=identifier "com.tootoo.telemetry"' "$app"
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$app/Contents/Info.plist")" = 85
           python3 - "dist/$ZIP" "$app" <<'PY'
           import sys, zipfile
