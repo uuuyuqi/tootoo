@@ -74,7 +74,15 @@ jobs:
             cp "$app_dist/Contents/Resources/.release" "$app/Contents/Resources/.release"
           fi
           echo "==> install candidate checks (CFBundleVersion=$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$app/Contents/Info.plist" 2>&1))"
-          res="$app/Contents/Resources"
+          python3 - "dist/$ZIP" "$app_dist" <<'PY'
+          import sys, zipfile
+          from pathlib import Path
+          from macos.update_install import zip_entries, verify_candidate
+          with zipfile.ZipFile(sys.argv[1]) as archive:
+              assert len(list(zip_entries(archive))) == len(archive.namelist())
+          verify_candidate(Path(sys.argv[2]).resolve(strict=True), '0.2.83')
+          PY
+          res="$app_dist/Contents/Resources"
           ui="$res/ui/index.html"
           ! grep -F -q 'id="patrolBtn"' "$ui"
           grep -F -q 'id="expandBtn"' "$ui"
@@ -128,8 +136,8 @@ jobs:
           const ui = fs.readFileSync(process.argv[2], 'utf8');
           for (const [, js] of ui.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)) new vm.Script(js);
           JS
-          ! grep -q 'TOOTOO_DEV_DEBUG_START' "$app/Contents/Resources/ui/index.html"
-          grep -q 'id="telemetryDeck"' "$app/Contents/Resources/ui/index.html"
+          ! grep -q 'TOOTOO_DEV_DEBUG_START' "$ui"
+          grep -q 'id="telemetryDeck"' "$ui"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: verified-v0.2.83
