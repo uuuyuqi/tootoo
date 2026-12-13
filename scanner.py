@@ -669,7 +669,7 @@ TOOL_META = {
     "droid": {"label": "Factory Droid", "short": "DROID", "accent": "#EA580C"},
     "opencode": {"label": "OpenCode", "short": "OPENCODE", "accent": "#D97706"},
     "grok": {"label": "Grok CLI", "short": "GROK", "accent": "#28282E"},
-    "grokbuild": {"label": "Grok Build", "short": "BUILD", "accent": "#2A2A30"},
+    "grokbuild": {"label": "Grok Build", "short": "BUILD", "accent": "#3B3847"},
     "claude": {"label": "Claude Code", "short": "CLAUDE", "accent": "#D97757"},
     "gemini": {"label": "Gemini CLI", "short": "GEMINI", "accent": "#7C3AED"},
     "hermes": {"label": "Hermes", "short": "HERMES", "accent": "#0891B2"},
