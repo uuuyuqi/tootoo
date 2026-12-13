@@ -43,6 +43,11 @@ from typing import Any
 from agy_cli_quota import fetch_agy_cli_quota
 from codex_app_quota import codex_cli_home, fetch_codex_cli_quota, peek_codex_app_quota
 from grokbot import grokbot_activity
+from grokbuild import (
+    _GROKBUILD_PARSER_REV,
+    discover_grokbuild_session_dirs,
+    parse_grokbuild_session,
+)
 from minimax_quota import fetch_minimax_quota
 from qoder_quota import fetch_qoder_quota
 from pricing import PricingEngine, calibrate_observed_rates, trigger_background_sync_if_stale
@@ -664,6 +669,7 @@ TOOL_META = {
     "droid": {"label": "Factory Droid", "short": "DROID", "accent": "#EA580C"},
     "opencode": {"label": "OpenCode", "short": "OPENCODE", "accent": "#D97706"},
     "grok": {"label": "Grok CLI", "short": "GROK", "accent": "#28282E"},
+    "grokbuild": {"label": "Grok Build", "short": "BUILD", "accent": "#3B3847"},
     "claude": {"label": "Claude Code", "short": "CLAUDE", "accent": "#D97757"},
     "gemini": {"label": "Gemini CLI", "short": "GEMINI", "accent": "#7C3AED"},
     "hermes": {"label": "Hermes", "short": "HERMES", "accent": "#0891B2"},
@@ -3153,6 +3159,10 @@ def scan_all_events(force: bool = False, rebuild: bool = False) -> tuple[_Ranged
         if os.path.isdir(grok_logs):
             for p in glob.glob(os.path.join(grok_logs, "*.jsonl")):
                 sources.append(("grok", p))
+        for session_dir in discover_grokbuild_session_dirs(HOME):
+            meta_path = os.path.join(session_dir, "meta.json")
+            if os.path.isfile(meta_path):
+                sources.append(("grokbuild", meta_path))
         oc_db = os.path.join(HOME, ".local", "share", "opencode", "opencode.db")
         if os.path.exists(oc_db):
             sources.append(("opencode", oc_db))
@@ -3222,6 +3232,9 @@ def scan_all_events(force: bool = False, rebuild: bool = False) -> tuple[_Ranged
                 )
                 stale_droid = tool == "droid" and cached["data"].get("droid_parser_rev") != _DROID_PARSER_REV
                 stale_grok = tool == "grok" and cached["data"].get("grok_parser_rev") != _GROK_PARSER_REV
+                stale_grokbuild = tool == "grokbuild" and (
+                    cached["data"].get("grokbuild_parser_rev") != _GROKBUILD_PARSER_REV
+                )
                 stale_qoder = tool == "qoder" and cached["data"].get("qoder_parser_rev") != _QODER_PARSER_REV
                 stale_mcode = tool == "mcode" and cached["data"].get("mcode_parser_rev") != _MCODE_PARSER_REV
                 # Same reader for OpenCode and MiniMax Code. Old cache entries
@@ -3229,7 +3242,10 @@ def scan_all_events(force: bool = False, rebuild: bool = False) -> tuple[_Ranged
                 stale_opencode = tool in ("opencode", "mimocode") and (
                     cached["data"].get("opencode_parser_rev") != _OPENCODE_PARSER_REV
                 )
-                if not (stale_codex or stale_droid or stale_grok or stale_qoder or stale_mcode or stale_opencode):
+                if not (
+                    stale_codex or stale_droid or stale_grok or stale_grokbuild
+                    or stale_qoder or stale_mcode or stale_opencode
+                ):
                     continue
 
             if tool == "antigravity":
@@ -3255,6 +3271,8 @@ def scan_all_events(force: bool = False, rebuild: bool = False) -> tuple[_Ranged
                 parsed["mcode_parser_rev"] = _MCODE_PARSER_REV
             elif tool == "grok":
                 parsed = parse_grok_log(path)
+            elif tool == "grokbuild":
+                parsed = parse_grokbuild_session(os.path.dirname(path), home=HOME)
             elif tool in ("opencode", "mimocode"):
                 parsed = parse_opencode_db(path)
             elif tool == "hermes":
@@ -4433,6 +4451,7 @@ def build_telemetry(
             "in": 0, "out": 0, "cr": 0, "cw": 0, "reason": 0,
             "cost": 0.0, "requests": 0, "sessions": set(),
             "perf": {},
+            **({"models": set()} if tool == "grokbuild" else {}),
         })
         tm["in"] += inp
         tm["out"] += out
@@ -4442,6 +4461,8 @@ def build_telemetry(
         tm["cost"] += cost
         tm["requests"] += 1
         tm["sessions"].add(ev["session"])
+        if tool == "grokbuild" and model and model != "grok-build":
+            tm.setdefault("models", set()).add(model)
 
         # Per-day
         dm = by_day.setdefault(dk, {
@@ -4576,6 +4597,7 @@ def build_telemetry(
         t_in = tm["in"] + tm["cr"] + tm["cw"]
         is_droid = tm["tool"] == "droid"
         q_info = droid_budget if is_droid else quotas.get(tm["tool"])
+        activity_only = tm["tool"] == "grokbuild"
         tools_out.append({
             "tool": tm["tool"],
             "label": tm["label"],
@@ -4594,6 +4616,8 @@ def build_telemetry(
             "ttft_p50": p50,
             "perf_samples": p["n"] if p else 0,
             "quota": q_info,
+            **({"activity_only": True,
+                "activity_models": sorted(tm.get("models", []))[:8]} if activity_only else {}),
             **({"credits": droid_credits} if is_droid else
                {"credits": qoder_credits} if tm["tool"] == "qoder" and qoder_credits is not None else {}),
         })
@@ -4668,6 +4692,10 @@ def build_telemetry(
             "ttft": round(ttft, 2) if ttft is not None else None,
             "tps": tps,
             "cost": round(rc_cost, 4),
+            **({
+                "activity_only": True,
+                "activity_role": ev.get("activity_role"),
+            } if ev.get("tool") == "grokbuild" or ev.get("activity_only") else {}),
         })
 
     # Projects
@@ -4705,6 +4733,7 @@ def build_telemetry(
             "accent": TOOL_META.get(t, {}).get("accent", "#6B7280"),
             "requests": tool_counts[t],
             "tokens": tool_tokens_all[t],
+            **({"activity_only": True} if t == "grokbuild" else {}),
         }
         for t in TOOL_META.keys()
         if tool_counts[t] > 0 or t in credit_only_tools
@@ -4715,7 +4744,7 @@ def build_telemetry(
     # only when the selected range has Grok Bot messages.
     catalog_order = {name: index for index, name in enumerate(TOOL_META)}
     available_tools.sort(key=lambda row: (
-        -row["tokens"],
+        -row["requests"] if row.get("activity_only") else -row["tokens"],
         catalog_order.get(row["tool"], len(catalog_order)),
     ))
 
