@@ -74,25 +74,14 @@ jobs:
             cp "$app_dist/Contents/Resources/.release" "$app/Contents/Resources/.release"
           fi
           echo "==> install candidate checks (CFBundleVersion=$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$app/Contents/Info.plist" 2>&1))"
-          echo "==> python install verification"
-          pylog="$(mktemp)"
-          if ! python3 - "dist/$ZIP" "$app_dist" >"$pylog" 2>&1 <<'PY'
-          import sys, zipfile, traceback
+          python3 - "dist/$ZIP" "$app_dist" <<'PY'
+          import sys, zipfile
           from pathlib import Path
           from macos.update_install import zip_entries, verify_candidate
           with zipfile.ZipFile(sys.argv[1]) as archive:
-              zipped = list(zip_entries(archive))
-              names = archive.namelist()
-              print(f"zip entries {len(zipped)} namelist {len(names)}")
-              assert len(zipped) == len(names)
+              assert len(list(zip_entries(archive))) == len(archive.namelist())
           verify_candidate(Path(sys.argv[2]).resolve(strict=True), '0.2.83')
-          print("verify_candidate ok")
           PY
-          then
-            cat "$pylog"
-            exit 1
-          fi
-          cat "$pylog"
           res="$app/Contents/Resources"
           ui="$res/ui/index.html"
           ! grep -F -q 'id="patrolBtn"' "$ui"
