@@ -8953,6 +8953,13 @@
   .agent-usage .agent-stats:has(+ .agent-blank) {
     margin-bottom: 0;
   }
+  /* The usage hit target ends at the stats. Quota and the blank stay outside it. */
+  .agent-usage > .usage-detail-open + .quota-battery-tray,
+  .agent-usage > .usage-detail-open + .quota-fold-btn,
+  .agent-usage > .usage-detail-open + .quota-row,
+  .agent-usage > .usage-detail-open + .qoder-credit-slot {
+    margin-top: 6px;
+  }
   /* Blank under the stats of a quota-less card. The card stays the same size;
      this layer only covers the stretched empty area and clips the peek. */
   .agent-item.agent-usage { --peek-face: var(--bg-subtle); }
@@ -10178,6 +10185,317 @@
     background: var(--bg-subtle);
     border: 1px solid var(--border);
   }
+
+  /* Tool usage detail. The hit target is only the upper card, never flex:1. */
+  .usage-detail-open {
+    display: block;
+    width: 100%;
+    flex: 0 0 auto;
+    align-self: stretch;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-align: left;
+    cursor: pointer;
+    border-radius: 8px;
+  }
+  .usage-detail-open:hover { background: transparent; }
+  .agent-item.agent-usage:has(.usage-detail-open:hover) {
+    border-color: var(--border-strong);
+  }
+  .usage-detail-open:focus-visible {
+    outline: 2px solid var(--teal);
+    outline-offset: 2px;
+  }
+  body.usage-detail-view .telemetry-deck,
+  body.usage-detail-view #popTabs,
+  body.usage-detail-view .deck,
+  body.usage-detail-view #debugBar {
+    display: none !important;
+  }
+  #usageDetail[hidden] { display: none !important; }
+  #usageDetail {
+    --gold: var(--amber);
+    --green: var(--teal);
+    --sub: var(--ink-soft);
+    --track: color-mix(in srgb, var(--ink) 7%, var(--surface));
+    --brand: var(--accent);
+    --fg: color-mix(in srgb, var(--brand) 84%, var(--ink));
+    --chart: var(--brand);
+    max-width: 460px;
+    margin: 0 auto 12px;
+    color: var(--ink);
+  }
+  #usageDetail [style*="--brand"] {
+    --chart: var(--brand);
+    --fg: color-mix(in srgb, var(--brand) 84%, var(--ink));
+  }
+  [data-theme="dark"] #usageDetail [style*="--brand"] {
+    --chart: color-mix(in srgb, var(--dark-brand, var(--brand)) 80%, white);
+    --fg: color-mix(in srgb, var(--dark-brand, var(--brand)) 66%, white);
+  }
+  #usageDetail .ud-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 36px;
+    margin: 0 0 8px;
+  }
+  #usageDetail .ud-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 6px 6px 6px 2px;
+    border: 0;
+    background: transparent;
+    color: var(--ink-soft);
+    font: inherit;
+    font-weight: 560;
+    font-size: 11.5px;
+    cursor: pointer;
+    border-radius: 7px;
+  }
+  #usageDetail .ud-back:hover { background: var(--seg-well); color: var(--ink); }
+  #usageDetail .ud-context {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    flex: 1;
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 680;
+  }
+  #usageDetail .ud-context span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #usageDetail .ud-context small { color: var(--sub); font-weight: 550; font-size: 10.5px; flex: none; }
+  #usageDetail .ud-seg {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    padding: 2px;
+    background: var(--seg-well);
+    border-radius: 8px;
+    flex: none;
+  }
+  #usageDetail .ud-seg button {
+    height: 22px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ink-soft);
+    font: inherit;
+    font-size: 10.5px;
+    font-weight: 580;
+    cursor: pointer;
+  }
+  #usageDetail .ud-seg button.active {
+    color: var(--ink);
+    background: var(--seg-pill);
+    box-shadow: var(--seg-pill-shadow);
+    font-weight: 680;
+  }
+  #usageDetail .ud-summary {
+    position: relative;
+    overflow: hidden;
+    border-radius: 15px;
+    border: 1px solid color-mix(in srgb, var(--chart) 16%, var(--border));
+    background:
+      radial-gradient(ellipse 70% 95% at 96% -8%, color-mix(in srgb, var(--chart) 12%, transparent) 0%, transparent 72%),
+      linear-gradient(155deg, color-mix(in srgb, var(--chart) 5%, var(--surface)) 0%, var(--surface) 62%);
+    box-shadow: var(--shadow);
+  }
+  [data-theme="dark"] #usageDetail .ud-summary {
+    background:
+      radial-gradient(ellipse 72% 96% at 96% -8%, color-mix(in srgb, var(--chart) 18%, transparent) 0%, transparent 72%),
+      linear-gradient(155deg, color-mix(in srgb, var(--chart) 9%, var(--surface)) 0%, var(--surface) 62%);
+  }
+  #usageDetail .ud-stage { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px 13px; }
+  #usageDetail .ud-eyebrow { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; color: var(--ink-soft); font-size: 10.5px; font-weight: 600; }
+  #usageDetail .ud-mark {
+    display: grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; color: var(--chart); flex: none;
+    background: color-mix(in srgb, var(--chart) 11%, var(--surface));
+    border: 1px solid color-mix(in srgb, var(--chart) 22%, var(--border));
+  }
+  #usageDetail .ud-dot { width: 3px; height: 3px; border-radius: 50%; background: var(--muted); opacity: .65; }
+  #usageDetail .ud-num b {
+    color: var(--ink); font: 800 34px/1 var(--font-mono); letter-spacing: -.05em; font-variant-numeric: tabular-nums;
+  }
+  #usageDetail .ud-num em { font-style: normal; font-size: 15px; font-weight: 700; color: var(--ink-soft); margin-left: 3px; }
+  #usageDetail .ud-credits {
+    display: inline-flex; gap: 4px; margin-top: 8px; padding: 2px 7px; border-radius: 999px; font-size: 9.5px; color: var(--ink-soft);
+    background: color-mix(in srgb, var(--chart) 9%, var(--surface));
+    border: 1px solid color-mix(in srgb, var(--chart) 18%, var(--border));
+  }
+  #usageDetail .ud-credits b { color: var(--ink); font-family: var(--font-mono); }
+  #usageDetail .ud-ring { position: relative; flex: none; width: 72px; height: 72px; display: grid; place-items: center; }
+  #usageDetail .ud-ring svg { position: absolute; inset: 0; width: 72px; height: 72px; }
+  #usageDetail .ud-ring-track { stroke: color-mix(in srgb, var(--ink) 8%, transparent); }
+  #usageDetail .ud-ring-arc { stroke: var(--chart); }
+  #usageDetail .ud-ring-center { position: relative; display: grid; place-items: center; gap: 2px; text-align: center; }
+  #usageDetail .ud-ring-center b { font: 800 15px/1 var(--font-mono); color: var(--ink); letter-spacing: -.04em; }
+  #usageDetail .ud-ring-center b small { font: 700 9.5px var(--font-mono); color: var(--ink-soft); margin-left: 1px; }
+  #usageDetail .ud-ring-center span { font-size: 7.5px; font-weight: 600; color: var(--sub); white-space: nowrap; }
+  #usageDetail .ud-ledger {
+    display: grid; grid-template-columns: 1.18fr 1fr .88fr;
+    border-top: 1px solid color-mix(in srgb, var(--chart) 12%, var(--border));
+    background: color-mix(in srgb, var(--surface-2) 34%, transparent);
+  }
+  [data-theme="dark"] #usageDetail .ud-ledger { background: rgba(255,255,255,.022); }
+  #usageDetail .ud-ledger div { min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 9px 14px 10px; }
+  #usageDetail .ud-ledger div + div { border-left: 1px solid color-mix(in srgb, var(--chart) 10%, var(--border)); }
+  #usageDetail .ud-ledger span { font-size: 9.5px; font-weight: 500; color: var(--sub); }
+  #usageDetail .ud-ledger strong { font: 750 16px/1.12 var(--font-mono); color: var(--ink); letter-spacing: -.03em; white-space: nowrap; }
+  #usageDetail .ud-ledger strong.gold { color: var(--gold); }
+  #usageDetail .ud-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 13px 2px 7px; min-height: 21px; color: var(--ink-soft); font-size: 11px; }
+  #usageDetail .ud-head h2 { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--ink); font-size: 13px; font-weight: 680; letter-spacing: -.01em; }
+  #usageDetail .ud-count { font: 550 10.5px var(--font-mono); color: var(--sub); background: var(--seg-well); border-radius: 6px; padding: 2px 5px; }
+  #usageDetail .ud-hit { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-soft); font-size: 10.5px; }
+  #usageDetail .ud-hit b { color: var(--green); font-size: 12px; font-family: var(--font-mono); }
+  #usageDetail .ud-card { border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow); }
+  #usageDetail .ud-empty { padding: 28px 12px; text-align: center; color: var(--sub); font-size: 12px; }
+  #usageDetail .ud-cost { display: grid; grid-template-columns: 31% minmax(0,1fr); gap: 14px; align-items: center; padding: 10px 11px 10px 13px; }
+  #usageDetail .ud-wheel { position: relative; width: min(100%, 120px); justify-self: center; aspect-ratio: 1; }
+  #usageDetail .ud-wheel svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  #usageDetail .ud-wheel-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; gap: 1px; }
+  #usageDetail .ud-wheel-center b { line-height: 1.25; font-size: 16px; letter-spacing: -.06em; font-family: var(--font-mono); }
+  #usageDetail .ud-wheel-center b.compact { font-size: 12.5px; }
+  #usageDetail .ud-wheel-center small { font-size: 10px; color: var(--ink-soft); }
+  #usageDetail .ud-wheel.inspect circle[data-slice]:not(.on) { opacity: .28; }
+  #usageDetail .ud-wheel circle.on { stroke-width: 15; }
+  #usageDetail .ud-cost-row {
+    position: relative; display: grid; width: 100%; align-items: center;
+    grid-template-columns: minmax(0,1fr) 22% 36%; gap: 3px; padding: 7px;
+    border: 0; background: transparent; color: inherit; font: inherit;
+    text-align: right; font-size: 11.5px; line-height: 1.42; cursor: pointer; border-radius: 7px;
+  }
+  #usageDetail .ud-cost-row + .ud-cost-row:before { content: ""; position: absolute; left: 7px; right: 7px; top: 0; border-top: 1px dashed var(--border); }
+  #usageDetail .ud-cost-row .row { display: flex; align-items: center; gap: 7px; text-align: left; font-weight: 540; }
+  #usageDetail .ud-cost-row i { width: 8px; height: 8px; border-radius: 2.7px; background: var(--c); }
+  #usageDetail .ud-cost-row .num { color: var(--sub); font-size: 11px; font-family: var(--font-mono); }
+  #usageDetail .ud-cost-row b { font-size: 12px; font-family: var(--font-mono); }
+  #usageDetail .ud-cost-row.on { background: color-mix(in srgb, var(--c) 9%, var(--surface)); }
+  #usageDetail .ud-explain { border-top: 1px dashed var(--border-strong); color: var(--ink-soft); padding: 9px 13px; font-size: 11px; line-height: 1.65; }
+  #usageDetail .ud-mini {
+    display: inline-grid; place-items: center; width: 20px; height: 20px; margin-left: 2px;
+    border: 0; border-radius: 6px; background: transparent; color: var(--sub); cursor: pointer;
+  }
+  #usageDetail .ud-model { padding: 12px 13px 11px; }
+  #usageDetail .ud-model + .ud-model { border-top: 1px solid var(--border); }
+  #usageDetail .ud-mtitle { display: flex; align-items: center; gap: 7px; }
+  #usageDetail .ud-mtitle h3 { flex: 1; min-width: 0; margin: 0; font: 660 12.5px/1.45 var(--font-mono); letter-spacing: -.025em; overflow-wrap: anywhere; }
+  #usageDetail .ud-mtitle > b { font-size: 12px; font-family: var(--font-mono); flex: none; }
+  #usageDetail .ud-percent { font: 620 10.5px/1.55 var(--font-mono); border-radius: 6px; padding: 1px 5px; color: var(--fg); background: color-mix(in srgb, var(--chart) 9%, var(--surface)); min-width: 47px; text-align: center; }
+  #usageDetail .ud-track { height: 4px; border-radius: 3px; margin: 7px 0 9px; background: var(--track); overflow: hidden; }
+  #usageDetail .ud-track i { display: block; height: 100%; width: var(--value); background: var(--chart); border-radius: inherit; }
+  #usageDetail .ud-mdata { display: grid; grid-template-columns: .75fr 1fr 1.12fr 1fr 1fr 1fr; align-items: baseline; }
+  #usageDetail .ud-mdata > div { text-align: center; min-width: 0; }
+  #usageDetail .ud-mdata > div + div { border-left: 1px solid var(--border); }
+  #usageDetail .ud-mdata > div:first-child { text-align: left; }
+  #usageDetail .ud-mdata > div:last-child { text-align: right; }
+  #usageDetail .ud-mdata dt { color: var(--sub); font-size: 10px; font-weight: 490; }
+  #usageDetail .ud-mdata dd { margin: 2px 0 0; font: 630 11.5px/1.45 var(--font-mono); letter-spacing: -.04em; }
+  #usageDetail .ud-mdata em { font-size: 9px; font-style: normal; margin-left: .5px; }
+  #usageDetail .ud-mdata .gold { color: var(--gold); }
+  #usageDetail .ud-more {
+    width: 100%; border: 0; border-top: 1px solid var(--border); border-radius: 0;
+    display: flex; align-items: center; justify-content: center; gap: 3px;
+    padding: 9px; background: transparent; color: var(--green); font: inherit; font-weight: 620; font-size: 11px; cursor: pointer;
+  }
+  #usageDetail .ud-more:hover { background: var(--seg-well); }
+  #usageDetail .ud-more[aria-expanded="true"] svg { transform: rotate(180deg); }
+  #usageDetail .ud-hud { display: flex; align-items: center; justify-content: space-between; min-height: 18px; margin-bottom: 2px; font-size: 10.5px; }
+  #usageDetail .ud-peak { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-soft); font-weight: 600; }
+  #usageDetail .ud-peak i { width: 6px; height: 6px; border-radius: 50%; background: var(--chart); box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--chart) 18%, transparent); }
+  #usageDetail .ud-hud b { font-size: 11px; color: var(--ink); font-family: var(--font-mono); }
+  #usageDetail .ud-plot { position: relative; height: 100px; margin-top: 2px; outline: none; }
+  #usageDetail .ud-bars {
+    position: absolute; inset: auto 0 0; height: 64px; display: flex; justify-content: space-around; align-items: flex-end;
+    background:
+      repeating-linear-gradient(to right, var(--border) 0 2px, transparent 2px 5px) left top / 100% 1px no-repeat,
+      repeating-linear-gradient(to right, var(--border) 0 2px, transparent 2px 5px) left center / 100% 1px no-repeat;
+    box-shadow: 0 1px var(--border);
+  }
+  #usageDetail .ud-bar {
+    width: min(22px, calc(62% / var(--n))); height: var(--h); border-radius: 3px 3px 1.5px 1.5px;
+    background: linear-gradient(var(--chart), color-mix(in srgb, var(--chart) 64%, var(--surface))); opacity: .59;
+  }
+  #usageDetail .ud-bar.peak, #usageDetail .ud-bar.selected { opacity: 1; background: var(--chart); }
+  #usageDetail .ud-bar.zero { height: 2px; background: var(--border-strong); }
+  #usageDetail .ud-bar.empty { height: 1px; background: var(--border); }
+  #usageDetail .ud-bunny {
+    position: absolute; left: var(--bx); bottom: calc(var(--peak-h) - 2px); width: 27px; height: 27px; margin-left: -13.5px;
+    pointer-events: none; filter: drop-shadow(0 1px 0 color-mix(in srgb, var(--surface) 80%, transparent));
+  }
+  #usageDetail .ud-plot.inspecting .ud-bunny { opacity: .55; }
+  #usageDetail .ud-plot.inspecting .ud-bar.peak { opacity: .72; }
+  #usageDetail .ud-axis { position: relative; height: 18px; color: var(--sub); font-size: 9.5px; font-family: var(--font-mono); }
+  #usageDetail .ud-axis span { position: absolute; top: 5px; transform: translateX(-50%); white-space: nowrap; }
+  #usageDetail .ud-axis span:first-child { transform: none; }
+  #usageDetail .ud-axis span:last-child:not(:first-child) { transform: translateX(-100%); }
+  #usageDetail .ud-note { margin: 2px 0 4px; color: var(--sub); font-size: 10px; }
+  #usageDetail .ud-trend { padding: 11px 14px 6px; }
+  #usageDetail .ud-stats { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); padding: 11px 0 12px; text-align: center; }
+  #usageDetail .ud-stats > div + div { border-left: 1px solid var(--border); }
+  #usageDetail .ud-stats dt { color: var(--ink-soft); font-size: 10.5px; margin-bottom: 3px; }
+  #usageDetail .ud-stats dd { margin: 0; font-size: 17px; line-height: 1.2; font-family: var(--font-mono); }
+  #usageDetail .ud-stats em { font-style: normal; font-size: 10.5px; margin-left: 2px; color: var(--ink-soft); }
+  #usageDetail .ud-stats .gold { color: var(--gold); }
+  #usageDetail .ud-sample { font-size: 10px; color: var(--sub); }
+  #usageDetail .ud-hist-title { display: flex; justify-content: space-between; margin: 0 12px; border-top: 1px dashed var(--border); padding: 9px 1px 0; color: var(--ink-soft); font-size: 10.5px; font-weight: 550; }
+  #usageDetail .ud-hist { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); margin: 0 12px; padding: 8px 0 10px; }
+  #usageDetail .ud-hist > div { display: flex; gap: 4px; flex-direction: column; align-items: center; justify-content: end; font-size: 10px; color: var(--sub); font-family: var(--font-mono); }
+  #usageDetail .ud-hist i { display: block; width: min(68%, 33px); background: color-mix(in srgb, var(--teal) 54%, var(--surface)); border-radius: 3px 3px 1px 1px; }
+  #usageDetail .ud-hist b { font-size: 10.5px; line-height: 1.2; color: var(--ink-soft); }
+  #usageDetail .ud-hist div.mode i { background: var(--teal); }
+  #usageDetail .ud-hist div.mode b { color: var(--green); }
+  #usageDetail details.ud-fold { margin-top: 14px; }
+  #usageDetail details.ud-fold summary {
+    list-style: none; display: flex; align-items: center; justify-content: space-between;
+    padding: 11px 12px; font-size: 12px; font-weight: 640; cursor: pointer;
+  }
+  #usageDetail details.ud-fold summary::-webkit-details-marker { display: none; }
+  #usageDetail details.ud-fold summary .row { display: inline-flex; align-items: center; gap: 6px; }
+  #usageDetail .ud-fold-body { padding: 0 12px 8px; max-height: 330px; overflow: auto; border-top: 1px solid var(--border); }
+  #usageDetail .ud-project { padding: 10px 1px 6px; font-size: 11px; overflow-wrap: anywhere; }
+  #usageDetail .ud-project + .ud-project { border-top: 1px solid var(--border); }
+  #usageDetail .ud-project .split, #usageDetail .ud-call-meta { display: flex; justify-content: space-between; gap: 8px; }
+  #usageDetail .ud-project h3 { margin: 0; font-size: 12px; font-weight: 680; }
+  #usageDetail .ud-minor { color: var(--sub); font-size: 10.5px; }
+  #usageDetail table.ud-calls { border-collapse: collapse; width: 100%; font: 10.5px var(--font-mono); table-layout: fixed; }
+  #usageDetail table.ud-calls th { font: 520 10px var(--font-sans); color: var(--sub); text-align: right; position: sticky; top: 0; background: var(--surface); }
+  #usageDetail table.ud-calls td { border-top: 1px solid var(--border); padding: 8px 0; text-align: right; }
+  #usageDetail table.ud-calls td:first-child, #usageDetail table.ud-calls th:first-child { text-align: left; width: 17%; }
+  #usageDetail table.ud-calls td:nth-child(2), #usageDetail table.ud-calls th:nth-child(2) { width: 35%; text-align: left; padding-left: 5px; overflow-wrap: anywhere; }
+  #usageDetail table.ud-calls td small { display: block; font-size: 9px; }
+  #usageDetail .ud-foot { display: flex; justify-content: space-between; margin: 14px 2px 0; color: var(--sub); font-size: 10px; }
+  #usageDetail .ud-foot button { border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; padding: 4px; }
+  #usageDetail .ud-quota-row { padding: 12px 15px 14px; }
+  #usageDetail .ud-quota-row + .ud-quota-row { border-top: 1px solid var(--border); }
+  #usageDetail .ud-quota-row h3 { margin: 0; font-size: 12px; }
+  #usageDetail .ud-left { margin: 6px 0; color: var(--ink-soft); font-size: 11px; }
+  #usageDetail .ud-left b { font-size: 20px; margin-left: 4px; font-family: var(--font-mono); }
+  #usageDetail .ud-meter { display: block; height: 7px; border-radius: 4px; background: var(--track); overflow: hidden; }
+  #usageDetail .ud-meter i { display: block; height: 100%; width: var(--left); background: var(--level); }
+  #usageDetail .ud-pin {
+    border: 0; background: transparent; color: var(--ink-soft); border-radius: 7px; width: 24px; height: 24px; cursor: pointer;
+  }
+  #usageDetail .ud-pin[aria-pressed="true"] { color: var(--good); background: color-mix(in srgb, var(--good) 10%, var(--surface)); }
+  #usageDetail .dim { color: var(--sub); }
+  @media (max-width: 405px) {
+    #usageDetail .ud-cost { gap: 6px; grid-template-columns: 30% 1fr; padding-inline: 9px; }
+    #usageDetail .ud-mdata { grid-template-columns: repeat(3, 1fr); row-gap: 7px; }
+    #usageDetail .ud-mdata > div:first-child, #usageDetail .ud-mdata > div:last-child { text-align: center; }
+    #usageDetail .ud-mdata > div:nth-child(4) { border-left: 0; }
+    #usageDetail .ud-num b { font-size: 32px; }
+    #usageDetail .ud-context small { display: none; }
+  }
 </style>
 </head>
 <body data-pop-tab="overview" class="is-booting">
@@ -10511,6 +10829,8 @@
     </div>
   </div>
   <!-- TOOTOO_DEV_DEBUG_END -->
+
+  <div id="usageDetail" hidden></div>
 
   <!-- FOOTER -->
   <footer class="pop-footer">
@@ -13800,6 +14120,7 @@ function renderAll(d) {
   renderTape(d);
   renderProjects(d);
   shouldAnimateCharts = false;
+  if (typeof syncUsageDetail === "function") syncUsageDetail(d);
 }
 
 function renderToolChips(d) {
@@ -14953,17 +15274,19 @@ function renderGrokBotAgent(g, q) {
   const rem = bucket ? Math.max(0, Math.min(100, 100-bucket.used_percent)) : null;
   const warn = bucket && q.would_refuse_send === true ? '<div class="grokbot-warning">Grok Bot 可能暂时拒绝发送消息，请留意周额度。</div>' : "";
   const val = (label, value, tooltip = "") => `<div class="stat-cell"><span class="stat-lbl"${tooltip ? ` title="${esc(tooltip)}"` : ""}>${label}</span><strong class="stat-val">${value}</strong></div>`;
-  return `<div class="agent-item agent-usage" data-agent="grokbot" style="--tool-ink:var(--grok-accent)">
-    <div class="agent-top">
-      ${renderAgentIdentity("Grok Bot", q, "grokbot")}
-      <span class="agent-vol"><span class="agent-vol-num">${count(g?.sessions)}<em class="u">个会话</em></span></span>
-    </div>
-    <div class="agent-stats" title="本地消息记录">
-      ${val("提问",count(g?.user_messages))}
-      ${val("回复",count(g?.bot_replies))}
-      ${val("回复中位",latency)}
-      ${val("最近",last ? esc(last.slice(-5)) : "—",last ? "最近活跃："+last : "暂无最近活跃时间")}
-    </div>
+  return `<div class="agent-item agent-usage" data-agent="grokbot" style="--tool-ink:var(--grok-accent)" data-tool="grokbot">
+    <button type="button" class="usage-detail-open" data-usage-tool="grokbot" aria-label="Grok Bot 使用详情">
+      <div class="agent-top">
+        ${renderAgentIdentity("Grok Bot", q, "grokbot")}
+        <span class="agent-vol"><span class="agent-vol-num">${count(g?.sessions)}<em class="u">个会话</em></span></span>
+      </div>
+      <div class="agent-stats" title="本地消息记录">
+        ${val("提问",count(g?.user_messages))}
+        ${val("回复",count(g?.bot_replies))}
+        ${val("回复中位",latency)}
+        ${val("最近",last ? esc(last.slice(-5)) : "—",last ? "最近活跃："+last : "暂无最近活跃时间")}
+      </div>
+    </button>
     ${bucket ? renderQuotaBattery("grokbot","Grok Bot",[{name:"Grok Bot",items:[
       {key:"weekly",period:"周",remain:Number(rem.toFixed(1)),resetAt,metaTitle:"周额度重置时间"}
     ]}],"本地缓存","额度",`已用 ${bucket.used_percent.toFixed(1)}% · 本地缓存${readAt ? " · 读取 " + readAt : ""} · 不计总 Token`)
@@ -16213,11 +16536,13 @@ function renderAgents(d) {
           </div>`;
 
         return `<div class="agent-item agent-usage" style="--tool-ink:${accent}" data-tool="${esc(t.tool)}">
-          <div class="agent-top">
-            ${renderAgentIdentity(t.label, t.quota, t.tool)}
-            <span class="agent-vol">${volHtml}</span>
-          </div>
-          ${statsHtml}
+          <button type="button" class="usage-detail-open" data-usage-tool="${esc(t.tool)}" aria-label="${esc(t.label)} 使用详情">
+            <div class="agent-top">
+              ${renderAgentIdentity(t.label, t.quota, t.tool)}
+              <span class="agent-vol">${volHtml}</span>
+            </div>
+            ${statsHtml}
+          </button>
           ${activityOnly ? "" : (quotaHtml || blankPeekMarkup())}
         </div>`;
       }).join("");
@@ -16270,8 +16595,19 @@ function renderAgents(d) {
         });
       });
       mountBlankPeeks(el);
+      mountUsageDetailOpens(el);
     }
   }
+}
+
+function mountUsageDetailOpens(root) {
+  if (!root || !root.querySelectorAll) return;
+  root.querySelectorAll(".usage-detail-open").forEach((btn) => {
+    btn.addEventListener("click", (event) => {
+      if (typeof usageCardTarget === "function" && usageCardTarget(event.target) !== "usage") return;
+      if (typeof openUsageDetail === "function") openUsageDetail(btn.dataset.usageTool);
+    });
+  });
 }
 
 let qcfgState = { tool: "", win: 5, unit: "tokens" };
@@ -16467,6 +16803,693 @@ function renderProjects(d) {
   }).join("");
 }
 
+
+// USAGE_DETAIL_START
+let usageDetail = {
+  tool: null, view: "usage", sort: "tokens", more: false, trend: "tokens",
+  data: null, loading: false, error: false, stamp: "",
+};
+let usageFetchCtrl = null;
+let usageFetchSeq = 0;
+const USAGE_FEES = [
+  ["cr", "缓存读取", "var(--teal)"],
+  ["in", "输入", "var(--blue)"],
+  ["out", "输出", "var(--accent)"],
+  ["reason", "推理", "var(--amber)"],
+  ["cw", "缓存写入", "var(--violet)"],
+];
+const USAGE_REASON_BILLED = new Set(["antigravity", "codex", "mcode", "gemini"]);
+const USAGE_RANGE_TITLE = {
+  today: "今日", yesterday: "昨日", week: "本周", last_week: "上周",
+  month: "本月", all: "全部", "7d": "近 7 日", "30d": "近 30 日",
+};
+
+function usageFinite(n) {
+  return typeof n === "number" && Number.isFinite(n);
+}
+function usageInt(n) {
+  return usageFinite(n) ? Math.round(n).toLocaleString("en-US") : "—";
+}
+function usageAmount(n) {
+  if (!usageFinite(n)) return "—";
+  return fmtNum(n).replace(/([KMB])$/, "<em>$1</em>");
+}
+function usageMoney(n) {
+  if (!usageFinite(n)) return "—";
+  if (n > 0 && n < 0.005) return "<$0.01";
+  return "$" + n.toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+}
+function usagePct(n) {
+  if (!usageFinite(n)) return "—";
+  if (n > 0 && n < 0.1) return "<0.1%";
+  if (n < 100 && n > 99.95) return ">99.9%";
+  return n.toFixed(1) + "%";
+}
+function usageMetric(n, digits, unit) {
+  if (!usageFinite(n)) return '<span class="dim">—</span>';
+  return n.toFixed(digits) + "<em>" + unit + "</em>";
+}
+function usagePad(n) { return String(n).padStart(2, "0"); }
+function usageIcon(name) {
+  const paths = {
+    back: '<path d="m14.5 5-7 7 7 7"/>',
+    down: '<path d="m6 9 6 6 6-6"/>',
+    cache: '<path d="M20.5 8a9 9 0 0 0-16-1l-1.5 3m0-6v6h6M3.5 16a9 9 0 0 0 16 1l1.5-3m0 6v-6h-6"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.2"/>',
+    folder: '<path d="M3 18V6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 10h18"/>',
+    history: '<path d="M3 11a9 9 0 1 1 2 7m-3-13v6h6m4-4v6l3 2"/>',
+    bolt: '<path d="M13.4 2 4 13h7l-.5 9L20 10h-7.2Z"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
+  };
+  return '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (paths[name] || "") + "</svg>";
+}
+function usageBunny() {
+  const body = (typeof BUNNY_TIERS !== "undefined" && BUNNY_TIERS[0] && BUNNY_TIERS[0].svg) || "";
+  const paws = '<g fill="#fffaf2" stroke="#191816" stroke-width="1.4"><ellipse cx="11.5" cy="30" rx="3.35" ry="2.55"/><ellipse cx="24.5" cy="30" rx="3.35" ry="2.55"/></g>';
+  return '<svg aria-hidden="true" viewBox="0 0 36 36" width="27" height="27" fill="none">' + body + paws + "</svg>";
+}
+function usageCardTarget(node) {
+  if (!node || !node.closest) return "other";
+  if (node.closest(".quota-edit-btn, .quota-fold-btn, [data-agy-quota-retry], .quota-detail-pin")) return "control";
+  if (node.closest(".agent-blank, .agent-peek-rabbit")) return "peek";
+  if (node.closest(".quota-detail-open, .quota-battery-tray, .quota-row, .qoder-credit-slot")) return "quota";
+  if (node.closest(".usage-detail-open")) return "usage";
+  return "other";
+}
+function usageToolRow(tool, data) {
+  return ((data && data.tools) || []).find(row => row.tool === tool) || null;
+}
+function usageToolMeta(tool, data) {
+  const row = usageToolRow(tool, data);
+  const avail = ((data && data.available_tools) || []).find(item => item.tool === tool);
+  const overview = (typeof state !== "undefined" && state && state.data) || null;
+  const known = overview && (((overview.tools || []).find(item => item.tool === tool)) || ((overview.available_tools || []).find(item => item.tool === tool)));
+  const source = row || avail || known || {};
+  return {
+    label: tool === "grokbot" ? "Grok Bot" : (source.label || tool),
+    accent: source.accent || (tool === "grokbot" ? "#2c2c33" : "#6B7280"),
+    row,
+  };
+}
+function usageShareRatio(data) {
+  const mine = data && data.kpi && data.kpi.tokens;
+  if (!usageFinite(mine)) return null;
+  const all = ((data && data.available_tools) || []).reduce((sum, tool) => {
+    return sum + (tool.activity_only ? 0 : (Number(tool.tokens) || 0));
+  }, 0);
+  if (!(all > 0)) return null;
+  return 100 * mine / all;
+}
+function usageAsOf(data) {
+  const day = String((data && data.generated_at) || "").slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+  return new Date(day + "T00:00:00Z");
+}
+function usageClockHour(data) {
+  const hour = Number(String((data && data.generated_at) || "").slice(11, 13));
+  return Number.isFinite(hour) ? hour : null;
+}
+function usageTrendRows(range, data) {
+  const hourly = (data && data.hourly) || [];
+  const daily = (data && data.daily) || [];
+  if (range === "today" || range === "yesterday") {
+    if (!hourly.length) return [];
+    const hour = usageClockHour(data);
+    return hourly.map(row => (range === "today" && hour != null && row.hour > hour) ? {hour: row.hour} : row);
+  }
+  if (!daily.length) return [];
+  if (range === "all" || range === "7d" || range === "30d") return daily;
+  const end = usageAsOf(data);
+  if (!end || (range !== "week" && range !== "last_week" && range !== "month")) return daily;
+  let days = 7;
+  if (range === "month") days = end.getUTCDate();
+  else end.setUTCDate(end.getUTCDate() - (end.getUTCDay() + 6) % 7 + (range === "week" ? 6 : -1));
+  return Array.from({length: days}, (_, index) => {
+    const day = new Date(+end - (days - 1 - index) * 86400000).toISOString().slice(0, 10);
+    return daily.find(row => row.day === day) || {day};
+  });
+}
+function usageCostEstimate(tool, data) {
+  const models = (data && data.models) || [];
+  const total = data && data.kpi && data.kpi.cost;
+  if (!models.length || !(total > 0)) return null;
+  const chargeReason = USAGE_REASON_BILLED.has(tool);
+  const parts = USAGE_FEES.filter(([id]) => id !== "reason" || chargeReason).map(([id, label, color]) => {
+    const rateKey = id === "reason" ? "out" : id;
+    let raw = 0;
+    let tokens = 0;
+    for (const model of models) {
+      const count = model[id];
+      const unit = model.unit_rates && model.unit_rates[rateKey];
+      if (!usageFinite(count) || !usageFinite(unit)) return {label, color, raw: NaN, tokens: 0};
+      tokens += count;
+      raw += count * unit / 1e6;
+    }
+    return {label, color, raw, tokens};
+  });
+  if (parts.some(part => !usageFinite(part.raw))) return null;
+  const sum = parts.reduce((totalRaw, part) => totalRaw + part.raw, 0);
+  if (!(sum > 0)) return null;
+  return {
+    parts: parts.filter(part => part.raw > 0).map(part => ({
+      ...part, ratio: part.raw / sum, value: part.raw / sum * total,
+    })),
+    sum, total, chargeReason,
+  };
+}
+function usageQuotaEntries(tool, data) {
+  if (!data) return [];
+  const quota = tool === "grokbot"
+    ? ((data.quotas && data.quotas.grokbot) || (data.grokbot && data.grokbot.quota))
+    : ((usageToolRow(tool, data) && usageToolRow(tool, data).quota) || (data.quotas && data.quotas[tool]));
+  if (!quota) return [];
+  if (Array.isArray(quota.credit_buckets)) {
+    return quota.credit_buckets.filter(bucket => usageFinite(bucket.remaining) && usageFinite(bucket.total) && bucket.total > 0).map(bucket => ({
+      key: bucket.key || bucket.label || "credits",
+      title: (bucket.label || "积分") + "积分",
+      left: 100 * bucket.remaining / bucket.total,
+      detail: usageInt(bucket.remaining) + " / " + usageInt(bucket.total),
+      reset: null,
+    }));
+  }
+  const listed = Array.isArray(quota.buckets) ? quota.buckets.filter(bucket => bucket && usageFinite(bucket.used_percent)) : [];
+  const buckets = listed.length ? listed : [quota.primary, quota.secondary].filter(bucket => bucket && usageFinite(bucket.used_percent));
+  return buckets.map(bucket => ({
+    key: bucket.key || bucket.id || bucket.label || "quota",
+    title: bucket.label || bucket.group_label || "额度",
+    left: Math.max(0, Math.min(100, 100 - Number(bucket.used_percent))),
+    detail: "",
+    reset: usageFinite(bucket.resets_at) ? bucket.resets_at : null,
+  }));
+}
+function usageModelName(name) {
+  if (!name || name === "unknown") return "未识别模型";
+  return esc(name);
+}
+function usageModelIcon(name, tool) {
+  const id = /^gemini/i.test(name || "") ? "gemini" : /^claude/i.test(name || "") ? "claude" : /^(gpt|codex)/i.test(name || "") ? "codex" : tool;
+  return typeof harnessIcon === "function" ? harnessIcon(id, false, 15) : "";
+}
+function usageSeg(items, attr, active, label) {
+  const buttons = Object.entries(items).map(([id, text]) =>
+    '<button type="button" data-' + attr + '="' + esc(id) + '" class="' + (active === id ? "active" : "") + '" aria-pressed="' + (active === id) + '">' + text + "</button>"
+  ).join("");
+  return '<div class="ud-seg" role="group" aria-label="' + esc(label) + '">' + buttons + "</div>";
+}
+function usageNav(tool, data, ui) {
+  const meta = usageToolMeta(tool, data);
+  const entries = usageQuotaEntries(tool, data);
+  const view = ui.view === "quota" && entries.length ? "quota" : "usage";
+  const rangeName = USAGE_RANGE_TITLE[ui.range] || "";
+  const mark = typeof harnessIcon === "function" ? harnessIcon(tool, false, 14) : "";
+  const switcher = entries.length ? usageSeg({usage: "使用统计", quota: "额度明细"}, "usage-view", view, "工具详情") : "";
+  return '<nav class="ud-nav"><button type="button" class="ud-back" data-usage-back title="返回工具总览">' + usageIcon("back") + "工具总览</button>" +
+    '<span class="ud-context">' + mark + "<span>" + esc(meta.label) + "</span>" + (rangeName ? "<small>" + rangeName + "</small>" : "") + "</span>" +
+    switcher + "</nav>";
+}
+function usageShareRing(ratio) {
+  if (!usageFinite(ratio)) return "";
+  const value = Math.max(0, Math.min(100, ratio));
+  const radius = 29;
+  const circ = 2 * Math.PI * radius;
+  const label = value > 0 && value < 0.1 ? "&lt;0.1" : value < 10 ? value.toFixed(1) : String(Math.round(value));
+  const arc = value > 0
+    ? '<circle cx="36" cy="36" r="' + radius + '" fill="none" class="ud-ring-arc" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + (circ * value / 100).toFixed(2) + " " + circ.toFixed(2) + '" transform="rotate(-90 36 36)"/>'
+    : "";
+  return '<div class="ud-ring" data-usage-ring role="img" aria-label="占全部工具 ' + esc(usagePct(ratio)) + '">' +
+    '<svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="' + radius + '" fill="none" class="ud-ring-track" stroke-width="5"/>' + arc + "</svg>" +
+    '<div class="ud-ring-center"><b>' + label + "<small>%</small></b><span>占全部工具</span></div></div>";
+}
+function usageSummary(tool, data, ui) {
+  const kpi = data.kpi || {};
+  const meta = usageToolMeta(tool, data);
+  const title = (USAGE_RANGE_TITLE[ui.range] || "所选范围") + "用量";
+  const mark = typeof harnessIcon === "function" ? harnessIcon(tool, false, 13) : "";
+  const credits = usageToolRow(tool, data) && usageToolRow(tool, data).credits;
+  const credit = usageFinite(credits)
+    ? '<div class="ud-credits">' + title + "已用积分 <b>" + usageInt(credits) + "</b></div>"
+    : "";
+  const swatch = "--brand:" + meta.accent + ";--dark-brand:" + (["qoder", "grok", "grokbot"].includes(tool) ? "#e0dedc" : meta.accent);
+  return '<section class="ud-summary" style="' + swatch + '" aria-label="' + esc(title) + '">' +
+    '<div class="ud-stage"><div><div class="ud-eyebrow"><span class="ud-mark">' + mark + "</span><span>" + title + '</span><i class="ud-dot"></i><span>Token 总量</span></div>' +
+    '<div class="ud-num" title="' + esc(usageInt(kpi.tokens)) + ' Token"><b>' + usageAmount(kpi.tokens) + "</b></div>" + credit + "</div>" +
+    usageShareRing(usageShareRatio(data)) + "</div>" +
+    '<div class="ud-ledger"><div><span>估算费用</span><strong class="gold">' + esc(usageMoney(kpi.cost)) + "</strong></div>" +
+    "<div><span>请求次数</span><strong>" + usageInt(kpi.requests) + "</strong></div>" +
+    "<div><span>会话数</span><strong>" + usageInt(kpi.sessions) + "</strong></div></div></section>";
+}
+function usageCosts(tool, data) {
+  const estimate = usageCostEstimate(tool, data);
+  const hit = usageFinite(data.kpi && data.kpi.cache_hit) ? usagePct(data.kpi.cache_hit) : "—";
+  const hitHtml = '<span class="ud-hit">' + usageIcon("cache") + "缓存命中率 <b>" + esc(hit) + "</b></span>";
+  if (!estimate) {
+    return '<div class="ud-head"><h2>费用构成</h2>' + hitHtml + '</div><div class="ud-card"><p class="ud-empty">暂无分项单价</p></div>';
+  }
+  let at = 0;
+  const arcs = estimate.parts.map((part, index) => {
+    const length = part.ratio * 100;
+    const gap = estimate.parts.length === 1 ? 0 : Math.min(1.05, length * 0.22);
+    const path = '<circle data-slice="' + index + '" cx="64" cy="64" r="48" fill="none" pathLength="100" stroke="' + part.color + '" stroke-width="12" stroke-dasharray="' + (length - gap).toFixed(3) + " " + (100 - length + gap).toFixed(3) + '" stroke-dashoffset="' + (-(at + gap / 2)).toFixed(3) + '"/>';
+    at += length;
+    return path;
+  }).join("");
+  const rows = estimate.parts.map((part, index) =>
+    '<button type="button" class="ud-cost-row" style="--c:' + part.color + '" data-slice="' + index + '" aria-pressed="false" title="' + esc(usageInt(part.tokens)) + ' Token">' +
+    '<span class="row"><i></i>' + part.label + '</span><span class="num">' + esc(usagePct(part.ratio * 100)) + "</span><b>" + esc(usageMoney(part.value)) + "</b></button>"
+  ).join("");
+  const money = usageMoney(estimate.total);
+  const reasonNote = estimate.chargeReason ? "推理按输出单价计费。" : "推理不单独计费。";
+  const drift = Math.abs(estimate.sum - estimate.total) > 0.01
+    ? "按单价合计 " + usageMoney(estimate.sum) + "，分摊基数为 " + usageMoney(estimate.total) + "。"
+    : "";
+  return '<section><div class="ud-head"><h2>费用构成<button type="button" class="ud-mini" data-usage-formula aria-expanded="false" aria-label="查看费用估算方式">' + usageIcon("info") + "</button></h2>" + hitHtml + "</div>" +
+    '<div class="ud-card"><div class="ud-cost"><div class="ud-wheel" data-usage-wheel><svg viewBox="0 0 128 128" aria-hidden="true">' + arcs + "</svg>" +
+    '<div class="ud-wheel-center"><small>估算费用</small><b class="' + (money.length > 7 ? "compact" : "") + '">' + esc(money) + "</b></div></div>" +
+    '<div class="ud-cost-key">' + rows + "</div></div>" +
+    '<p class="ud-explain" hidden id="usageFormula">各模型的用量乘以对应单价后，按费用占比分摊到估算总额。' + reasonNote + "分项分别取整到美分。" + drift + "</p></div></section>";
+}
+function usageModels(tool, data, ui) {
+  const models = data.models || [];
+  if (!models.length) return "";
+  const cost = ui.sort === "cost";
+  const rows = models.slice().sort((a, b) => (Number(b[ui.sort]) || 0) - (Number(a[ui.sort]) || 0));
+  const total = cost ? rows.reduce((sum, model) => sum + (Number(model.cost) || 0), 0) : (data.kpi && data.kpi.tokens);
+  const shown = ui.more ? rows : rows.slice(0, 3);
+  const field = (title, value, cls) => '<div><dt>' + title + '</dt><dd class="' + (cls || "") + '">' + value + "</dd></div>";
+  const articles = shown.map(model => {
+    const ratio = usageFinite(total) && total > 0 ? 100 * (Number(model[ui.sort]) || 0) / total : null;
+    const primary = cost ? esc(usageMoney(model.cost)) : usageAmount(model.tokens);
+    const tail = cost
+      ? field("Token", usageAmount(model.tokens))
+      : field("费用", esc(usageMoney(model.cost)), "gold");
+    return '<article class="ud-model"><div class="ud-mtitle">' + usageModelIcon(model.model, tool) + "<h3>" + usageModelName(model.model) + "</h3><b>" + primary + '</b><span class="ud-percent">' + esc(usagePct(ratio)) + "</span></div>" +
+      '<div class="ud-track"><i style="--value:' + (usageFinite(ratio) ? Math.max(0, Math.min(100, ratio)) : 0) + '%"></i></div>' +
+      '<dl class="ud-mdata">' +
+      field("请求数", usageInt(model.requests)) +
+      field("缓存命中", esc(usagePct(model.cache_hit))) +
+      field("输出速度", usageMetric(model.tps, 1, "/s")) +
+      field("首字中位", usageMetric(model.ttft_p50, 2, "s")) +
+      field("首字 P95", usageMetric(model.ttft_p95, 2, "s")) +
+      tail + "</dl></article>";
+  }).join("");
+  const more = rows.length > 3
+    ? '<button type="button" class="ud-more" data-usage-more aria-expanded="' + !!ui.more + '">' + (ui.more ? "收起模型" : "查看全部 " + rows.length + " 个模型") + usageIcon("down") + "</button>"
+    : "";
+  return '<section id="usageModels"><div class="ud-head"><h2>模型分布 <span class="ud-count">' + rows.length + "</span></h2>" +
+    usageSeg({tokens: "用量", cost: "费用"}, "usage-sort", cost ? "cost" : "tokens", "模型排序与占比") + "</div>" +
+    '<div class="ud-card">' + articles + more + "</div></section>";
+}
+function usageTrendValue(row, metric) {
+  if (!usageFinite(row.tokens)) return null;
+  if (metric === "cost") return usageFinite(row.cost) ? row.cost : 0;
+  if (metric === "requests") return usageFinite(row.requests) ? row.requests : 0;
+  return row.tokens;
+}
+function usageTrendText(value, metric) {
+  if (!usageFinite(value)) return "—";
+  if (metric === "cost") return usageMoney(value);
+  if (metric === "requests") return usageInt(value) + " 次";
+  return fmtNum(value);
+}
+function usageTrend(data, ui) {
+  const rows = usageTrendRows(ui.range, data);
+  if (!rows.some(row => row.tokens > 0)) return "";
+  let metric = ui.trend || "tokens";
+  const hasCost = rows.some(row => (row.cost || 0) > 0);
+  const hasRequests = rows.some(row => (row.requests || 0) > 0);
+  if (metric === "cost" && !hasCost) metric = "tokens";
+  if (metric === "requests" && !hasRequests) metric = "tokens";
+  const choices = {tokens: "用量"};
+  if (hasCost) choices.cost = "费用";
+  if (hasRequests) choices.requests = "请求";
+  const values = rows.map(row => usageTrendValue(row, metric));
+  const max = Math.max(0, ...values.map(value => value || 0));
+  if (!(max > 0)) return "";
+  const peak = values.findIndex(value => value === max);
+  const day = ui.range === "today" || ui.range === "yesterday";
+  const title = (USAGE_RANGE_TITLE[ui.range] || "所选范围") + (day ? "分时" : "每日") + "趋势";
+  const height = 64;
+  const bars = rows.map((row, index) => {
+    const value = values[index];
+    const bar = !usageFinite(row.tokens) ? 0 : value > 0 ? Math.max(3, height * value / max) : 2;
+    const cls = index === peak ? "peak" : !usageFinite(row.tokens) ? "empty" : value > 0 ? "" : "zero";
+    return '<i class="ud-bar ' + cls + '" data-i="' + index + '" style="--h:' + bar.toFixed(1) + 'px"></i>';
+  }).join("");
+  const ticks = day ? [0, 6, 12, 18, 24] : (rows.length === 1 ? [0] : Array.from({length: Math.min(rows.length, 5)}, (_, index) => Math.round(index * (rows.length - 1) / Math.min(rows.length - 1, 4))));
+  const axis = ticks.map(index => {
+    const left = day ? index * 100 / 24 : (index + 0.5) * 100 / rows.length;
+    const text = day ? usagePad(index) : String(rows[index].day || "").slice(5).replace("-", "/");
+    return '<span style="left:' + left + '%">' + esc(text) + "</span>";
+  }).join("");
+  const interval = rows[peak] && (day
+    ? usagePad(rows[peak].hour) + "–" + usagePad((rows[peak].hour || 0) + 1) + " 时"
+    : String(rows[peak].day || "").slice(5).replace("-", "/"));
+  const x = 100 * (peak + 0.5) / rows.length;
+  const recorded = (data.daily || []).reduce((sum, row) => sum + (row.tokens || 0), 0);
+  const note = ui.range === "all"
+    ? '<p class="ud-note">按有记录的日期排列 · ' + (recorded < (data.kpi && data.kpi.tokens) ? "最近 " : "") + rows.length + " 天</p>"
+    : "";
+  const switcher = Object.keys(choices).length > 1 ? usageSeg(choices, "usage-trend", metric, "趋势指标") : "";
+  return '<section class="ud-trend-sec"><div class="ud-head"><h2>' + title + "</h2>" + switcher + "</div>" +
+    '<figure class="ud-card ud-trend"><div class="ud-hud"><span class="ud-peak"><i></i><span data-trend-label>' + (day ? "高峰 " : "最高 ") + esc(interval || "") + '</span></span><b data-trend-value>' + esc(usageTrendText(max, metric)) + "</b></div>" +
+    '<div id="usageTrend" class="ud-plot" tabindex="0" data-peak="' + peak + '" data-metric="' + metric + '" style="--n:' + rows.length + ";--peak-h:" + height + 'px">' +
+    '<div class="ud-bars">' + bars + "</div>" +
+    '<div class="ud-bunny" style="--bx:' + Math.max(4.2, Math.min(95.8, x)) + '%" aria-hidden="true">' + usageBunny() + "</div></div>" +
+    '<div class="ud-axis" aria-hidden="true">' + axis + "</div>" + note + "</figure></section>";
+}
+function usagePerf(data) {
+  const kpi = data.kpi || {};
+  if (![kpi.tps, kpi.ttft_p50, kpi.ttft_p95].some(usageFinite)) return "";
+  const bins = data.ttft_histogram || [];
+  const total = bins.reduce((sum, bin) => sum + (Number(bin.count) || 0), 0);
+  const max = Math.max(0, ...bins.map(bin => Number(bin.count) || 0));
+  const sample = kpi.perf_samples > 0 ? '<span class="ud-sample">速度样本 ' + usageInt(kpi.perf_samples) + " 次</span>" : "";
+  const hist = total > 0
+    ? '<div class="ud-hist-title"><span>首字延迟分布</span><small>首字样本 ' + usageInt(total) + " 次</small></div>" +
+      '<div class="ud-hist" role="group" aria-label="首字延迟分布">' + bins.map(bin => {
+        const count = Number(bin.count) || 0;
+        return '<div class="' + (count === max && count > 0 ? "mode" : "") + '"><b>' + usageInt(count) + '</b><i style="height:' + (count ? Math.max(2, 34 * count / max) : 0) + 'px"></i><span>' + esc(bin.label || "") + "</span></div>";
+      }).join("") + "</div>"
+    : "";
+  const stat = (label, value) => "<div><dt>" + label + "</dt><dd><b>" + value + "</b></dd></div>";
+  return '<div class="ud-head"><h2>响应表现</h2>' + sample + '</div><section class="ud-card"><dl class="ud-stats">' +
+    stat("输出速度", usageMetric(kpi.tps, 1, "tok/s")) +
+    stat("首字中位", usageMetric(kpi.ttft_p50, 2, "s")) +
+    stat("首字 P95", usageMetric(kpi.ttft_p95, 2, "s")) +
+    "</dl>" + hist + "</section>";
+}
+function usageFolds(data, open) {
+  const kpi = data.kpi || {};
+  const opened = new Set(open || []);
+  const projects = (data.projects || []).map(project => {
+    const ratio = usageFinite(kpi.tokens) && kpi.tokens > 0 ? 100 * (project.tokens || 0) / kpi.tokens : null;
+    const path = project.path ? '<div class="ud-minor">' + esc(project.path) + "</div>" : "";
+    return '<div class="ud-project"><div class="split"><h3>' + esc(project.name || "未命名") + "</h3><b>" + usageAmount(project.tokens) + "　" + esc(usagePct(ratio)) + "</b></div>" +
+      '<div class="ud-track"><i style="--value:' + (usageFinite(ratio) ? ratio : 0) + '%"></i></div>' + path +
+      '<div class="split ud-minor"><span>' + usageInt(project.requests) + " 次请求 · " + usageInt(project.sessions) + " 个会话</span><b>" + esc(usageMoney(project.cost)) + "</b></div></div>";
+  }).join("");
+  const calls = data.recent_calls || [];
+  const table = calls.length ? '<table class="ud-calls"><thead><tr><th>时间</th><th>模型</th><th>速度</th><th>首字</th><th>费用</th></tr></thead><tbody>' +
+    calls.map(call => {
+      const time = String(call.time || "");
+      return "<tr><td><small>" + esc(time.slice(0, 5)) + "</small>" + esc(time.slice(6)) + "</td><td>" + usageModelName(call.model) + "</td><td>" + usageMetric(call.tps, 1, "/s") + "</td><td>" + usageMetric(call.ttft, 2, "s") + "</td><td>" + esc(usageMoney(call.cost)) + "</td></tr>";
+    }).join("") + "</tbody></table>" : "";
+  const fold = (id, label, icon, count, body) => '<details class="ud-card ud-fold"' + (opened.has(id) ? " open" : "") + '><summary><span class="row" data-fold="' + id + '">' + usageIcon(icon) + label + ' <span class="ud-count">' + count + "</span></span>" + usageIcon("down") + '</summary><div class="ud-fold-body">' + body + "</div></details>";
+  return (projects ? fold("projects", "工作区消耗", "folder", (data.projects || []).length, projects) : "") +
+    (table ? fold("calls", "最近调用", "history", calls.length, table) : "");
+}
+function usageLevelColor(left) {
+  if (!(left >= 25)) return left >= 10 ? "var(--amber)" : "var(--bad)";
+  return "var(--teal)";
+}
+function usageQuota(tool, data) {
+  const entries = usageQuotaEntries(tool, data);
+  if (!entries.length) return "";
+  const pinned = (typeof localStorage !== "undefined" && localStorage.getItem("tootoo_qpin_" + tool)) || "";
+  const pinIcon = '<svg aria-hidden="true" width="12" height="12" viewBox="0 0 16 16"><path d="m9 2 5 5m-1-1-3 3v3L4 6h3l3-3M7 9l-4 4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const rows = entries.map(entry => {
+    const reset = entry.reset && typeof fmtResetTime === "function" ? fmtResetTime(entry.reset) : "";
+    const pin = entries.length > 1
+      ? '<button type="button" class="ud-pin" data-usage-pin="' + esc(entry.key) + '" aria-pressed="' + (pinned === entry.key) + '" aria-label="固定到总览">' + pinIcon + "</button>"
+      : "";
+    return '<div class="ud-quota-row"><div class="split" style="display:flex;justify-content:space-between;align-items:center"><h3>' + esc(entry.title) + "</h3>" + pin + "</div>" +
+      '<div class="ud-left">剩余 <b style="color:' + usageLevelColor(entry.left) + '">' + esc(usagePct(entry.left)) + "</b>" +
+      (entry.detail ? "<small>" + esc(entry.detail) + "</small>" : "") + "</div>" +
+      '<span class="ud-meter" style="--level:' + usageLevelColor(entry.left) + '"><i style="--left:' + Math.max(0, Math.min(100, entry.left)) + '%"></i></span>' +
+      (reset ? '<p class="ud-minor">' + esc(reset) + " 重置</p>" : "") + "</div>";
+  }).join("");
+  const source = tool === "grokbot"
+    ? (data.grokbot && data.grokbot.quota)
+    : (usageToolRow(tool, data) && usageToolRow(tool, data).quota);
+  const plan = source && source.plan ? esc(source.plan) + " · " : "";
+  const historical = source && source.historical;
+  const kpi = data.kpi || {};
+  const rangeTitle = USAGE_RANGE_TITLE[(typeof state !== "undefined" && state && state.range) || ""] || "所选范围";
+  const strip = (kpi.tokens > 0 || kpi.requests > 0)
+    ? '<div class="ud-head"><h2>' + rangeTitle + '用量</h2></div><section class="ud-card"><dl class="ud-stats">' +
+      "<div><dt>Token</dt><dd><b>" + usageAmount(kpi.tokens) + "</b></dd></div>" +
+      "<div><dt>请求次数</dt><dd><b>" + usageInt(kpi.requests) + "</b></dd></div>" +
+      '<div><dt>估算费用</dt><dd><b class="gold">' + esc(usageMoney(kpi.cost)) + "</b></dd></div></dl></section>"
+    : "";
+  return '<section class="ud-card" aria-label="额度明细"><p class="ud-note" style="margin:0;padding:10px 15px 0">' + plan + "额度快照</p>" + rows + "</section>" + strip +
+    '<p class="ud-note">' + (historical ? "上次官方读取，非实时额度。" : "") + "额度取自采集时的快照，切换日期只影响用量统计。</p>";
+}
+function usageGrokbotBody(data) {
+  const bot = data.grokbot;
+  if (!bot) return '<div class="ud-card"><p class="ud-empty">这个范围没有 Grok Bot 记录</p></div>';
+  const latency = usageFinite(bot.reply_latency_p50) && bot.latency_samples > 0 ? usageMetric(bot.reply_latency_p50, 2, "s") : '<span class="dim">—</span>';
+  const stat = (label, value) => "<div><dt>" + label + "</dt><dd><b>" + value + "</b></dd></div>";
+  return '<section class="ud-summary" aria-label="Grok Bot 消息"><div class="ud-stage"><div><div class="ud-eyebrow"><span>活跃会话</span></div><div class="ud-num"><b>' + usageInt(bot.sessions) + "</b></div></div></div>" +
+    '<dl class="ud-stats">' + stat("用户提问", usageInt(bot.user_messages)) + stat("Bot 回复", usageInt(bot.bot_replies)) + stat("回复延迟中位", latency) + "</dl></section>" +
+    '<p class="ud-note">延迟样本 ' + usageInt(bot.latency_samples) + " 次</p>";
+}
+function usageActivityBody(row) {
+  const models = (row.activity_models || []).filter(Boolean);
+  return '<section class="ud-summary" aria-label="消息记录"><div class="ud-stage"><div><div class="ud-eyebrow"><span>本地消息</span></div><div class="ud-num"><b>' + usageInt(row.requests) + '<em> 条</em></b></div></div></div>' +
+    '<div class="ud-ledger"><div><span>会话数</span><strong>' + usageInt(row.sessions) + "</strong></div>" +
+    '<div><span>模型</span><strong>' + esc(models.join(" · ") || "—") + "</strong></div></div></section>" +
+    '<div class="ud-card"><p class="ud-empty">这份记录没有 Token 用量，所以没有费用和速度。</p></div>';
+}
+function usageDetailHtml(tool, data, ui) {
+  const view = ui || {};
+  const nav = usageNav(tool, data, view);
+  if (!data) {
+    const message = view.error ? "暂时读不到这份用量。" : "正在读取本地用量…";
+    return nav + '<div class="ud-card"><p class="ud-empty">' + message + "</p></div>";
+  }
+  if (view.view === "quota" && usageQuotaEntries(tool, data).length) return nav + usageQuota(tool, data);
+  if (tool === "grokbot") return nav + usageGrokbotBody(data);
+  const row = usageToolRow(tool, data);
+  if (row && row.activity_only) return nav + usageActivityBody(row);
+  const kpi = data.kpi || {};
+  if (!(kpi.tokens > 0) && !(kpi.requests > 0) && !(data.models || []).length) {
+    return nav + '<div class="ud-card"><p class="ud-empty">这个范围没有使用记录</p></div>';
+  }
+  const swatch = "--brand:" + usageToolMeta(tool, data).accent + ";--dark-brand:" + (["qoder", "grok", "grokbot"].includes(tool) ? "#e0dedc" : usageToolMeta(tool, data).accent);
+  return '<div style="' + swatch + '">' + nav + usageSummary(tool, data, view) + usageCosts(tool, data) + usageModels(tool, data, view) + usageTrend(data, view) + usagePerf(data) + usageFolds(data, view.open) + usageFoot(data) + "</div>";
+}
+function usageFoot(data) {
+  const stamp = data && data.generated_at ? String(data.generated_at).slice(0, 16) : "";
+  if (!stamp) return "";
+  return '<div class="ud-foot"><span>数据快照　<time>' + esc(stamp) + '</time></span><button type="button" data-usage-top>回到顶部 ↑</button></div>';
+}
+function renderUsageDetail(opts) {
+  const root = document.getElementById("usageDetail");
+  if (!root || !usageDetail.tool) return;
+  const reset = opts && opts.resetScroll;
+  const host = document.scrollingElement || document.documentElement;
+  const y = reset ? 0 : (host && host.scrollTop) || 0;
+  const open = [...root.querySelectorAll("details[open] [data-fold]")].map(node => node.dataset.fold);
+  root.hidden = false;
+  document.body.classList.add("usage-detail-view");
+  root.innerHTML = usageDetailHtml(usageDetail.tool, usageDetail.data, {
+    range: state.range,
+    view: usageDetail.view,
+    sort: usageDetail.sort,
+    more: usageDetail.more,
+    trend: usageDetail.trend,
+    error: usageDetail.error,
+    open,
+  });
+  wireUsageTrend();
+  wireUsageCosts();
+  if (host) host.scrollTop = y;
+}
+function wireUsageTrend() {
+  const plot = document.getElementById("usageTrend");
+  if (!plot || !usageDetail.data) return;
+  const rows = usageTrendRows(state.range, usageDetail.data);
+  const bars = [...plot.querySelectorAll(".ud-bar")];
+  const peak = Number(plot.dataset.peak);
+  const metric = plot.dataset.metric || "tokens";
+  const label = plot.parentElement && plot.parentElement.querySelector("[data-trend-label]");
+  const value = plot.parentElement && plot.parentElement.querySelector("[data-trend-value]");
+  const peakLabel = label ? label.textContent : "";
+  const peakValue = value ? value.textContent : "";
+  let index = peak;
+  const show = (next) => {
+    if (next === index || !bars[next]) return;
+    if (bars[index]) bars[index].classList.remove("selected");
+    index = next;
+    const inspecting = index !== peak;
+    if (inspecting && bars[index]) bars[index].classList.add("selected");
+    plot.classList.toggle("inspecting", inspecting);
+    const row = rows[index] || {};
+    const day = state.range === "today" || state.range === "yesterday";
+    const when = day ? usagePad(row.hour) + "–" + usagePad((row.hour || 0) + 1) + " 时" : String(row.day || "").slice(5).replace("-", "/");
+    if (label) label.textContent = inspecting ? ((usageFinite(row.tokens) ? "" : "无记录 · ") + when) : peakLabel;
+    if (value) value.textContent = inspecting ? (usageFinite(row.tokens) ? usageTrendText(usageTrendValue(row, metric), metric) : "—") : peakValue;
+  };
+  const which = (event) => {
+    const box = plot.getBoundingClientRect();
+    if (!box.width) return 0;
+    return Math.min(rows.length - 1, Math.max(0, Math.floor(rows.length * (event.clientX - box.left) / box.width)));
+  };
+  plot.onpointermove = (event) => { if (event.pointerType === "mouse") show(which(event)); };
+  plot.onpointerleave = () => show(peak);
+  plot.onkeydown = (event) => {
+    const next = {ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: rows.length - 1, Enter: peak, Escape: peak}[event.key];
+    if (next == null) return;
+    if (event.key === "Escape" && index === peak) return;
+    event.preventDefault();
+    event.stopPropagation();
+    show(Math.max(0, Math.min(rows.length - 1, next)));
+  };
+}
+function wireUsageCosts() {
+  const wrap = document.querySelector("#usageDetail .ud-cost");
+  if (!wrap || !usageDetail.data) return;
+  const estimate = usageCostEstimate(usageDetail.tool, usageDetail.data);
+  if (!estimate) return;
+  let chosen = null;
+  const paint = (index) => {
+    const part = index == null ? null : estimate.parts[Number(index)];
+    const wheel = wrap.querySelector(".ud-wheel");
+    const center = wrap.querySelector(".ud-wheel-center");
+    if (wheel) wheel.classList.toggle("inspect", !!part);
+    if (center) {
+      center.innerHTML = part
+        ? "<small>" + part.label + "</small><b>" + esc(fmtNum(part.tokens)) + "</b><small>Token</small>"
+        : "<small>估算费用</small><b>" + esc(usageMoney(estimate.total)) + "</b>";
+    }
+    wrap.querySelectorAll("[data-slice]").forEach(el => {
+      el.classList.toggle("on", el.dataset.slice === String(index));
+      if (el.tagName === "BUTTON") el.setAttribute("aria-pressed", String(el.dataset.slice === String(chosen)));
+    });
+  };
+  wrap.querySelectorAll("[data-slice]").forEach(el => {
+    const id = el.dataset.slice;
+    el.onpointerenter = () => paint(id);
+    el.onpointerleave = () => paint(chosen);
+    el.onclick = () => { chosen = chosen === id ? null : id; paint(chosen); };
+  });
+}
+function openUsageDetail(tool) {
+  if (!tool) return;
+  usageDetail.tool = tool;
+  usageDetail.view = "usage";
+  usageDetail.sort = "tokens";
+  usageDetail.more = false;
+  usageDetail.trend = "tokens";
+  usageDetail.data = null;
+  usageDetail.error = false;
+  usageDetail.loading = true;
+  usageDetail.stamp = "";
+  document.body.classList.add("usage-detail-view");
+  renderUsageDetail({resetScroll: true});
+  refreshUsageDetail();
+}
+function closeUsageDetail() {
+  const tool = usageDetail.tool;
+  usageDetail.tool = null;
+  usageDetail.data = null;
+  usageDetail.stamp = "";
+  usageDetail.loading = false;
+  if (usageFetchCtrl) usageFetchCtrl.abort();
+  document.body.classList.remove("usage-detail-view");
+  const root = document.getElementById("usageDetail");
+  if (root) {
+    root.hidden = true;
+    root.innerHTML = "";
+  }
+  const escaped = window.CSS && CSS.escape ? CSS.escape(tool || "") : String(tool || "").replace(/"/g, "");
+  const button = document.querySelector('.usage-detail-open[data-usage-tool="' + escaped + '"]');
+  if (button) button.focus({preventScroll: true});
+}
+async function refreshUsageDetail() {
+  const tool = usageDetail.tool;
+  const range = state.range;
+  if (!tool) return;
+  if (usageFetchCtrl) usageFetchCtrl.abort();
+  const ctrl = new AbortController();
+  usageFetchCtrl = ctrl;
+  const seq = ++usageFetchSeq;
+  usageDetail.loading = true;
+  try {
+    const response = await fetch("/api/telemetry?range=" + encodeURIComponent(range) + "&tool=" + encodeURIComponent(tool), {signal: ctrl.signal});
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    const data = await response.json();
+    if (seq !== usageFetchSeq || usageDetail.tool !== tool || state.range !== range) return;
+    usageDetail.data = data;
+    usageDetail.error = false;
+  } catch (err) {
+    if (err && err.name === "AbortError") return;
+    if (seq !== usageFetchSeq || usageDetail.tool !== tool) return;
+    usageDetail.error = true;
+    usageDetail.data = null;
+  } finally {
+    if (seq === usageFetchSeq && usageDetail.tool === tool) {
+      usageDetail.loading = false;
+      renderUsageDetail();
+    }
+  }
+}
+function syncUsageDetail(overview) {
+  if (!usageDetail.tool) return;
+  const stamp = state.range + "|" + usageDetail.tool + "|" + ((overview && overview.generated_at) || "");
+  if (stamp === usageDetail.stamp && usageDetail.data) return;
+  usageDetail.stamp = stamp;
+  refreshUsageDetail();
+}
+function onUsageDetailClick(event) {
+  const button = event.target.closest && event.target.closest("button");
+  if (!button || !usageDetail.tool) return;
+  if (button.hasAttribute("data-usage-back")) { closeUsageDetail(); return; }
+  if (button.dataset.usageView) {
+    usageDetail.view = button.dataset.usageView;
+    renderUsageDetail({resetScroll: true});
+    return;
+  }
+  if (button.dataset.usageSort) {
+    usageDetail.sort = button.dataset.usageSort;
+    renderUsageDetail();
+    return;
+  }
+  if (button.dataset.usageTrend) {
+    usageDetail.trend = button.dataset.usageTrend;
+    renderUsageDetail();
+    return;
+  }
+  if (button.hasAttribute("data-usage-more")) {
+    usageDetail.more = !usageDetail.more;
+    renderUsageDetail();
+    return;
+  }
+  if (button.hasAttribute("data-usage-formula")) {
+    const note = document.getElementById("usageFormula");
+    if (note) {
+      note.hidden = !note.hidden;
+      button.setAttribute("aria-expanded", String(!note.hidden));
+    }
+    return;
+  }
+  if (button.dataset.usagePin) {
+    const key = "tootoo_qpin_" + usageDetail.tool;
+    localStorage.setItem(key, localStorage.getItem(key) === button.dataset.usagePin ? "" : button.dataset.usagePin);
+    if (state.data && typeof renderAgents === "function") renderAgents(state.data);
+    renderUsageDetail();
+    return;
+  }
+  if (button.hasAttribute("data-usage-top")) {
+    const host = document.scrollingElement || document.documentElement;
+    if (host) host.scrollTop = 0;
+  }
+}
+function bindUsageDetailChrome() {
+  const root = document.getElementById && document.getElementById("usageDetail");
+  if (!root || root.dataset.usageBound) return;
+  root.dataset.usageBound = "1";
+  root.addEventListener("click", onUsageDetailClick);
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !usageDetail.tool) return;
+    const modal = document.getElementById("quotaModal");
+    if (modal && modal.classList.contains("open")) return;
+    closeUsageDetail();
+  });
+}
+bindUsageDetailChrome();
+// USAGE_DETAIL_END
+
 // Event bindings
 const rangeSegEl = document.getElementById("rangeSeg");
 rangeSegEl.querySelectorAll("button").forEach(btn => {
@@ -16480,6 +17503,13 @@ rangeSegEl.querySelectorAll("button").forEach(btn => {
     state.range = nextRange;
     shouldAnimateCharts = true;
     lastSeenCallTs = 0;
+    if (typeof usageDetail !== "undefined" && usageDetail.tool) {
+      usageDetail.data = null;
+      usageDetail.error = false;
+      usageDetail.stamp = "";
+      usageDetail.more = false;
+      if (typeof renderUsageDetail === "function") renderUsageDetail({resetScroll: true});
+    }
     fetchTelemetry(false);
     connectStream();
   });
