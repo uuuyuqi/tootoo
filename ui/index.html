@@ -10428,7 +10428,8 @@
   }
   #usageDetail .ud-bar.peak, #usageDetail .ud-bar.selected { opacity: 1; background: var(--chart); }
   #usageDetail .ud-bar.zero { height: 2px; background: var(--border-strong); }
-  #usageDetail .ud-bar.empty { height: 1px; background: var(--border); }
+  /* Not `.empty`: that global empty-state rule adds 24px 12px padding and, with border-box, turns these 1px markers into wide gray blocks. */
+  #usageDetail .ud-bar.unrecorded { height: 1px; background: var(--border); }
   #usageDetail .ud-bunny {
     position: absolute; left: var(--bx); bottom: calc(var(--peak-h) - 2px); width: 27px; height: 27px; margin-left: -13.5px;
     pointer-events: none; filter: drop-shadow(0 1px 0 color-mix(in srgb, var(--surface) 80%, transparent));
@@ -17132,7 +17133,7 @@ function usageTrend(data, ui) {
   const bars = rows.map((row, index) => {
     const value = values[index];
     const bar = !usageFinite(row.tokens) ? 0 : value > 0 ? Math.max(3, height * value / max) : 2;
-    const cls = index === peak ? "peak" : !usageFinite(row.tokens) ? "empty" : value > 0 ? "" : "zero";
+    const cls = index === peak ? "peak" : !usageFinite(row.tokens) ? "unrecorded" : value > 0 ? "" : "zero";
     return '<i class="ud-bar ' + cls + '" data-i="' + index + '" style="--h:' + bar.toFixed(1) + 'px"></i>';
   }).join("");
   const ticks = day ? [0, 6, 12, 18, 24] : (rows.length === 1 ? [0] : Array.from({length: Math.min(rows.length, 5)}, (_, index) => Math.round(index * (rows.length - 1) / Math.min(rows.length - 1, 4))));

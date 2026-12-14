@@ -234,3 +234,73 @@ test("missing prices and speed stay empty instead of invented numbers", () => {
   assert.equal(estimate.parts[0].label, "输入");
   assert.ok(Math.abs(estimate.parts[0].value - 10) < 1e-9);
 });
+
+function trendClasses(page) {
+  return [...page.matchAll(/<i class="(ud-bar[^"]*)"/g)].map((match) => match[1].replace(/\s+$/, ""));
+}
+
+test("hours without a record stay thin markers and the bunny keeps an even 24-hour slot", () => {
+  const api = loadDetail();
+  const hourly = Array.from({length: 24}, (_, hour) => {
+    if (hour === 10) return {hour, tokens: 13585202, requests: 44, cost: 6.47};
+    if (hour === 11) return {hour, tokens: 31500180, requests: 105, cost: 11.14};
+    if (hour === 14) return {hour, tokens: 514834, requests: 1, cost: 1.55};
+    if (hour === 15) return {hour, tokens: 5300266, requests: 10, cost: 2.47};
+    return {hour, tokens: 0, requests: 0, cost: 0};
+  });
+  const data = {
+    generated_at: "2026-12-14 15:08:17",
+    kpi: {tokens: 50900482, cost: 21.63, requests: 160, sessions: 4, cache_hit: 93.4, tps: 105.2, ttft_p50: 7.52, ttft_p95: 17.45, perf_samples: 156},
+    hourly,
+    daily: [
+      {day: "2026-12-08", tokens: 1000, requests: 1, cost: 0.1},
+      {day: "2026-12-14", tokens: 50900482, requests: 160, cost: 21.63},
+    ],
+    models: [model()],
+    tools: [tool({tokens: 50900482, requests: 160, cost: 21.63})],
+    available_tools: [tool({tokens: 50900482, requests: 160, cost: 21.63})],
+  };
+  const today = api.usageDetailHtml("opencode", data, {range: "today", view: "usage", sort: "tokens", more: false, trend: "tokens"});
+  const todayBars = trendClasses(today);
+  assert.equal(todayBars.length, 24);
+  assert.equal(todayBars[11], "ud-bar peak");
+  assert.equal(todayBars[10], "ud-bar");
+  assert.equal(todayBars[9], "ud-bar zero");
+  assert.equal(todayBars[15], "ud-bar");
+  for (let hour = 16; hour < 24; hour++) assert.equal(todayBars[hour], "ud-bar unrecorded");
+  assert.doesNotMatch(today, /ud-bar empty/);
+  const slot = 100 * (11 + 0.5) / 24;
+  assert.match(today, new RegExp(`--bx:${slot}%`));
+  assert.match(today, /高峰 11–12 时/);
+
+  const yesterday = api.usageDetailHtml("opencode", data, {range: "yesterday", view: "usage", sort: "tokens", more: false, trend: "tokens"});
+  const yesterdayBars = trendClasses(yesterday);
+  assert.equal(yesterdayBars.filter((cls) => cls === "ud-bar unrecorded").length, 0);
+  assert.equal(yesterdayBars[11], "ud-bar peak");
+  assert.match(yesterday, /昨日分时趋势/);
+  assert.match(yesterday, new RegExp(`--bx:${slot}%`));
+
+  const week = api.usageDetailHtml("opencode", data, {range: "week", view: "usage", sort: "tokens", more: false, trend: "tokens"});
+  const weekBars = trendClasses(week);
+  assert.equal(weekBars.length, 7);
+  assert.equal(weekBars.filter((cls) => cls === "ud-bar unrecorded").length, 6);
+  assert.equal(weekBars[0], "ud-bar peak");
+  assert.doesNotMatch(week, /ud-bar empty/);
+  assert.match(week, new RegExp(`--bx:${100 * 0.5 / 7}%`));
+
+  const month = api.usageDetailHtml("opencode", data, {range: "month", view: "usage", sort: "tokens", more: false, trend: "tokens"});
+  const monthBars = trendClasses(month);
+  assert.equal(monthBars.length, 14);
+  assert.equal(monthBars[7], "ud-bar");
+  assert.equal(monthBars[13], "ud-bar peak");
+  assert.equal(monthBars.filter((cls) => cls === "ud-bar unrecorded").length, 12);
+  assert.doesNotMatch(month, /ud-bar empty/);
+
+  const rule = html.slice(html.indexOf("#usageDetail .ud-bar.unrecorded"), html.indexOf("#usageDetail .ud-bunny"));
+  assert.match(rule, /height:\s*1px/);
+  assert.match(rule, /background:\s*var\(--border\)/);
+  assert.doesNotMatch(rule, /padding/);
+  assert.doesNotMatch(html, /ud-bar\.empty/);
+  const emptyState = html.slice(html.indexOf("\n  .empty {"), html.indexOf("\n  .mb-cfg-bar"));
+  assert.match(emptyState, /padding:\s*24px 12px/);
+});
