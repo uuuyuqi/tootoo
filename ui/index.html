@@ -10446,6 +10446,7 @@
   #usageDetail .ud-note { margin: 2px 0 4px; color: var(--sub); font-size: 10px; }
   #usageDetail .ud-trend { padding: 11px 14px 6px; }
   #usageDetail .ud-stats { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); padding: 11px 0 12px; text-align: center; }
+  #usageDetail .ud-summary .ud-stats { border-top: 1px solid color-mix(in srgb, var(--chart) 12%, var(--border)); }
   #usageDetail .ud-stats > div + div { border-left: 1px solid var(--border); }
   #usageDetail .ud-stats dt { color: var(--ink-soft); font-size: 10.5px; margin-bottom: 3px; }
   #usageDetail .ud-stats dd { margin: 0; font-size: 17px; line-height: 1.2; font-family: var(--font-mono); }
@@ -10487,6 +10488,14 @@
   #usageDetail .ud-left b { font-size: 20px; margin-left: 4px; font-family: var(--font-mono); }
   #usageDetail .ud-meter { display: block; height: 7px; border-radius: 4px; background: var(--track); overflow: hidden; }
   #usageDetail .ud-meter i { display: block; height: 100%; width: var(--left); background: var(--level); }
+  #usageDetail .ud-week { padding: 12px 14px 11px; }
+  #usageDetail .ud-week-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  #usageDetail .ud-week-top h3, #usageDetail .ud-week > h3 { margin: 0; min-width: 0; font-size: 12.5px; font-weight: 680; letter-spacing: -.01em; }
+  #usageDetail .ud-week > h3 { margin-bottom: 6px; }
+  #usageDetail .ud-week-top span { flex: none; color: var(--ink-soft); font-size: 12px; }
+  #usageDetail .ud-week-top b { color: var(--ink); font: 760 18px/1 var(--font-mono); letter-spacing: -.03em; }
+  #usageDetail .ud-week .ud-meter { height: 6px; margin: 9px 0 8px; }
+  #usageDetail .ud-week .ud-minor { margin: 0; line-height: 1.45; }
   #usageDetail .ud-pin {
     border: 0; background: transparent; color: var(--ink-soft); border-radius: 7px; width: 24px; height: 24px; cursor: pointer;
   }
@@ -16828,6 +16837,10 @@ const USAGE_RANGE_TITLE = {
   today: "今日", yesterday: "昨日", week: "本周", last_week: "上周",
   month: "本月", all: "全部", "7d": "近 7 日", "30d": "近 30 日",
 };
+const GROKBOT_RANGE_TITLE = {
+  today: "今日", yesterday: "昨天", week: "这周", last_week: "上周",
+  month: "这月", all: "全部", "7d": "近 7 日", "30d": "近 30 日",
+};
 
 function usageFinite(n) {
   return typeof n === "number" && Number.isFinite(n);
@@ -16934,6 +16947,29 @@ function usageTrendRows(range, data) {
     return daily.find(row => row.day === day) || {day};
   });
 }
+function usageGrokbotTrendRows(range, data) {
+  const bot = data && data.grokbot;
+  const hourly = (bot && bot.hourly) || [];
+  const daily = (bot && bot.daily) || [];
+  if (range === "today" || range === "yesterday") {
+    if (!hourly.length) return [];
+    const hour = usageClockHour(data);
+    return hourly.map(row => (range === "today" && hour != null && row.hour > hour) ? {hour: row.hour} : row);
+  }
+  if (range === "all") return daily;
+  const end = usageAsOf(data);
+  if (!end) return daily;
+  const days = range === "30d" ? 30 : range === "7d" || range === "week" || range === "last_week" ? 7 : range === "month" ? end.getUTCDate() : 0;
+  if (!days) return daily;
+  const cursor = new Date(end);
+  if (range === "week" || range === "last_week") {
+    cursor.setUTCDate(cursor.getUTCDate() - (cursor.getUTCDay() + 6) % 7 + (range === "week" ? 6 : -1));
+  }
+  return Array.from({length: days}, (_, index) => {
+    const day = new Date(+cursor - (days - 1 - index) * 86400000).toISOString().slice(0, 10);
+    return daily.find(row => row.day === day) || {day};
+  });
+}
 function usageCostEstimate(tool, data) {
   const models = (data && data.models) || [];
   const total = data && data.kpi && data.kpi.cost;
@@ -17005,7 +17041,7 @@ function usageNav(tool, data, ui) {
   const meta = usageToolMeta(tool, data);
   const entries = usageQuotaEntries(tool, data);
   const view = ui.view === "quota" && entries.length ? "quota" : "usage";
-  const rangeName = USAGE_RANGE_TITLE[ui.range] || "";
+  const rangeName = (tool === "grokbot" ? GROKBOT_RANGE_TITLE : USAGE_RANGE_TITLE)[ui.range] || "";
   const mark = typeof harnessIcon === "function" ? harnessIcon(tool, false, 14) : "";
   const switcher = entries.length ? usageSeg({usage: "使用统计", quota: "额度明细"}, "usage-view", view, "工具详情") : "";
   return '<nav class="ud-nav"><button type="button" class="ud-back" data-usage-back title="返回工具总览">' + usageIcon("back") + "工具总览</button>" +
@@ -17230,7 +17266,7 @@ function usageQuota(tool, data) {
   const historical = source && source.historical;
   const kpi = data.kpi || {};
   const rangeTitle = USAGE_RANGE_TITLE[(typeof state !== "undefined" && state && state.range) || ""] || "所选范围";
-  const strip = (kpi.tokens > 0 || kpi.requests > 0)
+  const strip = tool !== "grokbot" && (kpi.tokens > 0 || kpi.requests > 0)
     ? '<div class="ud-head"><h2>' + rangeTitle + '用量</h2></div><section class="ud-card"><dl class="ud-stats">' +
       "<div><dt>Token</dt><dd><b>" + usageAmount(kpi.tokens) + "</b></dd></div>" +
       "<div><dt>请求次数</dt><dd><b>" + usageInt(kpi.requests) + "</b></dd></div>" +
@@ -17239,14 +17275,87 @@ function usageQuota(tool, data) {
   return '<section class="ud-card" aria-label="额度明细"><p class="ud-note" style="margin:0;padding:10px 15px 0">' + plan + "额度快照</p>" + rows + "</section>" + strip +
     '<p class="ud-note">' + (historical ? "上次官方读取，非实时额度。" : "") + "额度取自采集时的快照，切换日期只影响用量统计。</p>";
 }
-function usageGrokbotBody(data) {
+function usageStamp(ts, withDate) {
+  const n = Number(ts);
+  if (!Number.isFinite(n) || n <= 0) return "";
+  const date = new Date(n * 1000);
+  if (Number.isNaN(date.getTime())) return "";
+  const pad = (value) => String(value).padStart(2, "0");
+  const clock = pad(date.getHours()) + ":" + pad(date.getMinutes());
+  return withDate ? pad(date.getMonth() + 1) + "/" + pad(date.getDate()) + " " + clock : clock;
+}
+function usageGrokbotTrend(data, ui) {
+  const rows = usageGrokbotTrendRows(ui.range, data);
+  if (!rows.some(row => row.messages > 0)) return "";
+  const values = rows.map(row => usageFinite(row.messages) ? row.messages : null);
+  const max = Math.max(0, ...values.map(value => value || 0));
+  if (!(max > 0)) return "";
+  const peak = values.findIndex(value => value === max);
+  const day = ui.range === "today" || ui.range === "yesterday";
+  const title = (GROKBOT_RANGE_TITLE[ui.range] || "所选范围") + (day ? "分时" : "每日") + "趋势";
+  const height = 64;
+  const bars = rows.map((row, index) => {
+    const value = values[index];
+    const bar = !usageFinite(row.messages) ? 0 : value > 0 ? Math.max(3, height * value / max) : 2;
+    const cls = index === peak ? "peak" : !usageFinite(row.messages) ? "unrecorded" : value > 0 ? "" : "zero";
+    return '<i class="ud-bar ' + cls + '" data-i="' + index + '" style="--h:' + bar.toFixed(1) + 'px"></i>';
+  }).join("");
+  const ticks = day ? [0, 6, 12, 18, 24] : (rows.length === 1 ? [0] : Array.from({length: Math.min(rows.length, 5)}, (_, index) => Math.round(index * (rows.length - 1) / Math.min(rows.length - 1, 4))));
+  const axis = ticks.map(index => {
+    const left = day ? index * 100 / 24 : (index + 0.5) * 100 / rows.length;
+    const text = day ? usagePad(index) : String((rows[index] && rows[index].day) || "").slice(5).replace("-", "/");
+    return '<span style="left:' + left + '%">' + esc(text) + "</span>";
+  }).join("");
+  const interval = rows[peak] && (day
+    ? usagePad(rows[peak].hour) + "–" + usagePad((rows[peak].hour || 0) + 1) + " 时"
+    : String(rows[peak].day || "").slice(5).replace("-", "/"));
+  const x = 100 * (peak + 0.5) / rows.length;
+  return '<section class="ud-trend-sec"><div class="ud-head"><h2>' + title + "</h2></div>" +
+    '<figure class="ud-card ud-trend"><div class="ud-hud"><span class="ud-peak"><i></i><span data-trend-label>' + (day ? "高峰 " : "最高 ") + esc(interval || "") + '</span></span><b data-trend-value>' + esc(usageInt(max) + " 条") + "</b></div>" +
+    '<div id="usageTrend" class="ud-plot" tabindex="0" data-peak="' + peak + '" data-metric="messages" style="--n:' + rows.length + ";--peak-h:" + height + 'px">' +
+    '<div class="ud-bars">' + bars + "</div>" +
+    '<div class="ud-bunny" style="--bx:' + Math.max(4.2, Math.min(95.8, x)) + '%" aria-hidden="true">' + usageBunny() + "</div></div>" +
+    '<div class="ud-axis" aria-hidden="true">' + axis + '</div><p class="ud-note">按提问和回复条数统计</p></figure></section>';
+}
+function usageGrokbotWeek(data) {
+  const quota = (data.grokbot && data.grokbot.quota) || (data.quotas && data.quotas.grokbot) || null;
+  const bucket = quota && Array.isArray(quota.buckets)
+    ? quota.buckets.find(item => item && item.key === "grokbot:weekly" && usageFinite(item.used_percent))
+    : null;
+  const plan = quota ? [quota.plan, quota.plan_tier].filter(Boolean).join(" · ") : "";
+  const cache = "本地缓存，不随日期范围变化";
+  if (!bucket) {
+    const reason = quota && quota.state === "expired" ? "周额度缓存已过期" : "暂无可用周额度";
+    const title = plan ? "<h3>" + esc(plan) + "</h3>" : "";
+    return '<div class="ud-head"><h2>周额度</h2></div><section class="ud-card ud-week">' + title +
+      '<p class="ud-minor">' + reason + " · " + cache + "</p></section>";
+  }
+  const used = Math.max(0, Math.min(100, Number(bucket.used_percent)));
+  const left = Math.max(0, Math.min(100, 100 - used));
+  const reset = usageStamp(bucket.resets_at, true);
+  const note = ["已用 " + used.toFixed(1) + "%", reset ? reset + " 重置" : "", cache].filter(Boolean).join(" · ");
+  return '<div class="ud-head"><h2>周额度</h2></div><section class="ud-card ud-week" aria-label="周额度">' +
+    '<div class="ud-week-top"><h3>' + esc(plan || "Grok Bot") + '</h3><span>剩余 <b>' + esc(usagePct(left)) + "</b></span></div>" +
+    '<span class="ud-meter" style="--level:' + usageLevelColor(left) + '"><i style="--left:' + left.toFixed(1) + '%"></i></span>' +
+    '<p class="ud-minor">' + esc(note) + "</p></section>";
+}
+function usageGrokbotBody(data, ui) {
   const bot = data.grokbot;
   if (!bot) return '<div class="ud-card"><p class="ud-empty">这个范围没有 Grok Bot 记录</p></div>';
+  const range = (ui && ui.range) || "";
   const latency = usageFinite(bot.reply_latency_p50) && bot.latency_samples > 0 ? usageMetric(bot.reply_latency_p50, 2, "s") : '<span class="dim">—</span>';
+  const perSession = usageFinite(bot.sessions) && bot.sessions > 0 && usageFinite(bot.user_messages)
+    ? (bot.user_messages / bot.sessions).toFixed(1)
+    : '<span class="dim">—</span>';
+  const last = usageStamp(bot.last_active_ts, false) || '<span class="dim">—</span>';
   const stat = (label, value) => "<div><dt>" + label + "</dt><dd><b>" + value + "</b></dd></div>";
-  return '<section class="ud-summary" aria-label="Grok Bot 消息"><div class="ud-stage"><div><div class="ud-eyebrow"><span>活跃会话</span></div><div class="ud-num"><b>' + usageInt(bot.sessions) + "</b></div></div></div>" +
-    '<dl class="ud-stats">' + stat("用户提问", usageInt(bot.user_messages)) + stat("Bot 回复", usageInt(bot.bot_replies)) + stat("回复延迟中位", latency) + "</dl></section>" +
-    '<p class="ud-note">延迟样本 ' + usageInt(bot.latency_samples) + " 次</p>";
+  const mark = typeof harnessIcon === "function" ? harnessIcon("grokbot", false, 13) : "";
+  const swatch = "--brand:" + usageToolMeta("grokbot", data).accent + ";--dark-brand:#e0dedc";
+  const summary = '<section class="ud-summary" aria-label="Grok Bot 消息"><div class="ud-stage"><div><div class="ud-eyebrow"><span class="ud-mark">' + mark + '</span><span>活跃会话</span></div><div class="ud-num"><b>' + usageInt(bot.sessions) + "</b></div></div></div>" +
+    '<dl class="ud-stats">' + stat("用户提问", usageInt(bot.user_messages)) + stat("Bot 回复", usageInt(bot.bot_replies)) + stat("回复延迟中位", latency) + "</dl></section>";
+  const talk = '<div class="ud-head"><h2>对话情况</h2></div><section class="ud-card" aria-label="对话情况"><dl class="ud-stats">' +
+    stat("最近活跃", last) + stat("本地会话", usageInt(bot.total_sessions)) + stat("每会话提问", perSession) + "</dl></section>";
+  return '<div style="' + swatch + '">' + summary + talk + usageGrokbotTrend(data, {range: range}) + usageGrokbotWeek(data) + "</div>";
 }
 function usageActivityBody(row) {
   const models = (row.activity_models || []).filter(Boolean);
@@ -17263,7 +17372,7 @@ function usageDetailHtml(tool, data, ui) {
     return nav + '<div class="ud-card"><p class="ud-empty">' + message + "</p></div>";
   }
   if (view.view === "quota" && usageQuotaEntries(tool, data).length) return nav + usageQuota(tool, data);
-  if (tool === "grokbot") return nav + usageGrokbotBody(data);
+  if (tool === "grokbot") return nav + usageGrokbotBody(data, view);
   const row = usageToolRow(tool, data);
   if (row && row.activity_only) return nav + usageActivityBody(row);
   const kpi = data.kpi || {};
@@ -17303,7 +17412,8 @@ function renderUsageDetail(opts) {
 function wireUsageTrend() {
   const plot = document.getElementById("usageTrend");
   if (!plot || !usageDetail.data) return;
-  const rows = usageTrendRows(state.range, usageDetail.data);
+  const messages = plot.dataset.metric === "messages";
+  const rows = messages ? usageGrokbotTrendRows(state.range, usageDetail.data) : usageTrendRows(state.range, usageDetail.data);
   const bars = [...plot.querySelectorAll(".ud-bar")];
   const peak = Number(plot.dataset.peak);
   const metric = plot.dataset.metric || "tokens";
@@ -17322,8 +17432,10 @@ function wireUsageTrend() {
     const row = rows[index] || {};
     const day = state.range === "today" || state.range === "yesterday";
     const when = day ? usagePad(row.hour) + "–" + usagePad((row.hour || 0) + 1) + " 时" : String(row.day || "").slice(5).replace("-", "/");
-    if (label) label.textContent = inspecting ? ((usageFinite(row.tokens) ? "" : "无记录 · ") + when) : peakLabel;
-    if (value) value.textContent = inspecting ? (usageFinite(row.tokens) ? usageTrendText(usageTrendValue(row, metric), metric) : "—") : peakValue;
+    const recorded = messages ? usageFinite(row.messages) : usageFinite(row.tokens);
+    const text = !recorded ? "—" : messages ? usageInt(row.messages) + " 条" : usageTrendText(usageTrendValue(row, metric), metric);
+    if (label) label.textContent = inspecting ? ((recorded ? "" : "无记录 · ") + when) : peakLabel;
+    if (value) value.textContent = inspecting ? text : peakValue;
   };
   const which = (event) => {
     const box = plot.getBoundingClientRect();

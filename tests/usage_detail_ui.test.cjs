@@ -304,3 +304,125 @@ test("hours without a record stay thin markers and the bunny keeps an even 24-ho
   const emptyState = html.slice(html.indexOf("\n  .empty {"), html.indexOf("\n  .mb-cfg-bar"));
   assert.match(emptyState, /padding:\s*24px 12px/);
 });
+
+test("grok bot detail shows the brand badge, local conversation, and weekly cache", () => {
+  const api = loadDetail();
+  const active = new Date(2026, 11, 15, 15, 27, 0);
+  const reset = new Date(2026, 11, 20, 10, 36, 0);
+  const hourly = Array.from({length: 24}, (_, hour) => ({
+    hour, messages: hour === 9 ? 39 : hour === 10 ? 4 : 0,
+  }));
+  const daily = [
+    {day: "2026-12-01", messages: 2},
+    {day: "2026-12-14", messages: 460},
+    {day: "2026-12-15", messages: 20},
+  ];
+  const data = {
+    generated_at: "2026-12-15 15:27:00",
+    kpi: {tokens: 999, cost: 12, requests: 40},
+    models: [{model: "grok-4", tokens: 999, cost: 12}],
+    hourly: [{hour: 1, tokens: 999, requests: 9, cost: 3}],
+    daily: [{day: "2026-12-15", tokens: 999, requests: 40, cost: 12}],
+    grokbot: {
+      sessions: 10, total_sessions: 18, user_messages: 88, bot_replies: 120,
+      reply_latency_p50: 7.29, latency_samples: 40, last_active_ts: active.getTime() / 1000,
+      hourly, daily,
+      quota: {
+        source: "local_cache", plan: "Grok Bot Plan", plan_tier: "Ultra",
+        buckets: [{key: "grokbot:weekly", label: "Grok Bot 周", used_percent: 27.2, resets_at: reset.getTime() / 1000}],
+      },
+    },
+  };
+  const today = api.usageDetailHtml("grokbot", data, {range: "today", view: "usage", sort: "tokens", trend: "tokens"});
+  assert.match(today, /<span>Grok Bot<\/span><small>今日<\/small>/);
+  assert.match(today, /class="ud-mark"><svg data-icon="grokbot"><\/svg><\/span><span>活跃会话<\/span>/);
+  assert.match(today, /--brand:#2c2c33;--dark-brand:#e0dedc/);
+  assert.match(today, /活跃会话[\s\S]*?<b>10<\/b>/);
+  assert.match(today, /用户提问[\s\S]*?<b>88<\/b>/);
+  assert.match(today, /Bot 回复[\s\S]*?<b>120<\/b>/);
+  assert.match(today, /回复延迟中位[\s\S]*?7\.29<em>s<\/em>/);
+  assert.match(today, /对话情况/);
+  assert.match(today, /最近活跃[\s\S]*?<b>15:27<\/b>/);
+  assert.match(today, /本地会话[\s\S]*?<b>18<\/b>/);
+  assert.match(today, /每会话提问[\s\S]*?<b>8\.8<\/b>/);
+  assert.match(today, /今日分时趋势/);
+  assert.match(today, /高峰 09–10 时/);
+  assert.match(today, />39 条</);
+  assert.match(today, /按提问和回复条数统计/);
+  assert.match(today, /周额度/);
+  assert.match(today, /Grok Bot Plan · Ultra/);
+  assert.match(today, /剩余 <b>72\.8%<\/b>/);
+  assert.match(today, /已用 27\.2% · 12\/20 10:36 重置 · 本地缓存，不随日期范围变化/);
+  assert.doesNotMatch(today, /延迟样本/);
+  assert.doesNotMatch(today, /999|grok-4|Token|估算费用|tok\/s/);
+  const todayBars = trendClasses(today);
+  assert.equal(todayBars.length, 24);
+  assert.equal(todayBars[9], "ud-bar peak");
+  assert.equal(todayBars[10], "ud-bar");
+  assert.equal(todayBars[0], "ud-bar zero");
+  for (let hour = 16; hour < 24; hour++) assert.equal(todayBars[hour], "ud-bar unrecorded");
+  assert.match(today, /--bx:39\.583333333333336%/);
+
+  const yesterday = api.usageDetailHtml("grokbot", data, {range: "yesterday", view: "usage"});
+  assert.match(yesterday, /昨天分时趋势/);
+  assert.equal(trendClasses(yesterday).filter((cls) => cls.includes("unrecorded")).length, 0);
+
+  const month = api.usageDetailHtml("grokbot", data, {range: "month", view: "usage"});
+  assert.match(month, /<span>Grok Bot<\/span><small>这月<\/small>/);
+  assert.match(month, /这月每日趋势/);
+  assert.match(month, /最高 12\/14/);
+  assert.match(month, />460 条</);
+  const monthBars = trendClasses(month);
+  assert.equal(monthBars.length, 15);
+  assert.equal(monthBars[0], "ud-bar");
+  assert.equal(monthBars[13], "ud-bar peak");
+  assert.equal(monthBars[14], "ud-bar");
+  assert.equal(monthBars.filter((cls) => cls === "ud-bar unrecorded").length, 12);
+  assert.match(month, />12\/01</);
+  assert.match(month, />12\/15</);
+
+  const week = api.usageDetailHtml("grokbot", data, {range: "week", view: "usage"});
+  assert.match(week, /这周每日趋势/);
+  const weekBars = trendClasses(week);
+  assert.equal(weekBars.length, 7);
+  assert.equal(weekBars[0], "ud-bar peak");
+  assert.equal(weekBars[1], "ud-bar");
+
+  const everything = api.usageDetailHtml("grokbot", data, {range: "all", view: "usage"});
+  assert.match(everything, /全部每日趋势/);
+  assert.equal(trendClasses(everything).length, 3);
+  assert.equal(trendClasses(everything)[1], "ud-bar peak");
+
+  const ratio = api.usageDetailHtml("grokbot", {
+    ...data,
+    grokbot: {...data.grokbot, sessions: 15, user_messages: 472, bot_replies: 823},
+  }, {range: "month", view: "usage"});
+  assert.match(ratio, /每会话提问[\s\S]*?<b>31\.5<\/b>/);
+
+  const idle = api.usageDetailHtml("grokbot", {
+    generated_at: "2026-12-15 15:27:00",
+    kpi: {tokens: 80, requests: 2},
+    grokbot: {sessions: 0, total_sessions: 18, user_messages: 0, bot_replies: 0, reply_latency_p50: 1, latency_samples: 0, hourly: [], daily: []},
+  }, {range: "today", view: "usage"});
+  const perSession = idle.slice(idle.indexOf("每会话提问"), idle.indexOf("每会话提问") + 90);
+  assert.match(perSession, /<span class="dim">—<\/span>/);
+  assert.doesNotMatch(idle, /分时趋势|每日趋势|延迟样本/);
+  assert.match(idle, /暂无可用周额度 · 本地缓存，不随日期范围变化/);
+
+  const expired = api.usageDetailHtml("grokbot", {
+    grokbot: {
+      sessions: 1, total_sessions: 1, user_messages: 1, bot_replies: 0, hourly: [], daily: [],
+      quota: {state: "expired", plan: "Grok Bot Plan", buckets: []},
+    },
+  }, {range: "today", view: "usage"});
+  assert.match(expired, /周额度缓存已过期 · 本地缓存，不随日期范围变化/);
+  assert.doesNotMatch(expired, /剩余 <b>/);
+
+  const quota = api.usageDetailHtml("grokbot", data, {range: "today", view: "quota"});
+  assert.match(quota, /使用统计/);
+  assert.match(quota, /额度明细/);
+  assert.match(quota, /Grok Bot 周/);
+  assert.doesNotMatch(quota, /Token|估算费用|999/);
+  assert.match(html, /\[data-theme="dark"\] #usageDetail \[style\*="--brand"\]/);
+  assert.match(html, /grokbot: `<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M2\.250 12/);
+});

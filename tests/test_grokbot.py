@@ -159,6 +159,35 @@ class GrokBotTest(unittest.TestCase):
         latest = self.activity()
         self.assertEqual(latest["user_messages"], 1)
 
+    def test_buckets_count_messages_at_their_timestamps_not_sessions(self):
+        self.blob("a", "transcript.replicas.thread", [
+            self.event(-3 * 3600, "message", "user", "a"),
+            self.event(-3 * 3600 + 30, "send-message", "assistant", "a"),
+            self.event(0, "message", "assistant", "note"),
+            self.event(3600, "message", "user", "b"),
+            self.event(3600 + 2, "send-message", "assistant", "b"),
+            self.event(86400 + 600, "message", "user", "c"),
+            self.event(86400 + 700, "send-message", "assistant", "c"),
+        ])
+        today = self.activity()
+        self.assertEqual(today["sessions"], 1)
+        self.assertEqual((today["user_messages"], today["bot_replies"]), (2, 2))
+        self.assertEqual(len(today["hourly"]), 24)
+        self.assertEqual([row["hour"] for row in today["hourly"]], list(range(24)))
+        self.assertEqual(sum(row["messages"] for row in today["hourly"]), 4)
+        self.assertEqual(today["hourly"][9]["messages"], 2)
+        self.assertEqual(today["hourly"][12]["messages"], 0)
+        self.assertEqual(today["hourly"][13]["messages"], 2)
+        self.assertEqual(today["daily"], [{"day": self.day, "messages": 4}])
+        both = self.activity(start=self.day, end="2026-11-26")
+        self.assertEqual(both["sessions"], 1)
+        self.assertEqual(both["user_messages"] + both["bot_replies"], 6)
+        self.assertEqual(both["daily"], [
+            {"day": "2026-11-25", "messages": 4},
+            {"day": "2026-11-26", "messages": 2},
+        ])
+        self.assertNotEqual([row["messages"] for row in both["daily"]], [1, 1])
+
 
 if __name__ == "__main__":
     unittest.main()

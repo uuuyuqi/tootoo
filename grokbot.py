@@ -276,7 +276,12 @@ def _local_day(ts):
 
 
 def grokbot_activity(start_day, end_day, *, now=None):
-    """Return only local activity/quota metadata; never token events."""
+    """Return only local activity/quota metadata; never token events.
+
+    hourly and daily count user questions plus bot replies at their local
+    timestamps. One session can appear in several buckets, so those series
+    are message counts, not session counts.
+    """
     path = _dir()
     if path is None:
         return None
@@ -358,6 +363,8 @@ def grokbot_activity(start_day, end_day, *, now=None):
     sessions = total = users = replies = 0
     last = None
     latencies = []
+    hourly = [0] * 24
+    daily_counts = {}
     for shard_account, rows in shards:
         if shard_account != account:
             continue
@@ -365,12 +372,19 @@ def grokbot_activity(start_day, end_day, *, now=None):
         active = False
         first_message, first_reply = {}, {}
         for ts, kind, user, rid in rows:
-            in_range = start_day <= _local_day(ts) <= end_day
+            local = datetime.fromtimestamp(ts)
+            day = local.date().isoformat()
+            in_range = start_day <= day <= end_day
             if in_range:
                 active = True
                 last = ts if last is None else max(last, ts)
-                users += kind == "message" and user
-                replies += kind == "send-message"
+                is_question = kind == "message" and user
+                is_reply = kind == "send-message"
+                users += is_question
+                replies += is_reply
+                if is_question or is_reply:
+                    hourly[local.hour] += 1
+                    daily_counts[day] = daily_counts.get(day, 0) + 1
             if rid is not None:
                 first = first_message if kind == "message" else first_reply
                 first[rid] = min(first.get(rid, ts), ts)
@@ -383,4 +397,6 @@ def grokbot_activity(start_day, end_day, *, now=None):
         return None
     return {"sessions": sessions, "total_sessions": total, "user_messages": users, "bot_replies": replies,
             "reply_latency_p50": round(statistics.median(latencies), 2) if latencies else None,
-            "latency_samples": len(latencies), "last_active_ts": last, "quota": quota}
+            "latency_samples": len(latencies), "last_active_ts": last, "quota": quota,
+            "hourly": [{"hour": hour, "messages": count} for hour, count in enumerate(hourly)],
+            "daily": [{"day": day, "messages": daily_counts[day]} for day in sorted(daily_counts)]}
