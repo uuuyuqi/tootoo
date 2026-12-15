@@ -15059,7 +15059,8 @@ const HARNESS_MARKS = {
   mimocode: `<path stroke-width="1.95" stroke-linecap="square" stroke-linejoin="miter" d="M4.15 18.9V5.2L12 13.4 19.85 5.2v13.7"/>`,
   mcode: `<path stroke-width="1.9" d="M4.35 18.7V13.2M7.5 18.7V8.1M10.65 18.7V5.7M13.8 18.7V9.3M16.95 18.7V4.9M20.05 18.7v-6.6"/>`,
   cline: `<rect x="4.55" y="7.05" width="14.9" height="12.7" rx="3.8"/><circle cx="12" cy="4.4" r="1.45" fill="currentColor" stroke="none"/><path d="M12 5.85V7.1"/><rect x="7.9" y="10.7" width="2.45" height="5.05" rx="1.22" fill="currentColor" stroke="none"/><rect x="13.65" y="10.7" width="2.45" height="5.05" rx="1.22" fill="currentColor" stroke="none"/>`,
-  grokbot: `<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M2.250 12 A9.750 9.750 0 1 1 21.750 12 A9.750 9.750 0 1 1 2.250 12 Z M13.200 11.845 A1.923 0.936 71.74 1 1 11.994 8.192 A1.923 0.936 71.74 1 1 13.200 11.845 Z M18.725 10.874 A1.924 0.780 71.74 1 1 17.519 7.219 A1.924 0.780 71.74 1 1 18.725 10.874 Z"/>`,
+  // Same Grok Bot face (filled circle, wider left eye, smaller eye up-right). The traced eyes are about one pixel tall at 13–14px, so these cutouts are enlarged until that size still reads.
+  grokbot: `<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M2.250 12 A9.750 9.750 0 1 1 21.750 12 A9.750 9.750 0 1 1 2.250 12 Z M13.986 13.113 A3.900 2.150 66 1 1 10.814 5.987 A3.900 2.150 66 1 1 13.986 13.113 Z M18.502 10.083 A3.400 1.700 58 1 1 14.898 4.317 A3.400 1.700 58 1 1 18.502 10.083 Z"/>`,
 };
 
 function harnessIcon(tool, tile = false, size = 22) {
