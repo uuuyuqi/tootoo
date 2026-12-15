@@ -306,7 +306,10 @@
     border-radius: 999px;
     pointer-events: none;
     transform-origin: right center;
-    animation: fxMeteorFly var(--dur, 0.85s) cubic-bezier(0.2, 0.6, 0.4, 1) forwards;
+    /* Same pose as fxMeteorFly 0%, held through the stagger delay by fill-mode both. */
+    opacity: 0;
+    transform: translate(0, 0) rotate(32deg) scaleX(0.3);
+    animation: fxMeteorFly var(--dur, 0.85s) cubic-bezier(0.2, 0.6, 0.4, 1) both;
   }
   @keyframes fxMeteorFly {
     0%   { opacity: 0; transform: translate(0, 0) rotate(32deg) scaleX(0.3); }
