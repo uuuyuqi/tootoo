@@ -166,3 +166,60 @@ test("tool cards use the same 13px harness mark instead of a status dot", () => 
   assert.doesNotMatch(html, /\.agent-usage \.agent-name::before\s*\{[^}]*border-radius:\s*50%/);
   assert.doesNotMatch(ctx.renderAgentIdentity("Antigravity (agy)", {plan: "Google AI Ultra"}), /class="mark"/);
 });
+
+test("Grok Bot eyes stay a readable face at the 13px card and 14px detail header", () => {
+  const ctx = kit();
+  const mark = markOf(ctx, "grokbot");
+  assert.match(mark, /fill-rule="evenodd"/);
+  assert.match(mark, /stroke="none"/);
+  assert.match(mark, /M2\.250 12 A9\.750 9\.750 0 1 1 21\.750 12 A9\.750 9\.750 0 1 1 2\.250 12 Z/);
+  assert.doesNotMatch(mark, /M8\.05 16\.55/);
+  const eyes = [...mark.matchAll(/M([0-9.]+) ([0-9.]+) A([0-9.]+) ([0-9.]+) ([0-9.]+) 1 1 ([0-9.]+) ([0-9.]+) A\3 \4 \5 1 1 \1 \2 Z/g)]
+    .map(match => ({
+      x1: Number(match[1]), y1: Number(match[2]),
+      rx: Number(match[3]), ry: Number(match[4]), rot: Number(match[5]),
+      x2: Number(match[6]), y2: Number(match[7]),
+    }))
+    .filter(eye => eye.ry < 8)
+    .map(eye => ({...eye, cx: (eye.x1 + eye.x2) / 2, cy: (eye.y1 + eye.y2) / 2}))
+    .sort((a, b) => a.cx - b.cx);
+  assert.equal(eyes.length, 2);
+  const [left, right] = eyes;
+  const px = (units, size) => units * size / 24;
+  for (const eye of eyes) {
+    assert.ok(px(eye.ry * 2, 13) >= 1.7, `minor axis ${px(eye.ry * 2, 13).toFixed(2)}px at 13`);
+    assert.ok(px(eye.rx * 2, 13) >= 3.3, `major axis ${px(eye.rx * 2, 13).toFixed(2)}px at 13`);
+    assert.ok(eye.cy < 11, "eyes sit in the upper half of the face");
+    const rad = eye.rot * Math.PI / 180;
+    const ca = Math.cos(rad), sa = Math.sin(rad);
+    for (let i = 0; i < 48; i++) {
+      const t = 2 * Math.PI * i / 48;
+      const x = eye.rx * Math.cos(t), y = eye.ry * Math.sin(t);
+      const pxX = eye.cx + x * ca - y * sa;
+      const pxY = eye.cy + x * sa + y * ca;
+      const dist = Math.hypot(pxX - 12, pxY - 12);
+      assert.ok(dist <= 9.4, `eye leaves the circle at ${dist.toFixed(2)}`);
+    }
+  }
+  assert.ok(right.cx > left.cx + 2);
+  assert.ok(right.cy < left.cy);
+  assert.ok(left.ry > right.ry);
+  const samples = (eye) => {
+    const rad = eye.rot * Math.PI / 180;
+    const ca = Math.cos(rad), sa = Math.sin(rad);
+    return Array.from({length: 24}, (_, i) => {
+      const t = 2 * Math.PI * i / 24;
+      const x = eye.rx * Math.cos(t), y = eye.ry * Math.sin(t);
+      return [eye.cx + x * ca - y * sa, eye.cy + x * sa + y * ca];
+    });
+  };
+  const gap = Math.min(...samples(left).flatMap(a => samples(right).map(b => Math.hypot(a[0] - b[0], a[1] - b[1]))));
+  assert.ok(gap > 0.7, `eyes collide, gap ${gap.toFixed(2)}`);
+  assert.match(ctx.harnessIcon("grokbot", false, 14), /width="14" height="14"[\s\S]*A3\.900 2\.150 66/);
+  assert.match(ctx.harnessIcon("grokbot", false, 13), /width="13" height="13"[\s\S]*A3\.400 1\.700 58/);
+  assert.match(html, /function usageNav\(tool, data, ui\) \{[\s\S]*?harnessIcon\(tool, false, 14\)/);
+  assert.match(html, /function renderAgentIdentity\(label, quota, tool = ""\) \{[\s\S]*?harnessIcon\(tool, false, 13\)/);
+  for (const id of ["codex", "grok", "claude", "antigravity"]) {
+    assert.equal(markOf(ctx, id).includes("A3.900 2.150"), false, id);
+  }
+});
