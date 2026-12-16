@@ -23,6 +23,20 @@ function scannerLabels(source) {
 
 const labels = quotedMap(html, "const TOOL_LABELS = {");
 const colors = quotedMap(html, "const TOOL_COLORS = {");
+const themeInk = {
+  qoder: "var(--qoder-accent)",
+  opencode: "var(--opencode-accent)",
+  cline: "var(--cline-accent)",
+  devin: "var(--devin-accent)",
+};
+function shownColor(id) {
+  return themeInk[id] || colors[id];
+}
+function scannerAccents(source) {
+  const start = source.indexOf("TOOL_META = {");
+  const end = source.indexOf("\n}", start);
+  return Object.fromEntries([...source.slice(start, end).matchAll(/"([a-z0-9]+)":\s*\{[^}]*"accent":\s*"([^"]*)"/g)].map(m => [m[1], m[2]]));
+}
 
 function kit() {
   const proj = { innerHTML: "" };
@@ -70,6 +84,55 @@ test("workspace ranking labels stay in sync with scanner display names", () => {
   assert.deepEqual(Object.keys(labels).sort(), Object.keys(colors).sort());
 });
 
+test("reviewed tool accents stay in sync and near-black tools keep a light dark-mode ink", () => {
+  const accents = scannerAccents(scanner);
+  const reviewed = {
+    opencode: "#1F1F1F",
+    cline: "#1C1C24",
+    devin: "#0D0D09",
+    qwencode: "#082DFF",
+    gemini: "#217BFE",
+    kimicode: "#1783FF",
+    hermes: "#0000F2",
+    mimocode: "#FB8348",
+    pi: "#4D9ABF",
+    antigravity: "#E54826",
+    codex: "#5B53CE",
+    omp: "#DB2777",
+    qoder: "#171614",
+    copilot: "#4F46E5",
+    droid: "#EA580C",
+    claude: "#D97757",
+    mcode: "#E72A51",
+  };
+  for (const [id, hex] of Object.entries(reviewed)) {
+    assert.equal(colors[id], hex, id);
+    assert.equal(accents[id], hex, id);
+  }
+  assert.equal(colors.grok, "var(--grok-accent)");
+  assert.equal(colors.grokbuild, "var(--grokbuild-accent)");
+  assert.equal(accents.grok, "#28282E");
+  assert.equal(accents.grokbuild, "#3B3847");
+  for (const id of ["opencode", "cline", "devin", "qoder"]) {
+    assert.match(html, new RegExp(`if \\(tool === "${id}"\\) return "var\\(--${id}-accent\\)"`));
+  }
+  assert.match(html, /--opencode-accent:\s*#1F1F1F/);
+  assert.match(html, /--cline-accent:\s*#1C1C24/);
+  assert.match(html, /--devin-accent:\s*#0D0D09/);
+  assert.match(html, /\[data-theme="dark"\][\s\S]*--opencode-accent:\s*#f3f3f3/);
+  assert.match(html, /\[data-theme="dark"\][\s\S]*--cline-accent:\s*#f3f3f3/);
+  assert.match(html, /\[data-theme="dark"\][\s\S]*--devin-accent:\s*#f3f3f3/);
+  assert.match(html, /function usageBrandSwatch[\s\S]*opencode", "cline", "devin"[\s\S]*#e0dedc/);
+  const card = html.slice(html.indexOf("  .agent-item.agent-usage {\n    --card-face:"), html.indexOf("  .agent-item.agent-usage:hover"));
+  assert.match(card, /color-mix\(in srgb, var\(--tool-ink\) 16%, var\(--border\)\)/);
+  assert.match(card, /radial-gradient\(ellipse 70% 95% at 96% -8%, color-mix\(in srgb, var\(--tool-ink\) 12%, transparent\)/);
+  assert.match(card, /linear-gradient\(155deg, color-mix\(in srgb, var\(--tool-ink\) 5%, var\(--card-face\)\) 0%, var\(--card-face\) 62%\)/);
+  assert.match(card, /\[data-theme="dark"\] \.agent-item\.agent-usage[\s\S]*radial-gradient\(ellipse 72% 96% at 96% -8%, color-mix\(in srgb, var\(--tool-ink\) 18%, transparent\)/);
+  assert.match(card, /linear-gradient\(155deg, color-mix\(in srgb, var\(--tool-ink\) 9%, var\(--card-face\)\) 0%, var\(--card-face\) 62%\)/);
+  assert.match(card, /body\.popover-mode #agentCardPop \.agent-item\.agent-usage[\s\S]*--card-face:\s*var\(--surface\)/);
+  assert.doesNotMatch(card, /tone-good|tone-cost|quota-batt/);
+});
+
 test("workspace ranking rows use colored 13px harness icons instead of text tags", () => {
   const ctx = kit();
   const tools = Object.keys(labels).sort();
@@ -102,7 +165,7 @@ test("workspace ranking rows use colored 13px harness icons instead of text tags
     assert.match(chip, /role="img"/);
     assert.match(chip, /<svg width="13" height="13" viewBox="0 0 24 24"/);
     assert.equal(chip.includes(ctx.harnessIcon(id, false, 13)), true, id);
-    const color = id === "qoder" ? "var(--qoder-accent)" : colors[id];
+    const color = shownColor(id);
     assert.match(chip, new RegExp(`style="color:${color.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`));
   }
   const unknown = htmlOut.match(/<span class="proj-tool"[^>]*data-tool="not-a-harness"[\s\S]*?<\/span>/);
@@ -172,7 +235,7 @@ test("model ranking and live tape use the same colored harness icons", () => {
     assert.match(chip[0], new RegExp(`title="${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`));
     assert.match(chip[0], new RegExp(`aria-label="${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`));
     assert.equal(chip[0].includes(ctx.harnessIcon(id, false, 13)), true, id);
-    const color = id === "qoder" ? "var(--qoder-accent)" : colors[id];
+    const color = shownColor(id);
     assert.match(chip[0], new RegExp(`style="color:${color.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`));
   }
 

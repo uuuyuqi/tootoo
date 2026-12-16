@@ -29,6 +29,9 @@
     --grok-accent: #2c2c33;
     --grokbuild-accent: #3b3847;
     --qoder-accent: #171614;
+    --opencode-accent: #1F1F1F;
+    --cline-accent: #1C1C24;
+    --devin-accent: #0D0D09;
     --good: #0f8b72;
     --warn: #c97a10;
     --bad: #d13b3b;
@@ -66,6 +69,9 @@
     --grok-accent: #a6a7b2;
     --grokbuild-accent: #ecebf5;
     --qoder-accent: #f3f3f3;
+    --opencode-accent: #f3f3f3;
+    --cline-accent: #f3f3f3;
+    --devin-accent: #f3f3f3;
     --good: #22c4a0;
     --warn: #f0a32a;
     --bad: #f26464;
@@ -8726,18 +8732,26 @@
   .quota-detail-stat+.quota-detail-stat { border-left:1px solid var(--border); }
   .quota-detail-stat strong { color:var(--ink); font:700 10px var(--font-mono); overflow-wrap:anywhere; }
   .agent-item.agent-usage {
+    --card-face: var(--bg-subtle);
     min-width: 0;
     display: flex;
     flex-direction: column;
-    background: var(--bg-subtle);
-    border: 1px solid var(--border);
+    border: 1px solid color-mix(in srgb, var(--tool-ink) 16%, var(--border));
+    background:
+      radial-gradient(ellipse 70% 95% at 96% -8%, color-mix(in srgb, var(--tool-ink) 12%, transparent) 0%, transparent 72%),
+      linear-gradient(155deg, color-mix(in srgb, var(--tool-ink) 5%, var(--card-face)) 0%, var(--card-face) 62%);
     border-radius: 11px;
     padding: 9px 10px;
     box-shadow: none;
     transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
   }
+  [data-theme="dark"] .agent-item.agent-usage {
+    background:
+      radial-gradient(ellipse 72% 96% at 96% -8%, color-mix(in srgb, var(--tool-ink) 18%, transparent) 0%, transparent 72%),
+      linear-gradient(155deg, color-mix(in srgb, var(--tool-ink) 9%, var(--card-face)) 0%, var(--card-face) 62%);
+  }
   body.popover-mode #agentCardPop .agent-item.agent-usage {
-    background: var(--surface);
+    --card-face: var(--surface);
     border-radius: 12px;
     box-shadow: var(--shadow);
   }
@@ -13476,22 +13490,22 @@ const TOOL_COLORS = {
   antigravity: "#E54826",
   codex: "#5B53CE",
   omp: "#DB2777",
-  pi: "#A052AA",
-  devin: "#0284C7",
+  pi: "#4D9ABF",
+  devin: "#0D0D09",
   qoder: "#171614",
   copilot: "#4F46E5",
   droid: "#EA580C",
-  opencode: "#D97706",
+  opencode: "#1F1F1F",
   grok: "var(--grok-accent)",
   grokbuild: "var(--grokbuild-accent)",
   claude: "#D97757",
-  gemini: "#7C3AED",
-  hermes: "#0891B2",
-  qwencode: "#6D28D9",
-  kimicode: "#0F766E",
-  mimocode: "#B45309",
+  gemini: "#217BFE",
+  hermes: "#0000F2",
+  qwencode: "#082DFF",
+  kimicode: "#1783FF",
+  mimocode: "#FB8348",
   mcode: "#E72A51",
-  cline: "#BE123C",
+  cline: "#1C1C24",
 };
 
 const TOOL_LABELS = {
@@ -15040,6 +15054,9 @@ function harnessToolAccent(tool, fallback) {
   if (tool === "grok") return "var(--grok-accent)";
   if (tool === "grokbuild") return "var(--grokbuild-accent)";
   if (tool === "qoder") return "var(--qoder-accent)";
+  if (tool === "opencode") return "var(--opencode-accent)";
+  if (tool === "cline") return "var(--cline-accent)";
+  if (tool === "devin") return "var(--devin-accent)";
   return fallback || TOOL_COLORS[tool] || "#6B7280";
 }
 
@@ -16897,6 +16914,10 @@ function usageCardTarget(node) {
 function usageToolRow(tool, data) {
   return ((data && data.tools) || []).find(row => row.tool === tool) || null;
 }
+function usageBrandSwatch(tool, accent) {
+  const lightInk = ["qoder", "grok", "grokbot", "opencode", "cline", "devin"].includes(tool);
+  return "--brand:" + accent + ";--dark-brand:" + (lightInk ? "#e0dedc" : accent);
+}
 function usageToolMeta(tool, data) {
   const row = usageToolRow(tool, data);
   const avail = ((data && data.available_tools) || []).find(item => item.tool === tool);
@@ -17070,7 +17091,7 @@ function usageSummary(tool, data, ui) {
   const credit = usageFinite(credits)
     ? '<div class="ud-credits">' + title + "已用积分 <b>" + usageInt(credits) + "</b></div>"
     : "";
-  const swatch = "--brand:" + meta.accent + ";--dark-brand:" + (["qoder", "grok", "grokbot"].includes(tool) ? "#e0dedc" : meta.accent);
+  const swatch = usageBrandSwatch(tool, meta.accent);
   return '<section class="ud-summary" style="' + swatch + '" aria-label="' + esc(title) + '">' +
     '<div class="ud-stage"><div><div class="ud-eyebrow"><span class="ud-mark">' + mark + "</span><span>" + title + '</span><i class="ud-dot"></i><span>Token 总量</span></div>' +
     '<div class="ud-num" title="' + esc(usageInt(kpi.tokens)) + ' Token"><b>' + usageAmount(kpi.tokens) + "</b></div>" + credit + "</div>" +
@@ -17379,7 +17400,7 @@ function usageDetailHtml(tool, data, ui) {
   if (!(kpi.tokens > 0) && !(kpi.requests > 0) && !(data.models || []).length) {
     return nav + '<div class="ud-card"><p class="ud-empty">这个范围没有使用记录</p></div>';
   }
-  const swatch = "--brand:" + usageToolMeta(tool, data).accent + ";--dark-brand:" + (["qoder", "grok", "grokbot"].includes(tool) ? "#e0dedc" : usageToolMeta(tool, data).accent);
+  const swatch = usageBrandSwatch(tool, usageToolMeta(tool, data).accent);
   return '<div style="' + swatch + '">' + nav + usageSummary(tool, data, view) + usageCosts(tool, data) + usageModels(tool, data, view) + usageTrend(data, view) + usagePerf(data) + usageFolds(data, view.open) + usageFoot(data) + "</div>";
 }
 function usageFoot(data) {
