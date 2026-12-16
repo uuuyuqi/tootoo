@@ -8792,7 +8792,14 @@
     font-weight: 700;
     padding: 1.5px 6px;
     border-radius: 999px;
-    background: color-mix(in srgb, var(--tool-ink) 11%, transparent);
+    background: color-mix(in srgb, #fff 82%, var(--tool-ink));
+    border-color: color-mix(in srgb, var(--tool-ink) 30%, transparent);
+    color: color-mix(in srgb, var(--tool-ink) 82%, #1a1a1a) !important;
+  }
+  [data-theme="dark"] .agent-usage .agent-share-pill {
+    background: color-mix(in srgb, #1c1c22 28%, #f3f1ec);
+    border-color: color-mix(in srgb, var(--tool-ink) 40%, transparent);
+    color: color-mix(in srgb, var(--tool-ink) 55%, #111) !important;
   }
   .agent-usage .quota-badge {
     font-family: var(--font-sans);
