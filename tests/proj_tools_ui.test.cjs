@@ -131,6 +131,15 @@ test("reviewed tool accents stay in sync and near-black tools keep a light dark-
   assert.match(card, /linear-gradient\(150deg, color-mix\(in srgb, var\(--tool-ink\) 16%, var\(--card-face\)\) 0%, color-mix\(in srgb, var\(--tool-ink\) 5%, var\(--card-face\)\) 44%, var\(--card-face\) 80%\)/);
   assert.match(card, /body\.popover-mode #agentCardPop \.agent-item\.agent-usage[\s\S]*--card-face:\s*var\(--surface\)/);
   assert.doesNotMatch(card, /tone-good|tone-cost|quota-batt/);
+  const pillStart = html.indexOf("  .agent-usage .agent-share-pill {\n    font-size: 9.5px;");
+  const pill = html.slice(pillStart, html.indexOf("  .agent-usage .quota-badge {", pillStart));
+  assert.match(pill, /background:\s*color-mix\(in srgb, #fff 82%, var\(--tool-ink\)\)/);
+  assert.match(pill, /border-color:\s*color-mix\(in srgb, var\(--tool-ink\) 30%, transparent\)/);
+  assert.match(pill, /color:\s*color-mix\(in srgb, var\(--tool-ink\) 82%, #1a1a1a\)\s*!important/);
+  assert.match(pill, /\[data-theme="dark"\] \.agent-usage \.agent-share-pill[\s\S]*background:\s*color-mix\(in srgb, #1c1c22 28%, #f3f1ec\)/);
+  assert.match(pill, /border-color:\s*color-mix\(in srgb, var\(--tool-ink\) 40%, transparent\)/);
+  assert.match(pill, /color:\s*color-mix\(in srgb, var\(--tool-ink\) 55%, #111\)\s*!important/);
+  assert.doesNotMatch(pill, /var\(--tool-ink\) 11%, transparent/);
 });
 
 test("workspace ranking rows use colored 13px harness icons instead of text tags", () => {
