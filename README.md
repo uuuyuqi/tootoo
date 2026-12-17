@@ -1,25 +1,26 @@
+**English** | [简体中文](README.zh-CN.md)
+
 <div align="center">
 
-<img src="docs/assets/tootoo-icon.png" alt="TooToo" width="112" />
+<img src="docs/assets/tootoo-icon.png" alt="TooToo icon" width="112" />
 
-# TooToo
+# TooToo — macOS Menu Bar Token Usage Monitor & Bunny Pet for AI Coding Tools
 
-**零外部依赖的本地 AI 编程遥测控制台 · macOS 原生菜单栏小兔桌宠**
+**Local-only, zero-dependency macOS menu bar monitor for AI coding token usage, cost, quota, TPS, and TTFT — plus a desktop pet.**
 
-实时追踪 19 款 AI 编程工具的 Token 用量、输出速度（TPS）、首字延迟（TTFT）、缓存命中率、剩余额度与估算费用。<br/>
-纯本地只读扫描 · 零代理零侵入 · 写代码养一只会进化的菜单栏小兔。
+TooToo tracks token usage, cost, quota, output speed (TPS), and time to first token (TTFT) from the AI coding tools already on your Mac. It is a local-only, zero-dependency menu bar app and desktop pet for Claude Code, Codex CLI, OpenCode, Gemini CLI, Antigravity, Qwen Code, Kimi Code, Grok CLI, Grok Build, and Grok Bot, plus Copilot CLI, Devin CLI, Cline / Roo, Qoder CLI, Factory Droid, Hermes, Oh My Pi, Pi, MiMoCode, and MiniMax Code — **20 tools**. The 19 catalog tools are read from local logs. Grok Build shows sessions and messages and leaves token totals at zero, because that store has no token counts. Grok Bot shows local messages and weekly quota. Session logs stay on the machine.
 
 [![macOS 13+](https://img.shields.io/badge/macOS-13%2B%20(Apple%20Silicon%20%26%20Intel)-181715?style=flat-square&logo=apple&logoColor=white)](https://github.com/uuuyuqi/tootoo/releases)
 [![Release](https://img.shields.io/github/v/release/uuuyuqi/tootoo?style=flat-square&color=E54826)](https://github.com/uuuyuqi/tootoo/releases)
-[![Zero Dependencies](https://img.shields.io/badge/Dependencies-0%20(Python%20Stdlib%20%2B%20Swift)-0E8A78?style=flat-square)](#架构说明)
-[![AI Tools](https://img.shields.io/badge/AI%20Tools-18%20Supported-2563EB?style=flat-square)](#支持-18-款本地-ai-编程工具)
+[![Zero Dependencies](https://img.shields.io/badge/Dependencies-0%20(Python%20Stdlib%20%2B%20Swift)-0E8A78?style=flat-square)](#architecture)
+[![AI Tools](https://img.shields.io/badge/AI%20Tools-20%20Supported-2563EB?style=flat-square)](#supported-tools)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-D97706?style=flat-square)](LICENSE)
 
 ```bash
 brew install --cask uuuyuqi/tap/tootoo
 ```
 
-[✨ 核心亮点](#核心亮点) · [📦 安装方式](#安装方式) · [🛠️ 支持工具](#支持-18-款本地-ai-编程工具) · [🏠 写代码养兔兔](#写代码养兔兔可选可一键关闭) · [⌨️ CLI 用法](#cli-与浏览器模式) · [🔒 隐私与性能](#隐私与性能承诺)
+[Highlights](#highlights) · [Install](#install) · [Supported tools](#supported-tools) · [Desktop pet](#desktop-pet) · [CLI](#cli) · [Privacy](#privacy) · [FAQ](#faq) · [Changelog](CHANGELOG.md)
 
 </div>
 
@@ -29,90 +30,95 @@ brew install --cask uuuyuqi/tap/tootoo
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/preview-desktop-dark.png" />
     <source media="(prefers-color-scheme: light)" srcset="docs/assets/preview-desktop-light.png" />
-    <img src="docs/assets/preview-desktop-light.png" alt="TooToo 桌面仪表盘（自动适配浅色/深色模式）" width="100%" />
+    <img src="docs/assets/preview-desktop-light.png" alt="TooToo desktop dashboard in light mode, with a dark-mode variant" width="100%" />
   </picture>
-  <p><sub>精密仪器风双主题控制台（上方预览自动随 GitHub 浅色 / 深色模式切换）· 顶部菜单栏原生弹窗与大屏窗口同步支持</sub></p>
+  <p><sub>Instrument-style dashboard. The preview follows GitHub light or dark mode. The same view is available in the macOS menu bar popover and in the full window.</sub></p>
 </div>
 
 ---
 
-## 核心亮点
+<a id="highlights"></a>
 
-| 维度 | 亮点说明 |
+## Highlights
+
+| | |
 | :--- | :--- |
-| **🎯 零侵入纯本地只读** | 直接增量扫描本地会话日志与 SQLite，**无需配置 API 代理、无需安装 Hook、零数据上传**。 |
-| **⚡ 性能与费用全视角** | 一屏看清 **Token 总量 / 缓存命中率 / 输出速度 (TPS) / 首字延迟 (TTFT P50 & P95) / 估算费用 / 24h 节律 / 工作区排行**。 |
-| **📊 实时额度与微缩进度条** | 自动读取 Antigravity、Codex CLI 等实时窗口额度，其余工具支持**本地自定义周期上限**，并可在 macOS 顶部菜单栏底部常驻微缩进度条。 |
-| **💰 4 层动态价目引擎** | 本地自定义覆盖 → 原生日志费用校准 → OpenRouter + LiteLLM 2000+ 模型自动同步 → 离线兜底价目表。 |
-| **🐰 原生菜单栏进化小兔** | 随今日消耗 Token 自动九阶进化（软萌兔 → 认真兔 → 暴击兔 → 创世飞升兔 + 50B 隐藏形态），顶部菜单栏图标实时同步。 |
-| **🧘 内置「简洁模式」** | 喜欢纯粹的数据仪表盘？在右下角 **设置 → 简洁模式** 一键隐藏小家、扭蛋、大冒险与萝卜币，仅保留全部实用统计与轻互动特效。 |
+| **Local read-only scan** | Incremental reads of local session logs and SQLite. No API proxy, no hooks, and no usage upload. |
+| **Usage, speed, and cost** | Token totals, cache hit rate, output speed (TPS), time to first token (TTFT P50 and P95), estimated cost, a 24-hour rhythm, and a workspace ranking. |
+| **Live quota** | Official windows for Antigravity, Codex CLI, and other tools that expose them. Other tools can use a local custom cycle cap, with a thin quota bar on the macOS menu bar. |
+| **Four-layer price book** | Local overrides, then fees already recorded in native logs, then OpenRouter and LiteLLM catalogs (2000+ models), then an offline fallback table. |
+| **Menu bar bunny** | Nine evolution stages from today's real token total (soft bunny through creator bunny), plus a hidden 50B form. The menu bar icon follows the stage. |
+| **Plain mode** | Settings → Plain mode hides the home, gacha, arcade, and carrot coins, and leaves the statistics and light effects. |
 
 ---
 
-## 界面一览
+## Interface
 
 <table>
   <tr>
     <td align="center" width="33%">
-      <img src="docs/assets/preview-popover.png" alt="macOS 菜单栏弹窗" width="100%" />
-      <br/><sub><b>macOS 菜单栏弹窗</b><br/>左键即开，右键自定义菜单栏文字与底部额度条</sub>
+      <img src="docs/assets/preview-popover.png" alt="TooToo macOS menu bar popover" width="100%" />
+      <br/><sub><b>macOS menu bar popover</b><br/>Left click opens it. Right click edits the menu bar text and the quota bar.</sub>
     </td>
     <td align="center" width="33%">
-      <img src="docs/assets/preview-home.png" alt="TooToo 小家多房间全景" width="100%" />
-      <br/><sub><b>TooToo 小家（39 套全景宅邸）</b><br/>跨房间镜头跟随、实时本地天气昼夜、百余款装潢穿搭</sub>
+      <img src="docs/assets/preview-home.png" alt="TooToo home, a multi-room panorama" width="100%" />
+      <br/><sub><b>TooToo home (39 panoramas)</b><br/>The camera follows across rooms, with local weather, day and night, and a large decoration set.</sub>
     </td>
     <td align="center" width="33%">
-      <img src="docs/assets/preview-gacha.png" alt="算力扭蛋机" width="100%" />
-      <br/><sub><b>算力扭蛋 & 算力炼金</b><br/>写代码换免费萝卜币，2D 物理碰撞胶囊机与限定藏品</sub>
+      <img src="docs/assets/preview-gacha.png" alt="TooToo compute gacha machine" width="100%" />
+      <br/><sub><b>Compute gacha</b><br/>Coding earns carrot coins for a 2D physics capsule machine and limited collectibles.</sub>
     </td>
   </tr>
 </table>
 
 <details>
-<summary><b>🎮 展开查看：TooToo 大冒险（弹药打 Bug & 接 Token 雨）</b></summary>
+<summary><b>TooToo arcade (bug blaster and token rain)</b></summary>
 <br/>
 <div align="center">
-  <img src="docs/assets/preview-arcade.png" alt="TooToo 大冒险" width="560" />
-  <p><sub>今日消耗的 Token 自动装填为弹药、输出速度化为射速、缓存命中率化为免弹几率，对抗 4 大机制 Boss、敌潮来袭与狂暴形态，或在接 Token 雨中收集冰冻蕉、爆汁石榴与雨水浪潮！</sub></p>
+  <img src="docs/assets/preview-arcade.png" alt="TooToo arcade: bug blaster and token rain" width="560" />
+  <p><sub>Today's tokens become ammunition, output speed becomes fire rate, and cache hit rate becomes a free-shot chance. Fight four bosses, waves, and a rage form, or catch frozen bananas, pomegranates, and rain bursts in token rain.</sub></p>
 </div>
 </details>
 
 ---
 
-### 保持电脑唤醒（macOS）
+### Keep the Mac awake
 
-TooToo 底栏的咖啡杯一键开启防休眠，默认允许屏幕息屏。需要屏幕持续点亮时，可在设置或菜单栏右键菜单里选「屏幕常亮」。可选择不限时、1、2、4 或 8 小时；到期自动关闭。退出或重启 TooToo 后不会继续保持唤醒，但上次选的模式与时长会保留。简洁模式同样可用，浏览器模式不显示此功能。
+The coffee cup in the bottom bar prevents idle sleep and still allows the display to sleep. Choose "display stays on" in Settings or the menu bar right-click menu when the screen should stay lit. Durations are unlimited, 1, 2, 4, or 8 hours, and the timer turns itself off. Quitting or restarting TooToo stops the assertion. The last mode and duration are remembered. Plain mode includes this control. Browser mode does not.
 
-这只防止空闲休眠，不会阻止合盖、手动休眠或低电量导致的休眠，也不会唤醒已熄灭的屏幕。接电运行长任务时仍建议选定时长。
+This blocks idle sleep only. Closing the lid, choosing Sleep, or a low battery can still sleep the Mac, and a dark display is not woken. Prefer a timed duration on long plugged-in jobs.
 
-## 安装方式
+<a id="install"></a>
 
-### 方式一：Homebrew 一键安装（推荐）
+## Install
 
-支持 **Apple Silicon (M1–M4)** 与 **Intel Mac**（Universal 通用包），需要 macOS 13 (Ventura) 及以上版本：
+### Homebrew (recommended)
+
+Universal build for **Apple Silicon (M1–M4)** and **Intel**. Requires macOS 13 (Ventura) or later.
 
 ```bash
 brew install --cask uuuyuqi/tap/tootoo
 ```
 
-安装完成后：
-- 在 `/Applications` 中打开 **TooToo.app**，小兔立即常驻顶部菜单栏；
-- 同时自动安装命令行工具 `tootoo`（可直接运行 `tootoo --cli` 查看终端统计）；
-- 日后一键更新：
+After install:
+
+- Open **TooToo.app** from `/Applications`. The bunny stays in the menu bar.
+- The `tootoo` command is installed. `tootoo --cli` prints a terminal summary.
+- Upgrade later with:
 
 ```bash
 brew upgrade --cask tootoo
 ```
 
-### 方式二：下载 GitHub Release 安装包
+### GitHub Release
 
-1. 前往 [**Releases**](https://github.com/uuuyuqi/tootoo/releases) 下载最新版 `TooToo-v0.2.90-macos-universal.zip`。
-2. 解压后将 `TooToo.app` 拖入 `/Applications`。
-3. 此安装包使用 ad-hoc 签名，未经过 Apple 公证。首次安装或手动替换时，macOS 仍可能提示无法验证开发者。
+1. Download `TooToo-v0.2.90-macos-universal.zip` from [**Releases**](https://github.com/uuuyuqi/tootoo/releases).
+2. Unzip and move `TooToo.app` to `/Applications`.
+3. The zip is ad-hoc signed and not notarized. On a first install or a manual replace, macOS can still say the developer cannot be verified.
 
-### 方式三：从源码编译
+### Build from source
 
-需要 macOS 13+、Python 3 与 Xcode 命令行工具（`xcode-select --install`）：
+Requires macOS 13+, Python 3, and the Xcode command line tools (`xcode-select --install`).
 
 ```bash
 git clone https://github.com/uuuyuqi/tootoo.git
@@ -123,502 +129,155 @@ open /Applications/TooToo.app
 
 ---
 
-## 支持 19 款本地 AI 编程工具
+<a id="supported-tools"></a>
 
-TooToo 启动后自动发现本机已安装工具的会话记录，零配置开箱即用：
+## 20 supported local AI coding tools
 
-| 工具 | 工具 | 工具 | 工具 |
+Names and order of the first 19 match `TOOL_META` in `scanner.py` and `TOOL_LABELS` in `ui/index.html`. **Grok Bot** is the 20th supported tool: `grokbot.py` and the menu bar filter in `ui/index.html`. It is not a `TOOL_META` key. TooToo discovers sessions that already exist on the Mac.
+
+| Tool | Tool | Tool | Tool |
 | :--- | :--- | :--- | :--- |
-| **Antigravity (`agy`)** | **Claude Code** | **Codex CLI** | **OpenCode** |
-| **Gemini CLI** | **GitHub Copilot CLI** | **Devin CLI** | **Cline / Roo** |
-| **Qwen Code** | **Kimi Code** | **MiMoCode** | **Qoder CLI** |
-| **Factory Droid** | **Grok CLI** | **Hermes** | **Oh My Pi (OMP)** |
-| **Pi** | **MiniMax Code (mcode)** | **Grok Build** | |
+| **Antigravity (agy)** | **Codex CLI** | **Oh My Pi** | **Pi** |
+| **Devin CLI** | **Qoder CLI** | **Copilot CLI** | **Factory Droid** |
+| **OpenCode** | **Grok CLI** | **Grok Build** | **Claude Code** |
+| **Gemini CLI** | **Hermes** | **Qwen Code** | **Kimi Code** |
+| **MiMoCode** | **MiniMax Code** | **Cline / Roo** | **Grok Bot** |
 
-Qoder CLI 继续从 `~/.qoder/projects` 的本地日志展示所选时段的已耗积分。支持额度查询且已登录的官方 CLI 会把套餐、加购和组织余额合成一行剩余积分，无需填写 Key；旧版、未登录或查询不可用时只显示本地统计，不推算余额。可设置 `TOOTOO_QODER_QUOTA=off` 禁用后台余额读取。
+Grok CLI reads official quota from its local billing log. When Grok CLI and Grok Bot share one weekly pool, the automatic top quota shows the newer reading once.
 
-MiniMax Code 默认只读 `~/.minimax/v2/sqlite/runtime-state.sqlite` 的本地用量和已记录的解码计时，支持 `MINIMAX_DATA_DIR` 指定数据目录；不读会话正文，不把本地用量换算成套餐余量。已有官方 npm 版 MiniMax CLI（`mmx`）且已登录时，TooToo 可用非交互额度命令读取 5 小时及周余量，无需在 TooToo 输入 Key；未安装或未登录时只显示本机用量。TooToo 不读取 mcode 或 mmx 的凭据；mmx 自行管理其账号。管理员可设置 `TOOTOO_MMX_QUOTA=off` 关闭代查。此前手动保存的 Key 不再使用。
+Grok Build reads sessions and message activity from `~/.grok/agent-host-daemon`. When that store has no token counts, TooToo shows sessions and messages and does not invent usage. Its filter is separate from Grok CLI and Grok Bot.
 
----
+Grok Bot reads the local weekly quota cache and message metadata. It skips credentials and message bodies, and it stays out of token totals, cost, and model rankings. The Grok Bot chip appears when the selected range has Grok Bot messages. An expired cache shows as waiting for refresh.
 
-## 写代码养兔兔（可选，可一键关闭）
+Qoder CLI shows credits spent in the selected range from local logs under `~/.qoder/projects`. A signed-in official CLI that supports quota queries combines plan, add-on, and org balances into one remaining-credit line. TooToo does not ask for a key. Older builds, a signed-out CLI, or a failed query keep the local stats and do not estimate a balance. Set `TOOTOO_QODER_QUOTA=off` to skip the background balance read.
 
-写代码烧 Token 本身就是一件很有成就感的事——TooToo 把你每天的算力消耗变成了轻量、零氪金的养成反馈：
-
-- **九阶进化 + 50B EX 隐藏形态**：每天按真实 Token 用量进化，高阶自带悬停交互、蓄力元气波、裂空斩、星轨卫星与满 5B 摘星荣誉。
-- **TooToo 小家（39 套可互动多房间世界）**：从马路边起步，一路解锁手作双区小屋、山野玻璃花房、城市 LOFT、临水别墅、奇观殿堂、星际太空舱、次元神域直至宇宙皇宫；支持实时天气/昼夜同步、家具装潢与周租/月租抵扣买断。
-- **算力扭蛋 & 大冒险**：每消耗 10M Token 或每日签到可领免费萝卜币，玩物理扭蛋机、用今日算力弹药打 Bug（含敌潮来袭 / 狂暴形态 / 4 大机制 Boss）或接 Token 雨。
-- **随时回归极简**：点击面板右下角 ⚙ **设置 → 开启「简洁模式」**，立即隐藏全部养成与游戏入口，回归纯粹的高精度遥测仪表盘。
+MiniMax Code reads local usage and recorded decode timing from `~/.minimax/v2/sqlite/runtime-state.sqlite` by default. `MINIMAX_DATA_DIR` selects another data directory. It does not read session text and does not turn local usage into a plan balance. When the official npm MiniMax CLI (`mmx`) is installed and signed in, TooToo can run its non-interactive quota command for the 5-hour and weekly remainders without a key typed into TooToo. With no `mmx` login, only local usage is shown. TooToo does not read mcode or mmx credentials. `mmx` keeps its own account. Set `TOOTOO_MMX_QUOTA=off` to disable that lookup. A key saved by an older TooToo build is no longer used.
 
 ---
 
-### 大冒险券
+<a id="desktop-pet"></a>
 
-弹药打 Bug 和接 Token 雨共用票券，每开一局消耗一张。每天首次进入大冒险自动领 3 张；额外可用 5 萝卜币买一张，每天最多买 5 张。每张从领取或购买起有效 7 天，优先消耗先到期的券。
+## Desktop pet (optional, one switch to hide)
 
-弹药打 Bug 中，狂暴满怒后须手动开启、只持续 3 秒；一次性护盾抵挡一次伤害。每局最多使用两件背包道具，补弹和缓存返弹都有上限。舞台背景名称在解锁后显示。
+Token spend becomes a light, no-cash progression loop:
 
-### 扭蛋与互动舞台
+- **Nine stages plus a 50B hidden form.** The day evolves on real tokens. Higher stages add hover interactions, a charged wave, a rift slash, orbital satellites, and a star-pluck honor at 5B.
+- **Home: 39 interactive multi-room worlds.** From the roadside up through a handmade duplex, a glass greenhouse, a city loft, a waterfront house, a wonder hall, a space capsule, a domain shrine, and a cosmic palace. Local weather and day/night stay in sync. Furniture can be rented weekly or monthly and bought out.
+- **Gacha and arcade.** Every 10M tokens, or the daily check-in, grants carrot coins for the physics gacha, today's-token bug blaster (waves, rage form, four bosses), or token rain.
+- **Plain mode.** Settings → Plain mode hides the pet, games, and coins and leaves the telemetry dashboard.
 
-| 来源 | 空包 | N | R | SR | SSR |
+### Arcade tickets
+
+Bug blaster and token rain share tickets. One run spends one ticket. The first arcade visit each day grants 3 tickets. Extra tickets cost 5 carrot coins, up to 5 purchases a day. Each ticket lasts 7 days from grant or purchase. The one that expires first is spent first.
+
+In bug blaster, rage is manual and lasts 3 seconds. The shield blocks one hit. A run can use at most two bag items. Refills and cache refunds are capped. Stage names appear after unlock.
+
+### Gacha and interactive stages
+
+| Source | Empty | N | R | SR | SSR |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 算力扭蛋（每抽 1 萝卜币） | 30% | 50% | 15% | 4.5% | 0.5% |
-| 大冒险（每个已拾取的神秘宝箱） | 无 | 78.75% | 18% | 3% | 0.25% |
+| Compute gacha (1 carrot coin) | 30% | 50% | 15% | 4.5% | 0.5% |
+| Arcade (each collected mystery chest) | none | 78.75% | 18% | 3% | 0.25% |
 
-- 月潮观测站、极光王冠、墨龙天印、棱镜时轮、万灯天城是五款新的 SSR 互动舞台。抽中任一款的概率合计为扭蛋 0.10%、宝箱 0.05%；单款分别为 0.02%、0.01%。互动只改变舞台演出，不增加伤害、分数或掉落。
-- 老背景单款掉率保持不变，已有背景、当前选择照常保留；黄金星穹殿归入经典 SR 舞台。2 小时和 1 天天气卡分别为 0.5% 和 0.1%（两种来源相同）。
-- 图鉴中曾解锁、但今天还没到的等级会置灰，仍能查看、触发动效和选用饰品，不会重新上锁。
+- Moon-tide observatory, aurora crown, ink-dragon seal, prism clock, and lantern city are five SSR interactive stages. The chance of any one of them is 0.10% in gacha and 0.05% in a chest. A single stage is 0.02% and 0.01%. Interaction changes the stage show only. Damage, score, and drops stay the same.
+- Older backgrounds keep their individual rates. Owned backgrounds and the current pick stay. Golden star dome is a classic SR stage. The 2-hour and 1-day weather cards are 0.5% and 0.1% from either source.
+- A stage you have unlocked but not reached today is dimmed in the catalog. You can still view it, play its motion, and equip its accessory. It does not lock again.
 
-### 额度来源
+<a id="quota-sources"></a>
 
-- Codex 优先保留本地日志已有的有效额度。近期使用过且日志没有可用额度时，macOS 应用才会从标准 Homebrew 位置启动 Codex，后台只向当前 Codex CLI 账号读取额度，不合并不同来源的窗口。
-- Codex 和 AGY 都默认按条件自动读取；设置仅显示来源，不重复显示额度列表。旧版明确保存的 AGY 关闭状态会保留。管理员可为应用进程设置 `TOOTOO_AGY_CLI=off` 或 `TOOTOO_CODEX_QUOTA_AUTO=off`，禁用新的后台读取。
+### Quota sources
 
-### v0.2.90 更新
+- Codex keeps a valid quota already present in the local log. When you have used Codex recently and the log has no usable quota, the macOS app starts Codex from the standard Homebrew location and reads the quota of the current Codex CLI account in the background. Windows from different sources are not merged.
+- Codex and AGY auto-read when their conditions are met. Settings shows the source and does not repeat the quota list. An AGY-off choice saved by an older build is kept. An admin can set `TOOTOO_AGY_CLI=off` or `TOOTOO_CODEX_QUOTA_AUTO=off` on the app process to disable the new background reads.
 
-- 总览「各工具明细」右上角的占比标签改成不透明浅色底，数字压深，避免和卡片渐变混在一起。卡片渐变保持不变。
+## Updates (macOS)
 
-### v0.2.89 更新
+Since v0.2.4, check in Settings → Software Update or the menu bar right-click menu. Plain mode still signals a new version. A release build can download, verify, and restart. Settings and saves stay. Debug builds and browser-only mode can open the release page. If the install location cannot be replaced, download the zip yourself.
 
-- 总览「各工具明细」卡片，包括弹窗，右上角的主题色渐变更深、铺得更开，并向左下淡回卡片原来的底色。
+v0.2.3 and earlier have no in-app updater. Upgrade those with Homebrew or a Release download. The in-app updater does not rewrite Homebrew's install record. Use `brew upgrade --cask tootoo` when Homebrew should stay in charge.
 
-### v0.2.88 更新
+Full version notes, newest first: [CHANGELOG.md](CHANGELOG.md).
 
-- 总览「各工具明细」卡片，包括弹窗，改用和详情摘要卡一样的主题色背景渐变。
-- 审定后的主题色已更新：OpenCode、Cline、Devin 改为近黑（深色模式用浅色墨），Qwen Code、Gemini CLI、Kimi Code、Hermes 改为蓝色，MiMo Code 改为橙色，Pi 改为蓝色。
+### Local debug (macOS)
 
-### v0.2.87 更新
+`bash macos/run_debug.sh` launches an isolated `TooToo-Debug.app` next to a Homebrew release. `NO_INSTALL=1 bash macos/run_debug.sh` runs from `dist/` and does not copy into Applications. The debug build defaults to `~/.tootoo-debug`. The release build keeps `~/.tootoo`. A non-empty `TOOTOO_HOME` selects another directory. Both builds still read the same AI tool logs.
 
-- Grok Bot 详情在「活跃会话」左侧放上品牌徽章，卡片和趋势改用 Grok Bot 自己的深色，不再套默认橙色。
-- 补上本地对话情况、今日和昨天的分时趋势、多日范围的每日趋势，以及不随日期范围变化的周额度。
+<a id="cli"></a>
 
-### v0.2.86 更新
-
-- 图鉴里的流星雨在错峰等待时保持 32° 斜向起手，不再先画出一条横的光。飞起来之后的颜色、方向和节奏不变。
-- Grok Bot 的小图标把两只眼睛放大。详情头和总览卡片上能认出这张脸，浅色和深色都清楚。
-
-### v0.2.85 更新
-
-- 使用详情的「今日分时趋势」里，还没到的小时恢复成细标记，不再被撑成右侧灰块。24 个小时重新等分，峰值上的小兔回到峰值柱正上方。昨天和多日趋势同样对齐。
-
-### v0.2.84 更新
-
-- 点击工具卡片上半部分，查看该工具在当前时间范围的使用详情：Token 总量、占比、费用构成、模型分布、分时或每日趋势、响应表现，以及工作区消耗和最近调用。数字来自本机遥测，缺少的项留空，不补假数。
-- 没有额度的卡片，下半空白处仍可点出兔子彩蛋；额度区和「明细 ›」仍打开原来的额度明细。
-
-### v0.2.83 更新
-
-- 新增 **Grok Build** 独立工具：读取本机 `~/.grok/agent-host-daemon` 的会话与消息活动；本地没有 Token 计数时不编造用量，以消息数与会话展示。使用圆角 Cursor 立方体图标，与 Grok CLI、Grok Bot 分开筛选。
-
-### v0.2.82 更新
-
-- 实时调用流水的工具列、模型排行里的工具名，改成和工作区消耗排行同一套小图标。悬停可以看到工具名称。
-
-### v0.2.81 更新
-
-- 工作区消耗排行里的工具名改成各工具的小图标。一个目录用过很多工具时，图标都留在卡片里面，不再被右缘裁掉。鼠标悬停可以看到工具名称。
-
-### v0.2.80 更新
-
-- 空白卡片的小兔探头时会把脸探进卡片里。左右探会倾斜，下探露出大约 84% 的身高，耳朵和脸一直到嘴都在底边外面，只裁掉最下面一截。有额度条的卡片不变。
-
-### v0.2.79 更新
-
-- 空白卡片的小兔从底边升到中线时会连弹五次再停下，大约 2.2 秒。点已经停住的小兔，气泡按预览碎开：先是左下短月牙和右上碎片，再散成细小的月牙、圆点和雾。有额度条的卡片不变。
-
-### v0.2.78 更新
-
-- 概览里没有额度条的卡片，空白区域在显示时就能点。之前要点的那一层还没铺开，点击没有反应。
-
-### v0.2.77 更新
-
-- 概览里没有额度条的工具明细卡，点下半截空白会让淡线小兔从左、右、下边缘探头，然后停在空白中部。再点小兔，它会像泡泡一样消失。有额度条的卡片不变。
-
-### v0.2.76 更新
-
-- OpenCode 图标改为官方粗框造型：竖向粗框，中间镂空，镂空的下半截用半透明填充。仍是 24×24、currentColor 的单色图标，其他工具的图标没有改。
-
-### v0.2.75 更新
-
-- 统一额度颜色：剩余不超过 40% 为橙色，不超过 10% 为红色。置顶额度改用原来尺寸的分段电池。Qoder 卡片在积分总量完整时显示积分进度条。总览不再展示选定范围内没有用量的工具，包括没有用量的 Qoder 和 Grok。
-
-### v0.2.74 更新
-
-- 删除了更多菜单里的「召唤兔兔巡逻」按钮，巡逻仍可通过连点小兔子 15 下的彩蛋触发；简洁模式的弹层里，右上角直接显示放大镜（打开完整窗口），不再需要先展开更多菜单；完整窗口的简洁模式不再显示空的更多按钮。
-
-### v0.2.73 更新
-
-- 小家莫干山原木屋点望远镜后，白鹤只在竹海巨窗的玻璃里飞过，从左窗框进入、右窗框离开，不再出现在屋内木墙上。
-
-### v0.2.72 更新
-
-- 概览弹层的「总览 / 模型排行 / 实时调用 / 节律/项目」四个视图标签改成小图标，模型排行是横向条形。点击切换和选中滑块不变。
-
-### v0.2.71 更新
-
-- 顶部工具筛选按所选范围的用量从大到小排列，与下方各工具明细一致。「全部」仍在最左。
-- 输出速度卡片不再显示极速风刃的悬停提示，双击彩蛋保留。
-
-### v0.2.70 更新
-
-- 概览会读取 OpenCode v2 的 session_message 用量。有这张表时不再只读旧的 message/part，两套也不相加。
-
-### v0.2.69 更新
-
-- 额度明细的周期起止改到每周分段条两端，日期在上、时刻在下，中间没有连接符。本周期本机 Token 仍在脚注里。
-
-### v0.2.68 更新
-
-- 额度明细的重置倒计时改到剩余百分比同一行右侧、进度条上方。图钉和本周期本机 Token 位置不变。
-
-### v0.2.67 更新
-
-- Qoder 官方额度合成一行剩余积分，显示完整数字和千分位。没有官方额度时仍显示本地已耗积分。
-- Qoder 图标改为 qoder.com 官方标志的描摹。
-
-### v0.2.66 更新
-
-- Qoder 额度改用已登录 CLI 的 sdk daemon 读取，并识别官方版本化安装路径。空的 0/0 套餐桶不再显示。
-- 读取失败时仍只显示本地已耗积分，不估算余额。
-
-### v0.2.65 更新
-
-- Qoder CLI 支持读取已登录账户的剩余积分；旧版或读取失败仍显示本地日志的已耗积分，不估算余额。
-
-### v0.2.64 更新
-
-- Codex 图标换成官方云朵和 >_。
-- 各工具明细卡片用同一套 harness 图标替换状态色点。
-
-### v0.2.63 更新
-
-- 额度明细页周窗口显示本周期本机 Token，统计不全显示 —。
-- 总览筛选条工具显示 harness logo，Grok Bot 换标准 logo。
-
-### v0.2.62 更新
-
-- 额度明细为 18 款工具和 Grok Bot 使用同一套单色图标，并重画 Antigravity 标记。
-
-### v0.2.61 更新
-
-- 重做额度明细：沿用暖白和墨绿，把同一模型组的不同额度窗口并排；图表仍留在总览。
-
-### v0.2.60 更新
-
-- 修复额度明细被旧样式横向挤在一起的问题，恢复标题、指标和额度分组的纵向布局。
-
-### v0.2.59 更新
-
-- 单项额度保留固定格数的电池条，末格按剩余额度比例填充，不再提供空展开。
-- 多项额度在同一面板内切换到工具明细；返回保留筛选位置，钉选决定总览所显示的窗口。
-
-### v0.2.58 更新
-
-- 额度重置时间保持中性色；固定的额度窗口用小图钉标识，不再把倒计时染成红色。
-
-### v0.2.57 更新
-
-- 统一日期、工具筛选和内容页签的选中颜色与阴影，工具品牌色保留在小圆点。
-
-### v0.2.56 更新
-
-- MiniMax Code 显示可配对的本地生成速度（输出 Token ÷ 解码耗时）；缺少可靠计时的请求不参与计算。首字延迟与额度行为不变。
-
-### v0.2.55 更新
-
-- Studio 控制栏与四栏遥测整合，窄弹窗的兑换按钮不再截断。
-- 工具明细改为双列，筛选单工具时自动通栏；额度电池和钉选倒计时不再挤在一起。
-- Debug 菜单栏默认紧凑显示，并优先靠右；不影响正式版设置。
-
-### v0.2.54 更新
-
-- MiniMax Code 不再要求在 TooToo 填 Key。已有官方 mmx CLI 登录时自动读取套餐额度；未登录时照常显示本机用量，不弹登录页。
-
-### v0.2.53 更新
-
-- 修复已钉选的额度窗口在鼠标移开后仍显示图钉、盖住重置倒计时的问题。
-- MiniMax Code 卡片缺少本地计时数据时，在速度与首字延迟的占位上说明原因。
-
-### v0.2.52 更新
-
-- MiniMax 套餐额度可选接入：在设置中配置官方 Token Plan Key 后，工具卡片显示 5 小时和周额度；未配置时维持本机用量展示。
-
-### v0.2.51 更新
-
-- 新增 MiniMax Code（mcode）本地用量统计与独立工具卡片；不读取凭据或会话正文，不推算套餐额度。
-
-### v0.2.50 更新
-
-- 修复菜单栏弹窗滚到边缘时露出偏紫底色的问题，保留原生回弹。
-
-### v0.2.49 更新
-
-- Studio 界面：浅色暖白、深色哑光，收起顶栏次要操作，重新设计扭蛋舞台。
-- 打 Bug 的生命值改由兔兔承受直接命中，减少敌潮密度。
-- 修复 Token 雨的墨龙倒着跑的问题。
-
-### v0.2.48 更新
-
-- AGY 后台登录暂时不可用时，保留未过期的上次官方额度并明确标注。每 15 分钟静默重试，查到新额度即更新；明确退出登录时不自动重试。
-
-### v0.2.47 更新
-
-- 套餐统一放在工具名后；额度区保留周期、余量和重置时间，来源放到悬停说明。未返回的套餐不猜测。
-
-### v0.2.46 更新
-
-- 后台查询 AGY 额度不再打开浏览器登录。后台未能复用登录态时仍显示本机 Token 用量，官方额度可手动重试；连续超时会降低重试频率。
-
-### v0.2.45 更新
-
-- 各工具卡片统一使用「周」「5h」「月」等简短周期标签，展开、收起和缓存过期时一致。
-
-### v0.2.44 更新
-
-- Qoder 卡片按所选时间范围展示本地日志中的已耗积分，包含未记录 Token 的扣积分请求。不估算套餐余额，不影响 Token 或费用统计。
-
-### v0.2.43 更新
-
-- Grok CLI 从本地计费日志读取官方额度，横向电池展示套餐、余量和重置时间；跨周期后提示「缓存过期」。
-- Grok CLI 和 Grok Bot 共用周池时，顶部自动额度只显示一份，采用较新的读数。
-
-### v0.2.42 更新
-
-- 工具额度改为分格电池：单周期横向通栏，多周期并排；Antigravity 多套额度共用一个区块。
-- 收起后默认显示余量最低的一项，可轮换或钉选；图钉在悬停或键盘聚焦时替换倒计时，不挤动读数。
-
-### v0.2.41 更新
-
-- 重做工具明细卡片：保留各工具的标识色，性能读数集中在一行。
-- 单套额度按实际周期并排显示独立圆环，百分比置于环内，重置时间置于对应周期旁；只有一个周期时不补空位。
-- Antigravity 的多套模型额度分组显示，每组使用同心环；Grok Bot 的周额度保持独立。
-
-### v0.2.40 更新
-
-- 放大工具卡的用量读数，Grok Bot 套餐标签移到名称旁。
-- 5h、周、月等额度同排对齐，重置时间移到对应读数下方；只有一个周期时沿用相同列宽。
-
-### v0.2.39 更新
-
-- 卡片用量和消耗占比在右侧对齐，去掉重复的工具占比条；总用量构成条保留。
-- 额度从卡片下方展开和收起。收起后优先显示 5h 余量和重置时间；Grok Bot 保留周额度，Factory 保留积分与自设预算。
-
-### v0.2.38 更新
-
-- 工具卡的性能指标改为紧凑的单行读数。Antigravity 的周与 5h 额度按模型并排；单额度工具使用同样的细轨和读数布局，不留空列。
-
-### v0.2.37 更新
-
-- 工具额度使用统一的排版，周期、重置倒计时和剩余百分比一眼可读，可折叠的额度改用小仪表图标。
-- 总用量卡保留用量构成条，费用卡补上请求数和会话数。
-
-### v0.2.36 更新
-
-- 兔兔巡逻改为从画面两侧出入，转向发生在画面外，最后回到头像；奖励规则不变。
-
-### v0.2.35 更新
-
-- 总用量和估算费用改为紧凑数字卡，保留一行明细，不再为图表占位；输出速度和首字延迟图保持不变。
-
-### v0.2.34 更新
-
-- 对齐总览四张指标卡的标题、数值和底部明细；费用卡没有进度条时也与其他卡片保持同一行高。
-
-### v0.2.33 更新
-
-- 总用量卡片将输入、输出与缓存命中率放在同一行；悬停命中率可查看缓存命中的 Token 数。
-
-### v0.2.32 更新
-
-- 点击值班兔依次切换关闭、防休眠（允许息屏）和屏幕常亮。系统确认后的提示显示在按钮正上方，配色跟随应用主题。
-
-### v0.2.31 更新
-
-- 底栏防休眠改用值班兔，闭眼、眯眼和大眼睛分别表示关闭、防休眠与屏幕常亮。点击时提示系统确认的状态，主题按钮和防休眠按钮新增悬停动效。
-
-### v0.2.30 更新
-
-- 统一工具识别色：Pi 紫罗兰、Codex 靛蓝、Grok CLI / Grok Bot 石墨黑（深色主题用浅灰），额度状态颜色不变。
-
-### v0.2.29 更新
-
-- 将 Pi 和 Oh My Pi 独立统计，提供两个工具筛选；旧缓存首次扫描会自动重新归类，无需手动删除。
-
-### v0.2.28 更新
-
-- Grok Bot 使用与其他工具相同的筛选入口。点击后只显示本地会话、交互、回复耗时和周额度，不显示无数据来源的 Token、费用或模型榜；「全部」仍保留所有工具。
-
-### v0.2.27 更新
-
-- 修复工具筛选时 Grok Bot 混入其他工具明细。Grok Bot 仍显示在「全部」的末尾，点击自己的入口会回到总览并定位卡片。
-
-### v0.2.26 更新
-
-- 摇完后胶囊自然散落在玻璃球底部，每次落位合理随机，不再使用固定样式。不改变抽奖概率或奖品。
-
-### v0.2.25 更新
-
-- 摇完后扭蛋胶囊落成不整齐的一堆：每颗停在领圈或另一颗胶囊上，间距不齐、倾角各不相同，不再浮空，也不再排成两行整齐格子。
-
-### v0.2.24 更新
-
-- 修复扭蛋机摇完不落球：普通奖和空包都会先落下，再显示结果。中途关闭弹窗不会重播动画或重复扣币。开启「减少动态效果」时直接显示落地结果。
-
-### v0.2.23 更新
-
-- Factory Droid 卡片显示所选日期范围内的本地已耗积分。仅从 `~/.factory/sessions` 的会话设置读取 `tokenUsage.factoryCredits`；不读取 Cookie 或凭证，也不查询 Factory 云端。沿用现有 Droid 统计方式，累计会话数据归到文件最近修改时间，不是逐笔扣费记录。
-- 可手动设置 5 小时、24 小时、7 天或 30 天的滚动积分预算。未设上限时只显示已耗积分，不显示套餐剩余额度。积分不计入全局 Token、估算费用或游戏进度。
-
-### v0.2.22 更新
-
-- 重新平衡弹药打 Bug：后期敌人更多、更耐打；降低补弹和缓存返弹，狂暴只能手动释放且不能续时，护盾一次性。
-- 大冒险两款游戏共用票券：每局 1 张；每天首次进入领 3 张、5 萝卜币可买 1 张、每天最多买 5 张。单张有效期 7 天。
-- 未解锁的舞台背景隐藏名字、图标与配色。
-
-### v0.2.21 更新
-
-- 弹窗顶栏将 Gemini 周额度简写为 Gemini，保留剩余比例和重置时间，兔子等级和箭头不再被挤到两行。
-- Antigravity 额度卡片统一对齐模型名、周期和剩余比例。
-
-### v0.2.20 更新
-
-- 兑换、签到与巡逻领币后，胡萝卜飞入钱包，余额逐次增加；macOS 兼容触摸板同步提供触觉反馈。余额先保存，关窗或消费时立即显示实际余额。
-- 开启系统「减少动态效果」时不播放飞行和弹跳，直接显示结果，仅触发一次触觉反馈。
-
-### v0.2.19 更新
-
-- 各工具明细按 Token 用量从高到低展示；Grok Bot 卡片放在末尾，仍可从顶栏快速定位。
-
-### v0.2.18 更新
-
-- 修复 Grok Bot 账号文件名包含 URL 编码时无法读取周额度与活跃度的问题。
-- Codex 历史压缩归档在后台分批加载，近期数据先显示；历史归档独立缓存，新增日志不再重写历史缓存。
-
-### v0.2.17 更新
-
-- macOS 新增 Grok Bot 周额度和会话活跃度。只从本机读取额度缓存和消息元数据；不读取凭证，不提取对话正文，不计入 Token、费用或模型排行。过期额度显示待刷新。可钉选到顶部和菜单栏。
-- Codex 可扫描普通与 Zstandard 压缩会话日志（有标准库解压能力、可选 Python 模块或本机 `zstd` 时）；修正推理 Token 重复计数，并补记日志中可核实、未被累计值覆盖的上下文压缩用量。
-- 进化图鉴用浅灰徽章显示曾解锁但今日未达到的形态，保留头像细节、饰品和互动。
-
-### v0.2.16 更新
-
-- 大冒险新增五款 SSR 互动舞台，可用鼠标点击触发效果；保留旧舞台和收藏。
-- 下调扭蛋和神秘宝箱稀有奖励的概率；扭蛋仍是 30% 空包，宝箱仍必出奖励。
-- 进化图鉴中曾解锁、当天未达到的形态置灰，不会重新上锁。
-
-### v0.2.15 更新
-
-- Codex 与 Antigravity 额度刷新时保留上次有效读数，成功后主动推送；首次查询会显示「读取中…」。
-- 菜单栏短暂读数失败不再归零，兔子等级与今日经验包一致，真实 Token 数值不变。右键立即刷新会触发后台刷新，检查更新会在完整窗口就绪后打开。
-- 安装包清除资源叉，避免更新器拒绝归档。
-
-### v0.2.14 更新
-
-- Antigravity CLI 额度刷新时保留上次有效读数；重启可先显示缓存，新的读数到达后会立即更新。首次尚无快照时显示「读取中…」，关闭后台读取后不会显示该缓存。
-
-### v0.2.13 更新
-
-- 今日获得算力经验包时，顶部显示经验包增量，悬停可查看真实 Token 与加成；进化图鉴也会说明加成来源。窄版面板为额度栏保留空间，真实用量和已解锁形态不受影响。
-- 修复扭蛋结果出现后，顶部两颗球仍不停转动的问题。
-
-### v0.2.12 更新
-
-- 修复扭蛋和宝箱的算力经验包升阶后，图鉴及相关等级奖励仍锁定的问题。经验包当日生效，已解锁形态不会在次日重新上锁；真实用量统计不受影响。
-
-### v0.2.11 更新
-
-- 识别 npm 全局安装的 Codex，直接读取对应架构的原生程序，不执行外层脚本；保留 Homebrew 支持。
-- AGY 返回 Claude/GPT 5 小时和周窗口满额、未开始计时时，保留 100% 显示，不显示重置倒计时。
-- 顶部额度固定选择某项后不再自动换成其他来源；仅「自动选择」模式会切换。存在独立额度时显示「Gemini 4 Argon 周额度」。
-
-### v0.2.10 更新
-
-- Codex 本地日志没有可用额度时，后台通过官方 Codex App Server 读取当前 CLI 账号的剩余额度。已有可用日志仍然优先。
-- 对齐 AGY 额度卡片的进度条、剩余百分比和重置时间。设置只保留来源说明，不再显示自动读取开关或重复的额度列表。
-
-### v0.2.9 更新
-
-- 近期使用过 Antigravity 时，TooToo 在后台用新版 AGY CLI 的官方 `/usage` 查询剩余额度，并分开显示 Gemini、Claude/GPT 和 Argon（若有返回）。详细额度显示在工具卡片；在「设置 → 额度来源」可查看当前来源。
-- 新方式要求 AGY CLI 1.1.11 以上的 1.x 版本、默认安装位置以及允许斜杠命令的现有设置。TooToo 不读取登录凭据、不修改 AGY 设置，保留旧版桌面读取方式。
-
-### v0.2.8 更新
-
-- 修复菜单栏面板快速收起再打开时，过期的关闭回调把当前游戏卡在暂停状态的问题。
-- 「打 Bug」暂停时仍可主动结束并正常结算；重新互动时可恢复可见面板里的游戏。
-
-### v0.2.7 更新
-
-- 「打 Bug」和「接 Token 雨」都可主动结束并查看战报。打 Bug 的敌潮每波提供一份补给，减少重复强化和补弹；Token 雨的强力掉落也更有节奏。
-- 有新版本时，设置齿轮显示小圆点；仍可在「设置 → 软件更新」里检查、下载与安装。
-
-### v0.2.6 更新
-
-- 菜单栏面板收起时暂停「打 Bug」和「接 Token 雨」，重新打开可继续同一局；主动关闭游戏或切换玩法会恢复开始界面。
-- 修复音效已开启但音频被系统打断后不能恢复的问题，音效开关仍保留原有设置。
-
-### v0.2.5 更新
-
-- 算力扭蛋机新增 30% 的空包结果：仍消耗 1 枚萝卜币但不发奖励；其余概率为 N 40%、R 20%、SR 8%、SSR 2%。游戏中捡到的神秘扭蛋不变。
-- 在线价目同步过滤 OpenRouter 的特殊后缀条目，优先保留实际模型对应的 LiteLLM 价目；旧缓存会自动刷新。
-
-
-### 软件更新（macOS）
-
-从 v0.2.4 起，可在「设置 → 软件更新」或菜单栏右键菜单检查；简洁模式仍会提示新版本。正式版可确认后下载、校验并重启更新，设置和存档不会被改动。调试版和纯浏览器只能查看和打开发布页；安装位置不允许替换时也请手动下载。
-
-v0.2.3 及更早版本没有应用内更新入口，请先通过 Homebrew 或 Release 下载升级。应用内更新不修改 Homebrew 的安装记录；希望由 Homebrew 统一管理时，继续使用 `brew upgrade --cask tootoo`。
-
-### 本地开发调试（macOS）
-
-执行 `bash macos/run_debug.sh` 启动隔离的 `TooToo-Debug.app`，可以与 Homebrew 正式版同时运行。用 `NO_INSTALL=1 bash macos/run_debug.sh` 从 `dist/` 运行，不安装到「应用程序」。调试版默认使用 `~/.tootoo-debug`，正式版仍使用 `~/.tootoo`；可按需设置非空的 `TOOTOO_HOME` 为其他独立目录。两个版本仍读取同一套 AI 工具原始日志。
-
-## CLI 与浏览器模式
-
-不想用菜单栏 App？也可以直接在终端或任意浏览器使用：
+## CLI and browser mode
 
 ```bash
-# 启动本地 Web 控制台（默认 http://127.0.0.1:7891）
+# Local web console (default http://127.0.0.1:7891)
 tootoo
 
-# 终端快速查看今日 / 近 7 天统计
+# Terminal summary for today or the last 7 days
 tootoo --cli --range today
 tootoo --cli --range week --tool codex
 
-# 输出原始 JSON（方便接入自定义脚本 / Raycast / SketchyBar）
+# Raw JSON for your own script, Raycast, or SketchyBar
 tootoo --json --range today
 
-# 手动同步最新远程模型价目表
+# Refresh the remote model price catalogs
 tootoo --refresh-pricing
 ```
 
----
-
-## 隐私与性能承诺
-
-- **100% 本地只读**：仅扫描本机 AI 工具日志目录，绝不读取你的源代码内容、绝不上报任何遥测数据；唯一可选外网请求为拉取开源模型公开价目表（OpenRouter / LiteLLM）与本地天气（`wttr.in`）。
-- **极致低耗**：增量缓存（`~/.tootoo/scan_cache_v6.json` 与独立 Codex 历史归档缓存）+ 弹窗收起后自动暂停前端动画与断开 SSE 连接，后台常驻近 **0.0% CPU** 占用。
-- **自定义模型单价**：可在 `~/.tootoo/pricing_overrides.json` 按模型自定义输入/输出/缓存单价，实时生效。
+`--tool` accepts `all` or a tool id from the table above (`antigravity`, `codex`, `omp`, `pi`, `devin`, `qoder`, `copilot`, `droid`, `opencode`, `grok`, `grokbuild`, `claude`, `gemini`, `hermes`, `qwencode`, `kimicode`, `mimocode`, `mcode`, `cline`). Grok Bot is selected in the app when that range has messages.
 
 ---
 
-## 架构说明
+<a id="privacy"></a>
+
+## Privacy and performance
+
+- **Local read-only.** TooToo scans AI tool log directories on this Mac. Source trees are left unread, and usage telemetry stays on the machine. The optional network calls are public model prices (OpenRouter / LiteLLM) and local weather (`wttr.in`).
+- **Low overhead.** Incremental caches (`~/.tootoo/scan_cache_v6.json` and a separate Codex history archive) plus a paused front end and closed SSE connection while the popover is hidden. Idle background use stays near **0.0% CPU**.
+- **Custom prices.** `~/.tootoo/pricing_overrides.json` can set per-model input, output, and cache rates. They apply on the next read.
+
+---
+
+<a id="faq"></a>
+
+## FAQ
+
+### How does this compare with ccusage or CodexBar?
+
+TooToo is the macOS menu bar and desktop-dashboard alternative for the usage question those tools answer. `ccusage` prints Claude Code usage in the terminal. TooToo reads local logs into a menu bar popover for the **20 tools** in the table above, including Claude Code, Codex CLI, and Grok Bot, and `tootoo --cli` still prints a terminal summary.
+
+### Does token usage or chat text leave the Mac?
+
+Usage and conversations stay on the machine. The scan is local and read-only, with no telemetry upload. Optional outbound requests are public model prices from OpenRouter and LiteLLM, and local weather from `wttr.in`.
+
+### Which macOS versions are supported?
+
+macOS 13 (Ventura) and later, on Apple Silicon and Intel. Homebrew and the Release zip are universal builds.
+
+### Do I need an API key?
+
+Local usage needs no key. Official quotas for Codex, Antigravity, Qoder, and MiniMax reuse a CLI that is already signed in. TooToo does not ask you to paste that credential. See [Quota sources](#quota-sources).
+
+<a id="architecture"></a>
+
+## Architecture
+
+Twenty supported tools: 19 keys in `TOOL_META`, plus Grok Bot.
 
 ```text
 tootoo/
-├── scanner.py             # 18 款工具本地日志 / SQLite 增量扫描引擎
-├── pricing.py             # 4 层动态费用估算与 OpenRouter / LiteLLM 同步
-├── server.py              # 零依赖 Python 3 本地 HTTP + SSE 服务与 CLI
-├── tootoo                 # CLI 启动脚本（支持软链调用）
+├── scanner.py             # Incremental local log / SQLite scan for the 19 TOOL_META tools, including Grok Build
+├── grokbot.py             # Grok Bot local messages and weekly quota (the 20th tool; no token meter)
+├── pricing.py             # Four-layer cost estimate and OpenRouter / LiteLLM sync
+├── server.py              # Zero-dependency Python 3 local HTTP + SSE server and CLI
+├── tootoo                 # CLI launcher (symlink-friendly)
 ├── ui/
-│   ├── index.html         # 精密仪器风双主题控制台与小游戏引擎
-│   ├── tootoo_catalog.js  # 房型 / 装潢 / 穿搭 / 节日与经济系统注册表
-│   ├── tootoo_art_*.js    # 39 套场景与百余件装潢穿搭矢量美术
-│   ├── tootoo_world_engine.js  # 多房间镜头跟随、寻路与场景机关引擎
-│   └── bunny_lines.json   # 小兔互动语料库
+│   ├── index.html         # Dual-theme dashboard, tool labels, and the Grok Bot chip
+│   ├── tootoo_catalog.js  # Homes, decor, outfits, seasons, and the economy registry
+│   ├── tootoo_art_*.js    # Vector art for 39 scenes and the decor set
+│   ├── tootoo_world_engine.js  # Multi-room camera, pathing, and scene devices
+│   └── bunny_lines.json   # Bunny lines
 └── macos/
-    ├── main.swift         # 原生 Swift 菜单栏常驻 App + WKWebView Popover
-    ├── gen_icon.swift     # 矢量生成 App 图标
-    └── build_app.sh       # Universal (arm64 + x86_64) 打包脚本（默认裁剪调试代码）
+    ├── main.swift         # Native Swift menu bar app and WKWebView popover
+    ├── gen_icon.swift     # Vector app icon
+    └── build_app.sh       # Universal (arm64 + x86_64) packager; debug code stripped by default
 ```
 
 ## License
