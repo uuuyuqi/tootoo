@@ -4599,8 +4599,27 @@
     position: absolute;
     z-index: 7;
     pointer-events: none;
-    font-size: 13px;
-    animation: homePartFly var(--dur, 0.85s) cubic-bezier(0.16, 0.88, 0.3, 1) forwards;
+    width: 11px;
+    height: 11px;
+    margin: 0;
+    font-size: 0;
+    line-height: 0;
+    color: #fde68a;
+    opacity: 0.92;
+    filter: drop-shadow(0 0 3px rgba(253, 224, 71, 0.28));
+    animation: homePartFly var(--dur, 0.92s) cubic-bezier(0.16, 0.88, 0.3, 1) forwards;
+  }
+  .home-fx-part.subtle {
+    width: 8px;
+    height: 8px;
+    opacity: 0.78;
+    filter: drop-shadow(0 0 2px rgba(253, 224, 71, 0.18));
+  }
+  .home-fx-part svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
   }
   .home-walk-ring {
     position: absolute;
@@ -4648,9 +4667,9 @@
     100% { opacity: 0; transform: translate(-50%, -125%) scale(0.92); }
   }
   @keyframes homePartFly {
-    0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.4) rotate(0deg); }
-    20%  { opacity: 1; transform: translate(calc(-50% + var(--dx) * 0.35), calc(-50% + var(--dy) * 0.35)) scale(1.18) rotate(calc(var(--rot) * 0.4)); }
-    100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.65) rotate(var(--rot)); }
+    0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.42) rotate(0deg); }
+    18%  { opacity: 0.94; transform: translate(calc(-50% + var(--dx) * 0.32), calc(-50% + var(--dy) * 0.32)) scale(1.04) rotate(calc(var(--rot) * 0.35)); }
+    100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.58) rotate(var(--rot)); }
   }
   @keyframes homeWaterDrift {
     0%, 100% { transform: translateX(0); }
@@ -25228,7 +25247,11 @@ function _buildHouseBackdropSvg(houseId, dayPhase = { phase: "day", isNight: fal
         <!-- Shipping stamp & doodle -->
         <rect x="48" y="44" width="86" height="34" rx="3" fill="none" stroke="${isNight ? "#5c3b1c" : "#785028"}" stroke-width="1.4" opacity="0.68"/>
         <text x="91" y="59" font-size="9.5" font-family="monospace" font-weight="900" fill="${isNight ? "#5c3b1c" : "#785028"}" text-anchor="middle" opacity="0.82">TOOTOO ↑↑</text>
-        <text x="91" y="71" font-size="6.8" font-family="monospace" font-weight="700" fill="${isNight ? "#5c3b1c" : "#785028"}" text-anchor="middle" opacity="0.7">HANDLE WITH 🥕</text>
+        <text x="85" y="71" font-size="6.8" font-family="monospace" font-weight="700" fill="${isNight ? "#5c3b1c" : "#785028"}" text-anchor="middle" opacity="0.7">HANDLE WITH</text>
+        <g transform="translate(117, 67.4) scale(0.62)" opacity="0.82">
+          <path d="M-1.5 -2.2 L1.5 -2.2 L0.2 4.4 L-0.2 4.4 Z" fill="#f97316" stroke="#c2410c" stroke-width="0.4"/>
+          <path d="M0 -2.2 C-1.7 -4.6 -3.3 -4 -3.6 -2.6 M0 -2.2 C0.2 -5 1.3 -5.4 2.1 -4.2 M0 -2.2 C1.5 -4.4 3.1 -3.8 3.5 -2.5" fill="none" stroke="#16a34a" stroke-width="0.8" stroke-linecap="round"/>
+        </g>
       `;
     }
     case "treehole": {
@@ -25359,7 +25382,10 @@ function _buildHouseBackdropSvg(houseId, dayPhase = { phase: "day", isNight: fal
         <rect x="146" y="44" width="58" height="46" rx="3" fill="${isNight ? "#e5e7eb" : "#ffffff"}" stroke="#a8a29e" stroke-width="2"/>
         <rect x="152" y="50" width="46" height="34" rx="1.5" fill="${isNight ? "#f5ebd6" : "#fff7ed"}"/>
         <circle cx="175" cy="67" r="11" fill="#fed7aa"/>
-        <text x="175" y="71" font-size="11" text-anchor="middle">🥕</text>
+        <g transform="translate(175, 67.2)">
+          <path d="M-2.1 -3.1 L2.1 -3.1 L0.3 6.1 L-0.3 6.1 Z" fill="#f97316" stroke="#c2410c" stroke-width="0.55"/>
+          <path d="M0 -3.1 C-2.4 -6.4 -4.6 -5.6 -5.1 -3.7 M0 -3.1 C0.3 -7 1.9 -7.5 3 -5.8 M0 -3.1 C2.2 -6.2 4.4 -5.4 4.9 -3.5" fill="none" stroke="#16a34a" stroke-width="1.05" stroke-linecap="round"/>
+        </g>
         <!-- FULL OUTDOOR TERRACE (x=416..720): safety glass handrail, festoon lights, lounge chair, planters -->
         <rect x="416" y="114" width="304" height="34" fill="${isNight ? "#93c5fd" : "#e0f2fe"}" opacity="${isNight ? "0.14" : "0.22"}"/>
         <line x1="416" y1="114" x2="720" y2="114" stroke="${isNight ? "#334155" : "#475569"}" stroke-width="2.6"/>
@@ -25906,7 +25932,11 @@ function renderDecorLayerSvg(decor, allowedSlots, freshSlot = null, houseId = nu
         <g>
           <rect x="150" y="22" width="120" height="32" rx="16" fill="#141418" fill-opacity="0.88" stroke="#f97316" stroke-width="2.1" filter="url(#hsGlowSm)"/>
           <rect x="154" y="26" width="112" height="24" rx="12" fill="none" stroke="#fdba74" stroke-width="0.9" opacity="0.72" class="h-pulse"/>
-          <text x="210" y="42" font-size="11.5" font-family="monospace" font-weight="900" fill="#ffedd5" text-anchor="middle" filter="url(#hsGlowSm)">🥕 TOOTOO</text>
+          <g transform="translate(168, 38.4)" filter="url(#hsGlowSm)">
+            <path d="M-2.1 -3.1 L2.1 -3.1 L0.3 6.1 L-0.3 6.1 Z" fill="#fb923c" stroke="#fdba74" stroke-width="0.55"/>
+            <path d="M0 -3.1 C-2.4 -6.4 -4.6 -5.6 -5.1 -3.7 M0 -3.1 C0.3 -7 1.9 -7.5 3 -5.8 M0 -3.1 C2.2 -6.2 4.4 -5.4 4.9 -3.5" fill="none" stroke="#86efac" stroke-width="1.05" stroke-linecap="round"/>
+          </g>
+          <text x="218" y="42" font-size="11.5" font-family="monospace" font-weight="900" fill="#ffedd5" text-anchor="middle" filter="url(#hsGlowSm)">TOOTOO</text>
         </g>`;
     } else if (decor.light === "star_projector") {
       lSvg = `
@@ -26602,11 +26632,8 @@ function triggerHomeSpotReaction(tx, ty, rawClickY) {
   const cxPct = Math.max(8, Math.min(92, ((tx - homeCamera.x) / 420) * 100));
   const cyPct = Math.max(22, ((ty - 44) / 208) * 100);
 
-  // Outdoor landmarks for all scrolling Hangzhou apartments & estates (T5 + T6, supporting Left/Right/Both wings!)
+  // Outdoor terrace reactions fire only on the indoor -> outdoor arrival, never on later balcony steps.
   if (house.weatherMode === "terrace" && isHomeBunnyOutdoors(house.id, tx, ty)) {
-    spawnStageParticles(house.tier >= 6 ? ["🥂", "✨", "🌿", "🌟"] : ["✨", "🌇", "❤️"], cxPct, cyPct);
-    showHomeStageBubble(house.outdoorNote || `✨ 在「${house.name}」的露台吹吹风好惬意～`);
-    playSfx("token");
     return;
   }
 
@@ -26624,7 +26651,7 @@ function triggerHomeSpotReaction(tx, ty, rawClickY) {
       secret_astrolabe_dome: "🌟 仰望太初黄金星仪穹顶！",
     };
     const lObj = TOOTOO_REG.getDecor(d.light);
-    spawnStageParticles(["✨", "✦", "🌟", "💡"], cxPct, 28);
+    spawnStageParticles(["sparkle", "star", "dot", "sparkle"], cxPct, 28, { palette: "gold" });
     showHomeStageBubble(lightMsgs[d.light] || (lObj ? `${lObj.icon}「${lObj.name}」氛围感拉满～` : "✨ 好漂亮的灯！"));
     return;
   }
@@ -26639,7 +26666,7 @@ function triggerHomeSpotReaction(tx, ty, rawClickY) {
       secret_starlight_cascade: "🌌 在银河浮空天池许个愿 ✨",
     };
     const pObj = TOOTOO_REG.getDecor(d.pool);
-    spawnStageParticles(["💧", "🫧", "✨", "🌊"], cxPct, cyPct);
+    spawnStageParticles(["drop", "dot", "sparkle", "drop"], cxPct, cyPct, { palette: "water" });
     showHomeStageBubble(poolMsgs[d.pool] || (pObj ? `${pObj.icon} 在「${pObj.name}」边听水声好治愈～` : "💧 玩水真开心！"));
     playSfx("cache");
     return;
@@ -26657,7 +26684,7 @@ function triggerHomeSpotReaction(tx, ty, rawClickY) {
       secret_carrot_throne: "🥕 黄金萝卜圣座降临，尊贵拉满 ✦",
     };
     const bObj = TOOTOO_REG.getDecor(d.bed);
-    spawnStageParticles(d.bed.includes("throne") ? ["👑", "✨", "🌟", "✦"] : ["✨", "💤", "❤️"], cxPct, cyPct);
+    spawnStageParticles(d.bed.includes("throne") ? ["star", "sparkle", "diamond", "star"] : ["sparkle", "dot", "heart"], cxPct, cyPct, { palette: d.bed.includes("throne") ? "gold" : "love" });
     showHomeStageBubble(bedMsgs[d.bed] || (bObj ? `${bObj.icon} 窝在「${bObj.name}」里歇一会儿～` : "🛋️ 休息一下～"));
     playSfx("token");
     return;
@@ -26673,7 +26700,7 @@ function triggerHomeSpotReaction(tx, ty, rawClickY) {
       secret_golden_carrot_tree: "🌳 黄金萝卜神树结满光萝卜啦 ✦",
     };
     const gObj = TOOTOO_REG.getDecor(d.garden);
-    spawnStageParticles(["🌸", "🌿", "✨", "🥕"], cxPct, cyPct);
+    spawnStageParticles(["petal", "leaf", "sparkle", "dot"], cxPct, cyPct, { palette: "garden" });
     showHomeStageBubble(gMsgs[d.garden] || (gObj ? `${gObj.icon} 给「${gObj.name}」浇浇水～` : "🌿 闻闻花香～"));
     playSfx("token");
   }
@@ -26688,6 +26715,150 @@ function getShelterSolidEnvelope(houseId) {
     giant_mushroom: { left: 142, right: 278, inX0: 194, inX1: 226, doorY: 168, frontY: 178, clearPad: 28 },
   };
   return map[houseId] || { left: 118, right: 302, inX0: 194, inX1: 226, doorY: 168, frontY: 178, clearPad: 28 };
+}
+
+function getHomeMainOriginX(house) {
+  return (house && house.mainOriginX) || 0;
+}
+
+function getHomeIndoorBounds(house) {
+  const mOx = getHomeMainOriginX(house);
+  return { mOx, x0: mOx, x1: mOx + 420, sofaX1: mOx + 148, starX1: mOx + 416 };
+}
+
+function getHomeTerraceRanges(house) {
+  if (house && Array.isArray(house.outdoorRanges) && house.outdoorRanges.length) return house.outdoorRanges;
+  return [[416, (house && house.worldWidth) || 760]];
+}
+
+function getHomeTerraceDoorways(house) {
+  const { x0: indoor0, x1: indoor1 } = getHomeIndoorBounds(house);
+  return getHomeTerraceRanges(house).map(([a, b]) => {
+    const isLeft = b <= indoor0 + 12;
+    const doorX = isLeft ? Math.min(b, indoor0) : Math.max(a, indoor1 - 4);
+    const outStepX = isLeft ? Math.max(a + 46, doorX - 62) : Math.min(b - 46, doorX + 62);
+    const inStepX = isLeft ? Math.min(indoor1 - 46, doorX + 70) : Math.max(indoor0 + 46, doorX - 70);
+    return { a, b, isLeft, doorX, outStepX, inStepX };
+  });
+}
+
+function isHomeIndoorX(house, x) {
+  if (!house || house.weatherMode !== "terrace") {
+    const { x0, x1 } = getHomeIndoorBounds(house || {});
+    return x >= x0 && x < x1;
+  }
+  const mOx = getHomeMainOriginX(house);
+  return !getHomeTerraceRanges(house).some(([a, b]) => (b <= mOx + 12 ? x < b : x >= a));
+}
+
+function getHomeTerraceCrossingDoors(house, sx, tx) {
+  const doors = getHomeTerraceDoorways(house);
+  const crossed = [];
+  for (const door of doors) {
+    const startOut = door.isLeft ? sx < door.doorX : sx >= door.doorX;
+    const endOut = door.isLeft ? tx < door.doorX : tx >= door.doorX;
+    if (startOut !== endOut) crossed.push(door);
+  }
+  return crossed;
+}
+
+function resolveHomeTerraceDoorClick(house, targetX, cameraX, bunnyX) {
+  if (!house || house.weatherMode !== "terrace") return null;
+  const doors = getHomeTerraceDoorways(house);
+  const mOx = getHomeMainOriginX(house);
+  const bunnyIndoors = isHomeIndoorX(house, bunnyX);
+  for (const door of doors) {
+    if (bunnyIndoors) {
+      if (door.isLeft) {
+        const viewingIndoor = cameraX > mOx - 30 && cameraX < mOx + 30;
+        if (viewingIndoor && targetX >= door.doorX - 4 && targetX <= door.doorX + 42) {
+          return { tx: door.outStepX, ty: 176 };
+        }
+      } else if (cameraX < mOx + 30 && targetX >= door.doorX - 38 && targetX <= door.doorX + 4) {
+        return { tx: door.outStepX, ty: 176 };
+      }
+    } else {
+      const bunnyOnThisWing = bunnyX >= door.a && bunnyX <= door.b;
+      if (!bunnyOnThisWing) continue;
+      if (door.isLeft) {
+        const viewingOutdoor = cameraX < 80;
+        if (viewingOutdoor && targetX >= door.doorX - 20 && targetX <= door.doorX + 52) {
+          return { tx: Math.min(getHomeIndoorBounds(house).x1 - 46, Math.max(door.inStepX, targetX + 70)), ty: 178 };
+        }
+      } else if (cameraX > mOx + 160 && (targetX - cameraX) <= 52) {
+        return { tx: Math.max(mOx + 220, targetX - 70), ty: 178 };
+      }
+    }
+  }
+  return null;
+}
+
+function isHomeSofaSitTarget(house, tx, rawClickY) {
+  const { mOx, sofaX1 } = getHomeIndoorBounds(house);
+  return rawClickY >= 120 && rawClickY < 156 && tx >= mOx && tx <= sofaX1;
+}
+
+function isHomeStarFloorIndoorX(house, x) {
+  const { mOx, starX1 } = getHomeIndoorBounds(house);
+  return x >= mOx && x < starX1;
+}
+
+function shouldShowTerraceOutdoorArrival(house, wasOutdoors, nowOutdoors) {
+  return !!(house && house.weatherMode === "terrace" && !wasOutdoors && nowOutdoors);
+}
+
+function terraceOutdoorParticleTokens(weatherKind) {
+  if (weatherKind === "rain") return ["drop", "drop", "dot", "sparkle"];
+  if (weatherKind === "snow") return ["dot", "sparkle", "dot", "drop"];
+  if (weatherKind === "windy") return ["leaf", "petal", "sparkle"];
+  return ["sparkle", "petal", "star", "dot"];
+}
+
+function triggerHomeTerraceArrival(house, tx, ty) {
+  const cxPct = Math.max(8, Math.min(92, ((tx - homeCamera.x) / 420) * 100));
+  const cyPct = Math.max(22, ((ty - 44) / 208) * 100);
+  const w = typeof getEffectiveWeather === "function" ? getEffectiveWeather() : { kind: "sunny" };
+  const dp = typeof getEffectiveHomeDayPhase === "function" ? getEffectiveHomeDayPhase() : { isNight: false };
+  spawnStageParticles(terraceOutdoorParticleTokens(w.kind), cxPct, cyPct, {
+    subtle: true,
+    palette: (w.kind === "rain" || w.kind === "snow") ? "water" : (house.tier >= 6 ? "gold" : "sunset"),
+  });
+  if (w.kind === "windy") showHomeStageBubble("🍃 外面风好大呀，兔耳朵被吹飞啦！");
+  else if (w.kind === "sunny") showHomeStageBubble(dp.isNight ? "🌙 出来看月亮吹晚风好惬意～" : "☀️ 出来晒晒太阳吹吹风好惬意～");
+  else if (w.kind === "cloudy" || w.kind === "overcast") showHomeStageBubble(dp.isNight ? "🌙 出来吹吹夜风，夜景真美～" : "⛅ 走出来透透气，风景真不错～");
+  else showHomeStageBubble(house.outdoorNote || `✨ 在「${house.name}」的露台吹吹风好惬意～`);
+  playSfx("token");
+}
+
+function getHotspotStagePercent(hsEl) {
+  const wrap = document.getElementById("homeStageWrap");
+  const svg = document.getElementById("homeStageSvg");
+  const fallback = { x: 50, y: 44 };
+  if (!wrap) return fallback;
+  const wr = wrap.getBoundingClientRect();
+  if (hsEl && typeof hsEl.getBoundingClientRect === "function" && wr.width && wr.height) {
+    const hr = hsEl.getBoundingClientRect();
+    if (hr.width || hr.height || hr.left || hr.top) {
+      return {
+        x: Math.max(4, Math.min(96, ((hr.left + hr.width / 2 - wr.left) / wr.width) * 100)),
+        y: Math.max(8, Math.min(92, ((hr.top + hr.height / 2 - wr.top) / wr.height) * 100)),
+      };
+    }
+  }
+  let node = hsEl;
+  while (node && node !== svg) {
+    const tr = node.getAttribute && node.getAttribute("transform");
+    const m = tr && /translate\(\s*([-\d.]+)[,\s]+([-\d.]+)/.exec(tr);
+    if (m) {
+      const cam = (typeof homeCamera !== "undefined" && homeCamera && homeCamera.x) || 0;
+      return {
+        x: Math.max(4, Math.min(96, ((parseFloat(m[1]) - cam) / 420) * 100)),
+        y: Math.max(8, Math.min(92, (parseFloat(m[2]) / 208) * 100)),
+      };
+    }
+    node = node.parentNode;
+  }
+  return fallback;
 }
 
 function buildHomeWalkPath(house, sx, sy, tx, ty) {
@@ -26732,11 +26903,15 @@ function buildHomeWalkPath(house, sx, sy, tx, ty) {
       }
     }
   } else if (house.weatherMode === "terrace") {
-    // Crossing between indoor (x < 416) and outdoor terrace (x >= 416) passes smoothly through doorway floor
-    if ((sx < 416 && tx >= 416) || (sx >= 416 && tx < 416)) {
+    // Cross indoor <-> outdoor through the actual doorway of this house (left, right, or dual wings).
+    const crossed = getHomeTerraceCrossingDoors(house, sx, tx);
+    if (crossed.length) {
       const doorPassY = Math.max(172, Math.min(186, (sy + ty) / 2));
-      if (Math.abs(sy - doorPassY) > 6 || Math.abs(ty - doorPassY) > 6) {
-        pushPt(416, doorPassY);
+      const ordered = sx <= tx ? crossed.slice().sort((a, b) => a.doorX - b.doorX) : crossed.slice().sort((a, b) => b.doorX - a.doorX);
+      for (const door of ordered) {
+        if (Math.abs(sy - doorPassY) > 6 || Math.abs(ty - doorPassY) > 6 || ordered.length > 1) {
+          pushPt(door.doorX, doorPassY);
+        }
       }
     }
   }
@@ -26778,24 +26953,23 @@ function walkHomeBunnyTo(targetX, targetY, rawClickY = targetY, opts = {}) {
       // Clicked on or right beside solid outer wall -> step cleanly onto the front lawn in front of the wall!
       ty = env.frontY;
     }
-  } else if (house.weatherMode === "terrace" && homeCamera.x < 30 && targetX >= 378 && targetX <= 420 && !opts.exact) {
-    // Clicked right on the far-right glass doorway while indoors -> step right out onto the terrace!
-    tx = 478;
-    ty = 176;
-  } else if (house.weatherMode === "terrace" && homeCamera.x > 160 && (targetX - homeCamera.x) <= 52 && !opts.exact) {
-    // Clicked far-left return doorway edge while outdoors -> walk smoothly back inside!
-    tx = Math.max(220, targetX - 70);
-    ty = 178;
-  } else if (rawClickY >= 120 && rawClickY < 156 && tx <= 148 && house.slots.includes("bed") && view.decor.bed) {
+  } else if (house.weatherMode === "terrace" && !opts.exact) {
+    const doorHit = resolveHomeTerraceDoorClick(house, targetX, homeCamera.x, homeBunnyPos.x);
+    if (doorHit) {
+      tx = doorHit.tx;
+      ty = doorHit.ty;
+    }
+  }
+  if (!clickedHotTable && isHomeIndoorX(house, tx) && isHomeSofaSitTarget(house, tx, rawClickY) && house.slots.includes("bed") && view.decor.bed) {
     // Clicked directly on sofa/bed/throne cushion above the floor line
     ty = 156;
   }
-  if (house.weatherMode === "terrace" && tx >= 416) {
+  if (house.weatherMode === "terrace" && isHomeBunnyOutdoors(house.id, tx, ty)) {
     // Keep outdoor terrace walk cleanly on the front promenade in front of fire-pit/bars/loungers
     ty = Math.max(172, ty);
   }
 
-  spawnStageWalkRing(clickedHotTable && hotTbl ? hotTbl.x : tx, clickedHotTable && hotTbl ? hotTbl.y : ty, isStarFloor && tx < 416);
+  spawnStageWalkRing(clickedHotTable && hotTbl ? hotTbl.x : tx, clickedHotTable && hotTbl ? hotTbl.y : ty, isStarFloor && isHomeStarFloorIndoorX(house, tx));
 
   const sx = homeBunnyPos.x;
   const sy = homeBunnyPos.y;
@@ -26819,7 +26993,7 @@ function walkHomeBunnyTo(targetX, targetY, rawClickY = targetY, opts = {}) {
   if (!clickedHotTable && directDist < 24 && Math.abs(rawClickY - (sy - 36)) < 46) {
     stopHomeBunnyWalk();
     renderHomeStage(null, true);
-    spawnStageParticles(["❤️", "✨", "🥕", "✦"], ((sx - homeCamera.x) / 420) * 100, ((sy - 42) / 208) * 100);
+    spawnStageParticles(["heart", "sparkle", "dot", "star"], ((sx - homeCamera.x) / 420) * 100, ((sy - 42) / 208) * 100, { palette: "love" });
     const cond = homeBunnyClimate.condition;
     const petLines = cond
       ? (cond === "wet"
@@ -26934,13 +27108,10 @@ function walkHomeBunnyTo(targetX, targetY, rawClickY = targetY, opts = {}) {
             } else {
               showHomeStageBubble("🏠 回到温暖的小家啦～");
             }
-          } else if (!wasOutdoors && nowOutdoors && house.weatherMode === "terrace") {
-            const w = getEffectiveWeather();
-            const dp = getEffectiveHomeDayPhase();
-            if (w.kind === "windy") showHomeStageBubble("🍃 外面风好大呀，兔耳朵被吹飞啦！");
-            else if (w.kind === "sunny") showHomeStageBubble(dp.isNight ? "🌙 出来看月亮吹晚风好惬意～" : "☀️ 出来晒晒太阳吹吹风好惬意～");
-            else if (w.kind === "cloudy" || w.kind === "overcast") showHomeStageBubble(dp.isNight ? "🌙 出来吹吹夜风，夜景真美～" : "⛅ 走出来透透气，风景真不错～");
-            else triggerHomeSpotReaction(tx, ty, rawClickY);
+          } else if (shouldShowTerraceOutdoorArrival(house, wasOutdoors, nowOutdoors)) {
+            triggerHomeTerraceArrival(house, tx, ty);
+          } else if (wasOutdoors && nowOutdoors && house.weatherMode === "terrace") {
+            // Already on the balcony: keep walking calm, no repeated outdoorNote / particle spam.
           } else {
             triggerHomeSpotReaction(tx, ty, rawClickY);
           }
@@ -27076,7 +27247,12 @@ function renderHomeHotTableSvg(houseId, needsWarm = false) {
     ? `<g class="ht-beacon">
          <circle cx="1" cy="-20" r="13" fill="#fbbf24" opacity="0.24" filter="url(#hsGlowSm)"/>
          <rect x="${cueX - 18}" y="-45" width="36" height="13" rx="6.5" fill="rgba(16,14,12,0.92)" stroke="#fbbf24" stroke-width="0.95"/>
-         <text x="${cueX}" y="-36.2" font-size="6.8" font-family="sans-serif" font-weight="800" fill="#fef08a" text-anchor="middle">☕喝热水</text>
+         <g transform="translate(${cueX - 12.5}, -39.4)">
+           <path d="M-3.4 -1.6 H2.6 V1.5 Q2.6 3.1 1 3.1 H-1.8 Q-3.4 3.1 -3.4 1.5 Z" fill="#fef3c7" stroke="#f59e0b" stroke-width="0.65"/>
+           <path d="M2.6 -0.5 Q4.6 -0.3 4.4 1.2 Q4.2 2.4 2.6 2.2" fill="none" stroke="#f59e0b" stroke-width="0.65"/>
+           <path d="M-1.2 -2.6 Q-1.7 -4.2 -0.5 -5.1" fill="none" stroke="#fff7ed" stroke-width="0.7" stroke-linecap="round"/>
+         </g>
+         <text x="${cueX + 4.2}" y="-36.2" font-size="6.8" font-family="sans-serif" font-weight="800" fill="#fef08a" text-anchor="middle">喝热水</text>
        </g>`
     : "";
 
@@ -27166,7 +27342,7 @@ function triggerHomeBunnySneeze() {
   }
   const cxPct = Math.max(8, Math.min(92, ((homeBunnyPos.x - homeCamera.x) / 420) * 100));
   const cyPct = Math.max(20, ((homeBunnyPos.y - 42) / 208) * 100);
-  spawnStageParticles(cond === "wet" ? ["💨", "💧", "🤧"] : ["💨", "❄️", "🤧"], cxPct, cyPct);
+  spawnStageParticles(cond === "wet" ? ["steam", "drop", "dot"] : ["steam", "dot", "sparkle"], cxPct, cyPct, { palette: cond === "wet" ? "water" : "night", subtle: true });
   if (sfxEnabled) {
     playTone(680, 0.055, "sine", 0.04);
     setTimeout(() => playTone(420, 0.085, "triangle", 0.045), 75);
@@ -27263,7 +27439,7 @@ function triggerDrinkHotWater(tbl) {
 
   const cxPct = Math.max(8, Math.min(92, (((tbl ? tbl.x : homeBunnyPos.x) - homeCamera.x) / 420) * 100));
   const cyPct = Math.max(20, (((tbl ? tbl.y : homeBunnyPos.y) - 24) / 208) * 100);
-  spawnStageParticles(wasSick ? ["☕", "♨️", "❤️", "✨", "🌟", "☀️"] : ["☕", "♨️", "✨", "❤️"], cxPct, cyPct);
+  spawnStageParticles(wasSick ? ["steam", "heart", "sparkle", "star", "dot"] : ["steam", "sparkle", "heart"], cxPct, cyPct, { palette: "warm" });
   playSfx("cache");
   if (wasSick) {
     showHomeStageBubble(
@@ -27787,21 +27963,142 @@ function renderHomeStage(freshDecorSlot = null, twirlBunny = false, forceRedraw 
 }
 
 // ---- Home Cinematic Effects: Tiered by Grade (Basic / Craft / Luxury / Mythic / Secret) ----
-function spawnStageParticles(particles, cxPct = 50, cyPct = 55) {
+const STAGE_PARTICLE_KINDS = ["sparkle", "star", "dot", "drop", "heart", "leaf", "petal", "diamond", "ring", "steam", "note"];
+const STAGE_PARTICLE_PALETTES = {
+  warm: ["#fbbf24", "#fb7185", "#fdba74", "#fde68a"],
+  sunset: ["#fb923c", "#f472b6", "#fcd34d", "#fda4af"],
+  water: ["#38bdf8", "#7dd3fc", "#67e8f9", "#bae6fd"],
+  garden: ["#86efac", "#f9a8d4", "#fde68a", "#6ee7b7"],
+  gold: ["#fde047", "#fbbf24", "#fef08a", "#f59e0b"],
+  love: ["#fb7185", "#fda4af", "#fecdd3", "#f9a8d4"],
+  night: ["#c4b5fd", "#93c5fd", "#fde68a", "#a5b4fc"],
+  steam: ["#f8fafc", "#e2e8f0", "#fef3c7", "#fff7ed"],
+};
+const STAGE_PARTICLE_EMOJI_MAP = {
+  "✨": { kind: "sparkle", palette: "gold" }, "✦": { kind: "sparkle", palette: "gold" }, "🌟": { kind: "star", palette: "gold" },
+  "⭐": { kind: "star", palette: "gold" }, "💫": { kind: "star", palette: "gold" }, "💡": { kind: "dot", palette: "gold" },
+  "❤️": { kind: "heart", palette: "love" }, "🤍": { kind: "heart", palette: "love" }, "💙": { kind: "heart", palette: "water" },
+  "💚": { kind: "heart", palette: "garden" }, "💜": { kind: "diamond", palette: "night" },
+  "💧": { kind: "drop", palette: "water" }, "🫧": { kind: "dot", palette: "water" }, "🌊": { kind: "drop", palette: "water" },
+  "💦": { kind: "drop", palette: "water" }, "❄️": { kind: "dot", palette: "water" }, "☕": { kind: "steam", palette: "warm" },
+  "♨️": { kind: "steam", palette: "steam" }, "💨": { kind: "steam", palette: "steam" }, "🤧": { kind: "dot", palette: "warm" },
+  "🌸": { kind: "petal", palette: "garden" }, "🌺": { kind: "petal", palette: "love" }, "🌼": { kind: "petal", palette: "gold" },
+  "🌹": { kind: "petal", palette: "love" }, "🌿": { kind: "leaf", palette: "garden" }, "🍃": { kind: "leaf", palette: "garden" },
+  "🌱": { kind: "leaf", palette: "garden" }, "🍀": { kind: "leaf", palette: "garden" }, "🌾": { kind: "leaf", palette: "garden" },
+  "💎": { kind: "diamond", palette: "water" }, "◆": { kind: "diamond", palette: "gold" }, "👑": { kind: "star", palette: "gold" },
+  "🎵": { kind: "note", palette: "gold" }, "🎶": { kind: "note", palette: "sunset" }, "💍": { kind: "ring", palette: "gold" },
+  "🥂": { kind: "ring", palette: "gold" }, "🎉": { kind: "sparkle", palette: "sunset" }, "🎊": { kind: "sparkle", palette: "sunset" },
+  "🎁": { kind: "diamond", palette: "love" }, "💰": { kind: "diamond", palette: "gold" }, "🥕": { kind: "diamond", palette: "warm" },
+  "🎀": { kind: "heart", palette: "love" }, "💤": { kind: "dot", palette: "night" }, "☀️": { kind: "star", palette: "gold" },
+  "🌙": { kind: "dot", palette: "night" }, "⚡": { kind: "sparkle", palette: "gold" }, "🔥": { kind: "sparkle", palette: "sunset" },
+  "🌇": { kind: "sparkle", palette: "sunset" }, "🌅": { kind: "sparkle", palette: "sunset" }, "🌃": { kind: "sparkle", palette: "night" },
+  "🏙️": { kind: "diamond", palette: "night" }, "🏔️": { kind: "diamond", palette: "night" }, "🏕️": { kind: "leaf", palette: "garden" },
+  "🌋": { kind: "sparkle", palette: "sunset" }, "🌌": { kind: "star", palette: "night" }, "🌠": { kind: "star", palette: "night" },
+  "🎆": { kind: "sparkle", palette: "sunset" }, "🧱": { kind: "diamond", palette: "warm" }, "🪟": { kind: "ring", palette: "water" },
+  "📻": { kind: "note", palette: "warm" }, "🚐": { kind: "dot", palette: "garden" }, "🏠": { kind: "diamond", palette: "warm" },
+  "🏡": { kind: "diamond", palette: "garden" }, "🏯": { kind: "diamond", palette: "gold" }, "🏛️": { kind: "diamond", palette: "gold" },
+  "🌈": { kind: "ring", palette: "sunset" }, "🔨": { kind: "dot", palette: "warm" }, "🪵": { kind: "leaf", palette: "warm" },
+  "🛋️": { kind: "heart", palette: "love" }, "🏷️": { kind: "diamond", palette: "gold" }, "🚀": { kind: "sparkle", palette: "night" },
+  "🪐": { kind: "ring", palette: "night" }, "🐱": { kind: "heart", palette: "warm" }, "🐈": { kind: "heart", palette: "warm" },
+  "🐞": { kind: "dot", palette: "love" }, "🦋": { kind: "petal", palette: "water" }, "🐌": { kind: "dot", palette: "garden" },
+  "🪰": { kind: "dot", palette: "water" }, "🦔": { kind: "dot", palette: "warm" }, "🐸": { kind: "drop", palette: "garden" },
+  "🧚": { kind: "sparkle", palette: "garden" }, "🍄": { kind: "dot", palette: "love" }, "🦉": { kind: "dot", palette: "warm" },
+  "🐝": { kind: "dot", palette: "gold" }, "🌻": { kind: "petal", palette: "gold" }, "🎐": { kind: "ring", palette: "water" },
+  "🕊️": { kind: "petal", palette: "water" }, "🎏": { kind: "drop", palette: "sunset" }, "🪷": { kind: "petal", palette: "love" },
+  "⛲": { kind: "drop", palette: "water" }, "🐉": { kind: "sparkle", palette: "gold" }, "🐋": { kind: "drop", palette: "water" },
+  "🪼": { kind: "dot", palette: "water" }, "🔱": { kind: "diamond", palette: "water" }, "☁️": { kind: "dot", palette: "water" },
+  "⛵": { kind: "leaf", palette: "water" }, "🔔": { kind: "ring", palette: "gold" }, "📡": { kind: "ring", palette: "night" },
+  "🌍": { kind: "dot", palette: "water" }, "🛸": { kind: "ring", palette: "night" }, "☄️": { kind: "sparkle", palette: "sunset" },
+  "🛰️": { kind: "diamond", palette: "night" }, "🚁": { kind: "ring", palette: "sunset" }, "🧊": { kind: "diamond", palette: "water" },
+  "🪶": { kind: "petal", palette: "gold" }, "⚓": { kind: "ring", palette: "night" }, "👻": { kind: "dot", palette: "night" },
+  "🐰": { kind: "heart", palette: "love" }, "📏": { kind: "diamond", palette: "gold" }, "🦖": { kind: "star", palette: "garden" },
+  "🔬": { kind: "dot", palette: "water" }, "👯": { kind: "sparkle", palette: "sunset" }, "🔮": { kind: "diamond", palette: "night" },
+  "🌀": { kind: "ring", palette: "night" }, "⏳": { kind: "ring", palette: "gold" }, "🕰️": { kind: "ring", palette: "gold" },
+  "🧧": { kind: "diamond", palette: "love" }, "🎋": { kind: "leaf", palette: "garden" }, "🏮": { kind: "dot", palette: "sunset" },
+  "⚙️": { kind: "ring", palette: "warm" }, "🔧": { kind: "diamond", palette: "warm" }, "🎸": { kind: "note", palette: "warm" },
+  "📣": { kind: "ring", palette: "sunset" }, "🍸": { kind: "drop", palette: "love" }, "🐾": { kind: "heart", palette: "warm" },
+  "🌬️": { kind: "steam", palette: "water" }, "🪨": { kind: "dot", palette: "warm" }, "🌳": { kind: "leaf", palette: "garden" },
+  "★": { kind: "star", palette: "gold" },
+};
+
+function stageParticleSvgMarkup(kind) {
+  const k = STAGE_PARTICLE_KINDS.includes(kind) ? kind : "sparkle";
+  if (k === "star") {
+    return `<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1.1 9.7 6.1 15 6.3 10.9 9.5 12.3 14.6 8 11.6 3.7 14.6 5.1 9.5 1 6.3 6.3 6.1 Z"/></svg>`;
+  }
+  if (k === "dot") {
+    return `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="4.1" fill="currentColor" opacity="0.92"/><circle cx="8" cy="8" r="6.2" fill="currentColor" opacity="0.18"/></svg>`;
+  }
+  if (k === "drop") {
+    return `<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1.6 C8 1.6 3.4 7.1 3.4 10.1 A4.6 4.6 0 0 0 12.6 10.1 C12.6 7.1 8 1.6 8 1.6 Z"/></svg>`;
+  }
+  if (k === "heart") {
+    return `<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 13.6 C8 13.6 2.2 9.8 2.2 6.2 A2.9 2.9 0 0 1 8 4.6 A2.9 2.9 0 0 1 13.8 6.2 C13.8 9.8 8 13.6 8 13.6 Z"/></svg>`;
+  }
+  if (k === "leaf") {
+    return `<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3.2 12.4 C3.4 7.2 7.1 3.2 13.2 2.8 C12.6 8.8 8.8 12.6 3.8 13.2 Z"/><path d="M4.4 12.2 C6.6 9.4 9.2 6.8 12.2 4.4" fill="none" stroke="#fff" stroke-width="0.7" opacity="0.45"/></svg>`;
+  }
+  if (k === "petal") {
+    return `<svg viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="8.2" rx="3.1" ry="5.4" fill="currentColor" transform="rotate(-28 8 8.2)"/></svg>`;
+  }
+  if (k === "diamond") {
+    return `<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1.6 13.8 8 8 14.4 2.2 8 Z"/></svg>`;
+  }
+  if (k === "ring") {
+    return `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="4.6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>`;
+  }
+  if (k === "steam") {
+    return `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.2 13.2 C5.2 10.4 7.4 9.2 6.4 6.6 C5.6 4.6 7.2 3.4 7.6 2.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M10.1 12.6 C9.3 10.2 11.1 9.2 10.2 7.1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" opacity="0.75"/></svg>`;
+  }
+  if (k === "note") {
+    return `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="5.2" cy="12.1" r="2.1" fill="currentColor"/><circle cx="11.1" cy="10.6" r="2.1" fill="currentColor"/><path d="M7.2 12.1 V4.2 L13.1 3.1 V10.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>`;
+  }
+  return `<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0.7 9.15 6.15 14.7 8 9.15 9.85 8 15.3 6.85 9.85 1.3 8 6.85 6.15 Z"/></svg>`;
+}
+
+function resolveStageParticleToken(token, idx = 0, opts = {}) {
+  const palettes = STAGE_PARTICLE_PALETTES;
+  const fallbackPalette = palettes[opts.palette] ? opts.palette : "gold";
+  if (token && typeof token === "object") {
+    const kind = STAGE_PARTICLE_KINDS.includes(token.kind) ? token.kind : "sparkle";
+    const paletteName = palettes[token.palette] ? token.palette : fallbackPalette;
+    const palette = palettes[paletteName];
+    return { kind, color: token.color || palette[idx % palette.length] };
+  }
+  const raw = String(token == null ? "" : token);
+  if (STAGE_PARTICLE_KINDS.includes(raw)) {
+    const palette = palettes[fallbackPalette];
+    return { kind: raw, color: palette[idx % palette.length] };
+  }
+  const mapped = STAGE_PARTICLE_EMOJI_MAP[raw];
+  if (mapped) {
+    const paletteName = opts.palette && palettes[opts.palette] ? opts.palette : mapped.palette;
+    const palette = palettes[paletteName] || palettes.gold;
+    return { kind: mapped.kind, color: palette[idx % palette.length] };
+  }
+  const palette = palettes[fallbackPalette];
+  return { kind: "sparkle", color: palette[idx % palette.length] };
+}
+
+function spawnStageParticles(tokens, cxPct = 50, cyPct = 55, opts = {}) {
   const wrap = document.getElementById("homeStageWrap");
-  if (!wrap) return;
-  particles.forEach((glyph, i) => {
+  if (!wrap || !tokens || !tokens.length) return;
+  const subtle = !!opts.subtle;
+  tokens.forEach((token, i) => {
+    const spec = resolveStageParticleToken(token, i, opts);
     const el = document.createElement("span");
-    el.className = "home-fx-part";
-    el.textContent = glyph;
-    const ang = (Math.PI * 2 * i) / particles.length + (Math.random() - 0.5) * 0.4;
-    const dist = 44 + Math.random() * 94;
+    el.className = "home-fx-part" + (subtle ? " subtle" : "");
+    el.dataset.kind = spec.kind;
+    el.style.color = spec.color;
+    el.innerHTML = stageParticleSvgMarkup(spec.kind);
+    const ang = (Math.PI * 2 * i) / tokens.length + (Math.random() - 0.5) * 0.35;
+    const dist = (subtle ? 16 : 26) + Math.random() * (subtle ? 22 : 38);
     el.style.left = cxPct + "%";
     el.style.top = cyPct + "%";
     el.style.setProperty("--dx", (Math.cos(ang) * dist).toFixed(1) + "px");
-    el.style.setProperty("--dy", (Math.sin(ang) * dist - 18).toFixed(1) + "px");
-    el.style.setProperty("--rot", ((Math.random() - 0.5) * 320).toFixed(0) + "deg");
-    el.style.setProperty("--dur", (0.76 + Math.random() * 0.36).toFixed(2) + "s");
+    el.style.setProperty("--dy", (Math.sin(ang) * dist - (subtle ? 10 : 14)).toFixed(1) + "px");
+    el.style.setProperty("--rot", ((Math.random() - 0.5) * (subtle ? 18 : 32)).toFixed(0) + "deg");
+    el.style.setProperty("--dur", ((subtle ? 0.88 : 0.82) + Math.random() * 0.28).toFixed(2) + "s");
     wrap.appendChild(el);
     setTimeout(() => el.remove(), 1200);
   });
@@ -27877,26 +28174,26 @@ function playBuildHouseFx(house, giftResult = null) {
   spawnStageRing(50, 56, isSecret || tier >= 8 ? "prism" : (tier >= 6 ? "epic" : "gold"));
   let glyphs;
   if (isSecret) {
-    glyphs = ["✦", "👑", "🏛️", "🌟", "💎", "🥕", "🎆", "✨", "✦", "🌟", "👑", "💎", "🎆", "✨", "🌟", "✦", "🥕", "💎", "✨", "🎆"];
+    glyphs = ["sparkle", "star", "diamond", "star", "diamond", "sparkle", "sparkle", "star", "diamond", "sparkle", "star", "diamond"];
   } else if (tier >= 8) {
-    glyphs = ["🚀", "🪐", "🌌", "⚡", "✨", "💎", "🌟", "🎆", "✦", "✨", "🌟", "💎", "🌌", "✨", "🎆", "🚀"];
+    glyphs = ["sparkle", "ring", "star", "sparkle", "diamond", "star", "sparkle", "star", "diamond", "sparkle", "ring"];
   } else if (tier === 7) {
-    glyphs = ["🏛️", "✨", "💎", "🌟", "🎆", "✦", "🌊", "❄️", "✨", "🌟", "💎", "🎆", "✨", "🌟", "✦", "🎉"];
+    glyphs = ["diamond", "sparkle", "diamond", "star", "sparkle", "drop", "dot", "sparkle", "star", "diamond", "sparkle"];
   } else if (tier === 6) {
-    glyphs = ["🥂", "🏯", "✨", "💎", "🌟", "🌸", "🎆", "✨", "🎉", "🌟", "💎", "✨", "🥂", "🌟", "🎉", "✨"];
+    glyphs = ["ring", "diamond", "sparkle", "diamond", "star", "petal", "sparkle", "star", "diamond", "sparkle", "ring"];
   } else if (tier === 5) {
-    glyphs = ["🏙️", "✨", "🌇", "🎉", "🌟", "🏠", "✨", "🎉", "🌟", "✨", "🏙️", "🎉"];
+    glyphs = ["sparkle", "star", "sparkle", "diamond", "star", "sparkle", "star", "sparkle"];
   } else if (tier === 4) {
-    glyphs = ["🌿", "🌸", "✨", "🏡", "🌟", "🎉", "🍃", "✨", "🌟", "🎉", "✨", "🏡"];
+    glyphs = ["leaf", "petal", "sparkle", "star", "sparkle", "leaf", "sparkle", "star", "petal"];
   } else {
-    glyphs = ["🔨", "🪵", "🧱", "✨", "🏠", "🎉", "✨", "🔨", "🧱", "🌟", "✨", "🎉"];
+    glyphs = ["dot", "leaf", "diamond", "sparkle", "star", "sparkle", "dot", "diamond", "star", "sparkle"];
   }
-  spawnStageParticles(glyphs, 50, 56);
+  spawnStageParticles(glyphs, 50, 56, { palette: isSecret || tier >= 6 ? "gold" : "warm" });
   showStageBanner(isSecret ? `✦ 隐藏神居降临 · 入住「${house.name}」✦` : `🎉 乔迁新居！入住「${house.name}」`, isSecret);
   if (giftResult) {
     setTimeout(() => {
       spawnStageRing(50, 74, giftResult.refunded ? "gold" : "epic");
-      spawnStageParticles(giftResult.refunded ? ["💰", "🥕", "✨", "🌟"] : ["🎁", "✨", "🌟", giftResult.item.icon, "🎉", "✨"], 50, 76);
+      spawnStageParticles(giftResult.refunded ? ["diamond", "sparkle", "star"] : ["diamond", "sparkle", "star", "heart", "sparkle"], 50, 76, { palette: "gold" });
       if (giftResult.refunded) {
         showStageGiftToast(`💰 赠品「${giftResult.item.name}」已有 · 自动折现返还 +${TOOTOO_REG.formatCoins(giftResult.refundCoins)} 币`, true);
       } else {
@@ -27916,9 +28213,10 @@ function playFridayCouponFx(coupon, originBtn) {
   spawnStageRing(50, 52, isEpic ? "epic" : "gold");
   spawnStageParticles(
     isEpic
-      ? ["🔥", "🏷️", "💎", "✨", "🎉", "🌟", "👑", "🔥", "✨", "🎆", "🌟", "🏷️", "💎", "🎉"]
-      : ["🏷️", "✨", "🎉", "🥕", "🌟", "✨", "🎉", "🏷️", "🌟", "✨"],
-    50, 52
+      ? ["sparkle", "diamond", "diamond", "sparkle", "star", "star", "sparkle", "star", "diamond", "sparkle"]
+      : ["diamond", "sparkle", "star", "sparkle", "star", "sparkle", "diamond", "star"],
+    50, 52,
+    { palette: isEpic ? "sunset" : "gold" }
   );
   showStageBanner(
     isEpic
@@ -27935,18 +28233,18 @@ function playDecorFx(slot, item) {
   const isHigh = isSecret || item.grade === "mythic" || item.grade === "luxury";
   sweepStageShimmer(isSecret);
   const posMap = {
-    bed:    { x: 24, y: 66, g: ["🔨", "✨", "🛋️", "⭐", "✨", "🔨", "🌟", "✨", "⭐", "✨"] },
-    light:  { x: 50, y: 20, g: ["💡", "✦", "✨", "🌟", "⚡", "✨", "✦", "💡", "🌟", "✨"] },
-    floor:  { x: 50, y: 86, g: ["✨", "💎", "🌟", "✦", "✨", "🌠", "🌟", "✨", "✦", "✨"] },
-    garden: { x: 84, y: 62, g: ["🌸", "🌿", "✨", "🌱", "🍃", "✨", "🌸", "🌿", "🌟", "✨"] },
-    pool:   { x: 74, y: 84, g: ["💧", "🫧", "✨", "🌊", "💎", "🫧", "✨", "💧", "🌟", "✨"] },
+    bed:    { x: 24, y: 66, g: ["dot", "sparkle", "heart", "star", "sparkle", "dot", "star", "sparkle"], palette: "love" },
+    light:  { x: 50, y: 20, g: ["dot", "sparkle", "sparkle", "star", "sparkle", "dot", "star"], palette: "gold" },
+    floor:  { x: 50, y: 86, g: ["sparkle", "diamond", "star", "sparkle", "star", "sparkle"], palette: "gold" },
+    garden: { x: 84, y: 62, g: ["petal", "leaf", "sparkle", "leaf", "petal", "leaf", "star"], palette: "garden" },
+    pool:   { x: 74, y: 84, g: ["drop", "dot", "sparkle", "drop", "diamond", "dot", "drop", "star"], palette: "water" },
   };
   const p = posMap[slot] || posMap.bed;
   if (isHigh) spawnStageRing(p.x, p.y, isSecret ? "prism" : "gold");
   const glyphs = isSecret
-    ? ["✦", "👑", "💎", "🌟", "✨", "🥕", "🎆", "✦", "🌟", "💎", "✨", "👑", "🌟", "✨", "✦", "💎", "🎆", "✨"]
-    : (isHigh ? [...p.g, "💎", "🌟", "✦", "✨"] : p.g);
-  spawnStageParticles(glyphs, p.x, p.y);
+    ? ["sparkle", "star", "diamond", "star", "sparkle", "diamond", "sparkle", "star", "diamond", "sparkle", "star"]
+    : (isHigh ? [...p.g, "diamond", "star", "sparkle"] : p.g);
+  spawnStageParticles(glyphs, p.x, p.y, { palette: isSecret ? "gold" : p.palette });
   showStageBanner(isSecret ? `✦ 隐藏臻品装潢 · ${item.name} ✦` : `✨ 装潢焕新 · ${item.name}`, isSecret);
   if (isSecret && typeof activateStardust === "function") activateStardust(6000);
   playSfx(isSecret ? "mythic" : (item.grade === "mythic" ? "ssr" : "gold"));
@@ -27958,9 +28256,9 @@ function playDressFx(item) {
   if (isSecret) sweepStageShimmer(true);
   if (isHigh) spawnStageRing(50, 62, isSecret ? "prism" : "gold");
   const glyphs = isSecret
-    ? ["✦", "👑", "💎", "🌟", "✨", "🎀", "🎆", "✦", "🌟", "💎", "✨", "👑", "🌟", "✨", "✦", "💎"]
-    : ["✨", "🎀", "💎", "🌟", "✨", "✦", "🎀", "🌟", "✨", "💎"];
-  spawnStageParticles(glyphs, 50, 62);
+    ? ["sparkle", "star", "diamond", "star", "sparkle", "heart", "sparkle", "star", "diamond", "sparkle"]
+    : ["sparkle", "heart", "diamond", "star", "sparkle", "heart", "star", "diamond"];
+  spawnStageParticles(glyphs, 50, 62, { palette: isSecret ? "gold" : "love" });
   showStageBanner(isSecret ? `✦ 隐藏高定上身 · ${item.name} ✦` : `✨ 换装完成 · ${item.name}`, isSecret);
   if (isSecret && typeof activateStardust === "function") activateStardust(6000);
   playSfx(isSecret ? "mythic" : (item.grade === "mythic" ? "ssr" : "cache"));
@@ -28679,9 +28977,11 @@ document.getElementById("homeStageSvg").addEventListener("click", (e) => {
     e.stopPropagation();
     const view = getEffectiveStageViewState();
     const house = TOOTOO_REG && TOOTOO_REG.getHouse(view.houseId);
+    const particleOrigin = getHotspotStagePercent(hs);
     const handled = window.TooTooWorld.handleHotspotClick(hs.dataset.hotspot, house, {
       showBubble: (msg) => showHomeStageBubble(msg),
-      spawnParticles: (glyphs, px, py) => spawnStageParticles(glyphs, px, py),
+      spawnParticles: (glyphs, px, py, opts) => spawnStageParticles(glyphs, px, py, opts),
+      particleOrigin,
       playSfx,
       playTone,
       redraw: () => renderHomeStage(null, false, true),

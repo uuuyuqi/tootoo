@@ -156,7 +156,11 @@
       <!-- Left Main Box Shipping Stamp & Window (274..362) -->
       <rect x="48" y="44" width="88" height="34" rx="3" fill="none" stroke="${s.isNight ? "#5c3b1c" : "#785028"}" stroke-width="1.4" opacity="0.68"/>
       <text x="92" y="59" font-size="9.2" font-family="monospace" font-weight="900" fill="${s.isNight ? "#5c3b1c" : "#785028"}" text-anchor="middle" opacity="0.82">TOOTOO ↑↑</text>
-      <text x="92" y="71" font-size="6.6" font-family="monospace" font-weight="700" fill="${s.isNight ? "#5c3b1c" : "#785028"}" text-anchor="middle" opacity="0.7">HANDLE WITH 🥕</text>
+      <text x="86" y="71" font-size="6.6" font-family="monospace" font-weight="700" fill="${s.isNight ? "#5c3b1c" : "#785028"}" text-anchor="middle" opacity="0.7">HANDLE WITH</text>
+      <g transform="translate(118, 67.4) scale(0.62)" opacity="0.82">
+        <path d="M-1.5 -2.2 L1.5 -2.2 L0.2 4.4 L-0.2 4.4 Z" fill="#f97316" stroke="#c2410c" stroke-width="0.4"/>
+        <path d="M0 -2.2 C-1.7 -4.6 -3.3 -4 -3.6 -2.6 M0 -2.2 C0.2 -5 1.3 -5.4 2.1 -4.2 M0 -2.2 C1.5 -4.4 3.1 -3.8 3.5 -2.5" fill="none" stroke="#16a34a" stroke-width="0.8" stroke-linecap="round"/>
+      </g>
       <rect x="274" y="42" width="88" height="64" rx="4" fill="${winSky}" stroke="#785028" stroke-width="3.2"/>
       ${winCel(s, 340, 58, 7.5, winSky)}
       <path d="M274 96 Q315 82 362 96 L362 106 L274 106 Z" fill="${s.isNight ? "#14532d" : "#86efac"}"/>
@@ -171,7 +175,10 @@
       <!-- RIGHT ANNEX BOX (426..560): Hand-Drawn Comic Board, Bookshelf & Cassette Desk -->
       <rect x="438" y="36" width="84" height="36" rx="2.5" fill="${s.isNight ? "#4a3b2c" : "#fffbeb"}" stroke="#785028" stroke-width="1.3"/>
       <rect x="444" y="42" width="22" height="24" rx="1.5" fill="#fed7aa" stroke="#ea580c" stroke-width="0.9"/>
-      <text x="455" y="58" font-size="11" text-anchor="middle">🥕</text>
+      <g transform="translate(455, 54.5)">
+        <path d="M-2.1 -3.1 L2.1 -3.1 L0.3 6.1 L-0.3 6.1 Z" fill="#f97316" stroke="#c2410c" stroke-width="0.55"/>
+        <path d="M0 -3.1 C-2.4 -6.4 -4.6 -5.6 -5.1 -3.7 M0 -3.1 C0.3 -7 1.9 -7.5 3 -5.8 M0 -3.1 C2.2 -6.2 4.4 -5.4 4.9 -3.5" fill="none" stroke="#16a34a" stroke-width="1.05" stroke-linecap="round"/>
+      </g>
       <rect x="472" y="42" width="44" height="24" rx="1.5" fill="#e0f2fe" stroke="#64748b" stroke-width="0.9"/>
       <path d="M475 62 L485 50 L495 57 L506 47 L514 62 Z" fill="#22c55e"/>
       <rect x="436" y="88" width="88" height="5" rx="1.5" fill="#785028"/>
@@ -227,7 +234,11 @@
       <circle cx="142" cy="28" r="2" fill="#cbd5e1"/><circle cx="142" cy="84" r="2" fill="#cbd5e1"/><circle cx="142" cy="136" r="2" fill="#cbd5e1"/>
       <!-- RIGHT CARGO HALL (154..542): Stencil Stamp + Industrial Steel Window (414..500) -->
       <rect x="184" y="42" width="96" height="36" rx="3" fill="rgba(69,26,3,0.06)" stroke="#451a03" stroke-width="1.4" opacity="0.72"/>
-      <text x="232" y="57" font-size="8.8" font-family="monospace" font-weight="900" fill="#451a03" text-anchor="middle" opacity="0.82">FRAGILE · 🥕</text>
+      <text x="224" y="57" font-size="8.8" font-family="monospace" font-weight="900" fill="#451a03" text-anchor="middle" opacity="0.82">FRAGILE ·</text>
+      <g transform="translate(260, 53.2) scale(0.78)" opacity="0.88">
+        <path d="M-1.5 -2.2 L1.5 -2.2 L0.2 4.4 L-0.2 4.4 Z" fill="#f97316" stroke="#c2410c" stroke-width="0.4"/>
+        <path d="M0 -2.2 C-1.7 -4.6 -3.3 -4 -3.6 -2.6 M0 -2.2 C0.2 -5 1.3 -5.4 2.1 -4.2 M0 -2.2 C1.5 -4.4 3.1 -3.8 3.5 -2.5" fill="none" stroke="#16a34a" stroke-width="0.8" stroke-linecap="round"/>
+      </g>
       <text x="232" y="70" font-size="6.5" font-family="monospace" font-weight="700" fill="#451a03" text-anchor="middle" opacity="0.72">HZ-TECH CARGO</text>
       <rect x="414" y="42" width="86" height="62" rx="3" fill="${winSky}" stroke="#334155" stroke-width="3.2"/>
       ${winCel(s, 478, 56, 7.5, winSky)}
@@ -792,7 +803,11 @@
       <circle cx="708" cy="37" r="1.6" fill="#22c55e" class="h-twinkle"/>
       <rect x="556" y="44" width="58" height="46" rx="3" fill="${s.isNight ? "#e5e7eb" : "#ffffff"}" stroke="#a8a29e" stroke-width="2"/>
       <rect x="562" y="50" width="46" height="34" rx="1.5" fill="${s.isNight ? "#f5ebd6" : "#fff7ed"}"/>
-      <circle cx="585" cy="67" r="11" fill="#fed7aa"/><text x="585" y="71" font-size="11" text-anchor="middle">🥕</text>
+      <circle cx="585" cy="67" r="11" fill="#fed7aa"/>
+      <g transform="translate(585, 67.2)">
+        <path d="M-2.1 -3.1 L2.1 -3.1 L0.3 6.1 L-0.3 6.1 Z" fill="#f97316" stroke="#c2410c" stroke-width="0.55"/>
+        <path d="M0 -3.1 C-2.4 -6.4 -4.6 -5.6 -5.1 -3.7 M0 -3.1 C0.3 -7 1.9 -7.5 3 -5.8 M0 -3.1 C2.2 -6.2 4.4 -5.4 4.9 -3.5" fill="none" stroke="#16a34a" stroke-width="1.05" stroke-linecap="round"/>
+      </g>
       <!-- Floors: Left Outdoor Tile Deck (0..340) + Right Warm Oak Floor (340..760) -->
       <rect x="0" y="148" width="340" height="60" fill="url(#${id}_balc)"/>
       ${perspFloor(148, 0, 340, s.isNight ? "#1e293b" : "#64748b", 0.34, 72)}
@@ -1916,7 +1931,11 @@
         <g class="h-spin-slow" opacity="0.84"><circle cx="0" cy="0" r="64" fill="none" stroke="#fde047" stroke-width="1.6" stroke-dasharray="12 6"/></g>
         <g class="h-spin-rev" opacity="0.84"><circle cx="0" cy="0" r="46" fill="none" stroke="#f59e0b" stroke-width="1.6" stroke-dasharray="8 5"/></g>
         <circle cx="0" cy="0" r="28" fill="${s.isNight ? "#1e1333" : "#fffbeb"}" stroke="url(#hsGoldH)" stroke-width="2.4"/>
-        <circle cx="0" cy="0" r="21" fill="url(#${id}_rose)" opacity="0.94"/><text x="0" y="6" font-size="18" text-anchor="middle">🥕</text>
+        <circle cx="0" cy="0" r="21" fill="url(#${id}_rose)" opacity="0.94"/>
+        <g transform="translate(0, 1.2) scale(1.35)">
+          <path d="M-2.1 -3.1 L2.1 -3.1 L0.3 6.1 L-0.3 6.1 Z" fill="#f97316" stroke="#c2410c" stroke-width="0.55"/>
+          <path d="M0 -3.1 C-2.4 -6.4 -4.6 -5.6 -5.1 -3.7 M0 -3.1 C0.3 -7 1.9 -7.5 3 -5.8 M0 -3.1 C2.2 -6.2 4.4 -5.4 4.9 -3.5" fill="none" stroke="#16a34a" stroke-width="1.05" stroke-linecap="round"/>
+        </g>
       </g>
       <path d="M24 148 V52 A74 36 0 0 1 172 52 V148 M248 148 V52 A74 36 0 0 1 396 52 V148" fill="none" stroke="url(#hsGoldH)" stroke-width="2.4"/>
       ${[98, 322].map(lx => `<line x1="${lx}" y1="16" x2="${lx}" y2="42" stroke="url(#hsGoldH)" stroke-width="1.3"/><polygon points="${lx},42 ${lx + 9},54 ${lx},66 ${lx - 9},54" fill="#fef08a" fill-opacity="0.72" stroke="#f59e0b" stroke-width="1"/>`).join("")}
