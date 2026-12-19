@@ -597,7 +597,8 @@
           <g class="h-hotspot" data-hotspot="t5_neon" transform="translate(82, 76)">
             <title>点击切换丽晶 LOFT 三色赛博霓虹灯带！</title>
             <rect x="-34" y="-12" width="68" height="22" rx="6" fill="rgba(15,23,42,0.82)" stroke="${nc}" stroke-width="1.8"/>
-            <text x="0" y="3" font-size="8.2" font-family="monospace" font-weight="900" fill="${nc}" text-anchor="middle">LOFT ⚡</text>
+            <text x="-5.5" y="3" font-size="8.2" font-family="monospace" font-weight="900" fill="${nc}" text-anchor="middle">LOFT</text>
+            <path d="M12.4 -5.4 L8.2 0.2 H11.1 L9.4 5.6 L15.2 -0.8 H12.1 Z" fill="${nc}"/>
           </g>
           <g class="h-hotspot" data-hotspot="t5_skybar" transform="translate(646, 134)">
             <title>点击露台霓虹吧台，点亮钱江世纪城大莲花灯光秀！</title>
@@ -1283,10 +1284,13 @@
   let chimeIdx = 0;
 
   function handleHotspotClick(hsId, house, api) {
-    const { showBubble, spawnParticles, playSfx, playTone, redraw, teleportTo, updateBunnyDom } = api;
+    const { showBubble, spawnParticles, playSfx, playTone, redraw, teleportTo, updateBunnyDom, particleOrigin } = api;
     const w = (house && house.worldWidth) || 420;
+    const originX = particleOrigin && Number.isFinite(particleOrigin.x) ? particleOrigin.x : 50;
+    const originY = particleOrigin && Number.isFinite(particleOrigin.y) ? particleOrigin.y : 44;
     const flash = (glyphs, msg, sfx = "token") => {
-      spawnParticles(glyphs, 50, 44);
+      // spawnStageParticles maps any legacy glyph tokens to SVG vector kinds; never paint raw emoji on the stage.
+      spawnParticles(glyphs, originX, originY);
       if (msg) showBubble(msg);
       if (sfx) playSfx(sfx);
     };

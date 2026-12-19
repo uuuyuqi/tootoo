@@ -477,7 +477,11 @@
       <circle cx="412" cy="8" r="2" fill="#cbd5e1"/><circle cx="386" cy="7" r="1.6" fill="#cbd5e1"/>
       <!-- Stenciled cargo stamp -->
       <rect x="46" y="42" width="96" height="36" rx="3" fill="rgba(69,26,3,0.06)" stroke="#451a03" stroke-width="1.4" opacity="0.72"/>
-      <text x="94" y="57" font-size="8.8" font-family="monospace" font-weight="900" fill="#451a03" text-anchor="middle" opacity="0.82">FRAGILE · 🥕</text>
+      <text x="86" y="57" font-size="8.8" font-family="monospace" font-weight="900" fill="#451a03" text-anchor="middle" opacity="0.82">FRAGILE ·</text>
+      <g transform="translate(122, 53.2) scale(0.78)" opacity="0.88">
+        <path d="M-1.5 -2.2 L1.5 -2.2 L0.2 4.4 L-0.2 4.4 Z" fill="#f97316" stroke="#c2410c" stroke-width="0.4"/>
+        <path d="M0 -2.2 C-1.7 -4.6 -3.3 -4 -3.6 -2.6 M0 -2.2 C0.2 -5 1.3 -5.4 2.1 -4.2 M0 -2.2 C1.5 -4.4 3.1 -3.8 3.5 -2.5" fill="none" stroke="#16a34a" stroke-width="0.8" stroke-linecap="round"/>
+      </g>
       <text x="94" y="70" font-size="6.5" font-family="monospace" font-weight="700" fill="#451a03" text-anchor="middle" opacity="0.72">HZ-TECH CARGO</text>
       <!-- Industrial window -->
       <rect x="274" y="42" width="86" height="62" rx="3" fill="${winSky}" stroke="#334155" stroke-width="3.2"/>
