@@ -6,12 +6,13 @@
 <title>tootoo // Vibe Coding Telemetry Console</title>
 <style>
   :root {
-    --bg: #f3f1ec;
-    --bg-subtle: #f7f5f0;
-    --surface: #ffffff;
-    --surface-2: #efece5;
-    --border: rgba(28, 25, 22, 0.085);
-    --border-strong: rgba(28, 25, 22, 0.17);
+    --bg: #F7F4ED;
+    --bg-subtle: #f3efe6;
+    --surface: #fffdf8;
+    --surface-2: #efeae0;
+    --border: rgba(28, 25, 22, 0.09);
+    --border-strong: rgba(28, 25, 22, 0.16);
+    --hairline: rgba(28, 25, 22, 0.10);
     --active-bg: rgba(226, 74, 40, 0.095);
     --active-border: rgba(226, 74, 40, 0.28);
     --active-fg: #c83a1b;
@@ -35,23 +36,42 @@
     --good: #0f8b72;
     --warn: #c97a10;
     --bad: #d13b3b;
-    --shadow: 0 1px 2px rgba(24, 20, 15, 0.045), 0 4px 12px -2px rgba(24, 20, 15, 0.028);
-    --shadow-hover: 0 2px 6px rgba(24, 20, 15, 0.06), 0 8px 20px -4px rgba(24, 20, 15, 0.055);
+    --shadow: none;
+    --shadow-hover: none;
+    --elev-card: none;
     --seg-well: rgba(28, 25, 22, 0.055);
-    --seg-pill: #ffffff;
-    --seg-pill-shadow: 0 1px 3px rgba(24, 20, 15, 0.10), 0 0 0 0.5px rgba(24, 20, 15, 0.05);
+    --seg-pill: #fffdf8;
+    --seg-pill-shadow: 0 0 0 0.5px rgba(24, 20, 15, 0.08);
     --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "PingFang SC", "Helvetica Neue", sans-serif;
     --font-mono: "SF Mono", "JetBrains Mono", "Menlo", ui-monospace, monospace;
-    --radius: 13px;
+    --r-window: 14px;
+    --r-card: 10px;
+    --r-ctrl: 6px;
+    --r-pill: 999px;
+    --radius: var(--r-window);
+    --fs-hero: 30px;
+    --fs-title: 13px;
+    --fs-value: 15px;
+    --fs-label: 12px;
+    --fs-meta: 11px;
+    --track: color-mix(in srgb, var(--ink) 8%, transparent);
+    --bar: color-mix(in srgb, var(--ink) 62%, transparent);
+    --bar-strong: var(--accent);
+    --stack-1: color-mix(in srgb, var(--ink) 78%, transparent);
+    --stack-2: color-mix(in srgb, var(--ink) 52%, transparent);
+    --stack-3: color-mix(in srgb, var(--accent) 82%, var(--ink));
+    --stack-4: color-mix(in srgb, var(--ink) 34%, transparent);
+    --stack-5: color-mix(in srgb, var(--ink) 20%, transparent);
   }
 
   [data-theme="dark"] {
     --bg: #0d0f13;
-    --bg-subtle: #1b1f27;
+    --bg-subtle: #161920;
     --surface: #15181f;
     --surface-2: #1f242e;
-    --border: rgba(255, 255, 255, 0.075);
+    --border: rgba(255, 255, 255, 0.08);
     --border-strong: rgba(255, 255, 255, 0.16);
+    --hairline: rgba(255, 255, 255, 0.10);
     --active-bg: rgba(255, 98, 64, 0.15);
     --active-border: rgba(255, 98, 64, 0.36);
     --active-fg: #ff8c73;
@@ -59,7 +79,7 @@
     --tip-fg: #f2efea;
     --ink: #f2efea;
     --ink-soft: #b5b1a8;
-    --muted: #7c818e;
+    --muted: #8b909c;
     --accent: #ff6240;
     --teal: #22c4a0;
     --amber: #f0a32a;
@@ -75,11 +95,20 @@
     --good: #22c4a0;
     --warn: #f0a32a;
     --bad: #f26464;
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.04);
-    --shadow-hover: 0 4px 14px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    --shadow: none;
+    --shadow-hover: none;
+    --elev-card: none;
     --seg-well: rgba(255, 255, 255, 0.06);
     --seg-pill: #282d38;
-    --seg-pill-shadow: 0 1px 3px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    --seg-pill-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.10);
+    --track: color-mix(in srgb, var(--ink) 10%, transparent);
+    --bar: color-mix(in srgb, var(--ink) 58%, transparent);
+    --bar-strong: var(--accent);
+    --stack-1: color-mix(in srgb, var(--ink) 82%, transparent);
+    --stack-2: color-mix(in srgb, var(--ink) 56%, transparent);
+    --stack-3: color-mix(in srgb, var(--accent) 86%, var(--ink));
+    --stack-4: color-mix(in srgb, var(--ink) 36%, transparent);
+    --stack-5: color-mix(in srgb, var(--ink) 22%, transparent);
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; scrollbar-width: none; }
@@ -10549,6 +10578,394 @@
     #usageDetail .ud-num b { font-size: 32px; }
     #usageDetail .ud-context small { display: none; }
   }
+
+  /* =====================================================================
+     PHASE 1 — Design tokens + main dashboard de-clutter
+     Warm paper / obsidian identity stays. Home, gacha, arcade keep their
+     own personality. Dashboard chrome uses the token scales below.
+     ===================================================================== */
+  body:not(.popover-mode) .shell {
+    padding: 22px 26px 48px;
+  }
+  body:not(.popover-mode) .topbar {
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+  }
+  body:not(.popover-mode) .topbar .scan-badge {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+  body:not(.popover-mode) .topbar .seg {
+    height: 32px;
+    padding: 3px;
+    border-radius: var(--r-card);
+    background: var(--seg-well);
+    box-shadow: none;
+  }
+  body:not(.popover-mode) .topbar .seg button {
+    height: 26px;
+    line-height: 26px;
+    padding: 0 11px;
+    border-radius: var(--r-ctrl);
+    font-size: var(--fs-meta);
+    font-weight: 600;
+  }
+  body:not(.popover-mode) .topbar .ctrl-actions {
+    gap: 4px;
+    align-items: center;
+  }
+  body:not(.popover-mode) .topbar .ctrl-actions .btn-ico {
+    width: 28px;
+    height: 28px;
+    border-radius: var(--r-ctrl);
+  }
+  body:not(.popover-mode) .mood-tag,
+  body:not(.popover-mode) .xp-text,
+  body:not(.popover-mode) .tq-top,
+  body:not(.popover-mode) .tq-bot,
+  body:not(.popover-mode) .tq-pct {
+    font-size: var(--fs-meta);
+  }
+  body:not(.popover-mode) .bunny-wrap {
+    border-radius: var(--r-card);
+    box-shadow: none;
+  }
+
+  body:not(.popover-mode) .telemetry-deck {
+    border-radius: var(--r-window);
+    border-color: var(--hairline);
+    box-shadow: var(--elev-card);
+    margin-bottom: 16px;
+  }
+  body:not(.popover-mode) .telemetry-deck .filter-bar {
+    gap: 4px;
+    padding: 8px 12px;
+    background: transparent;
+    border-bottom: 1px solid var(--hairline);
+  }
+  body:not(.popover-mode) .chip {
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: var(--r-pill);
+    font-size: var(--fs-meta);
+    font-weight: 600;
+    box-shadow: none;
+  }
+  body:not(.popover-mode) .chip.active {
+    background: var(--seg-pill);
+    box-shadow: inset 0 0 0 1px var(--hairline);
+  }
+  body:not(.popover-mode) .chip .cnt {
+    font-size: var(--fs-meta);
+    opacity: 0.72;
+    font-variant-numeric: tabular-nums;
+  }
+
+  body:not(.popover-mode) .card {
+    border-radius: var(--r-window);
+    border-color: var(--hairline);
+    box-shadow: var(--elev-card);
+    padding: 16px 17px;
+  }
+  body:not(.popover-mode) .kicker,
+  body:not(.popover-mode) .hero-grid .kicker {
+    font-size: var(--fs-label);
+    font-weight: 650;
+    color: var(--ink-soft);
+    letter-spacing: -0.01em;
+  }
+  body:not(.popover-mode) .kicker::before {
+    display: none;
+  }
+  body:not(.popover-mode) .pill,
+  body:not(.popover-mode) .pill.teal,
+  body:not(.popover-mode) .pill.accent,
+  body:not(.popover-mode) .pill.amber {
+    font-family: var(--font-sans);
+    font-size: var(--fs-meta);
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: var(--r-pill);
+    background: var(--surface-2);
+    color: var(--ink-soft);
+    border: none;
+    font-variant-numeric: tabular-nums;
+  }
+
+  body:not(.popover-mode) .telemetry-deck .hero-grid > .card {
+    --hero-head-height: 20px;
+    --hero-value-size: var(--fs-hero);
+    padding: 16px 18px 15px;
+    row-gap: 8px;
+  }
+  body:not(.popover-mode) .hero-val,
+  body:not(.popover-mode) .hero-grid .hero-val {
+    font-size: var(--fs-hero);
+    font-weight: 740;
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+  body:not(.popover-mode) .hero-val .unit {
+    font-size: var(--fs-meta);
+    font-weight: 550;
+    color: var(--muted);
+  }
+  body:not(.popover-mode) .hero-sub,
+  body:not(.popover-mode) .cost-fact span,
+  body:not(.popover-mode) .token-summary #kpiCache {
+    font-size: var(--fs-meta);
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  body:not(.popover-mode) .cost-fact strong {
+    font-size: var(--fs-value);
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  body:not(.popover-mode) .stack-bar,
+  body:not(.popover-mode) .gauge-track,
+  body:not(.popover-mode) .hero-grid #tokenStack {
+    height: 4px;
+    border-radius: var(--r-pill);
+    background: var(--track);
+  }
+  body:not(.popover-mode) .gauge-fill {
+    background: var(--bar-strong);
+    border-radius: var(--r-pill);
+  }
+  body:not(.popover-mode) .ttft-item {
+    font-size: var(--fs-meta);
+    color: var(--ink-soft);
+  }
+  body:not(.popover-mode) .ttft-dot {
+    width: 5px;
+    height: 5px;
+    background: var(--bar) !important;
+  }
+  body:not(.popover-mode) .ttft-item:last-child .ttft-dot {
+    background: var(--accent) !important;
+  }
+
+  body:not(.popover-mode) .deck,
+  body:not(.popover-mode) .col {
+    gap: 16px;
+  }
+  body:not(.popover-mode) .sort-tabs {
+    border-radius: var(--r-ctrl);
+    padding: 2px;
+  }
+  body:not(.popover-mode) .sort-tabs button {
+    font-size: var(--fs-meta);
+    border-radius: var(--r-ctrl);
+    padding: 4px 9px;
+  }
+  body:not(.popover-mode) .model-row,
+  body:not(.popover-mode) .proj-row,
+  body:not(.popover-mode) .period-pill,
+  body:not(.popover-mode) .tape-scroll {
+    border-radius: var(--r-card);
+    border-color: var(--hairline);
+    background: var(--bg-subtle);
+    box-shadow: none;
+  }
+  body:not(.popover-mode) .model-name,
+  body:not(.popover-mode) .primary-metric,
+  body:not(.popover-mode) .speed-fast,
+  body:not(.popover-mode) .speed-slow,
+  body:not(.popover-mode) .speed-mid {
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  body:not(.popover-mode) .model-name {
+    font-size: var(--fs-label);
+  }
+  body:not(.popover-mode) .primary-metric {
+    font-size: var(--fs-value);
+    font-weight: 720;
+  }
+  body:not(.popover-mode) .model-meta,
+  body:not(.popover-mode) .num-label,
+  body:not(.popover-mode) table.tape thead th,
+  body:not(.popover-mode) table.tape tbody td,
+  body:not(.popover-mode) .period-pill,
+  body:not(.popover-mode) .period-pill .p-name,
+  body:not(.popover-mode) .period-pill .p-val {
+    font-size: var(--fs-meta);
+  }
+  body:not(.popover-mode) .race-track {
+    height: 4px;
+    border-radius: var(--r-pill);
+    background: var(--track);
+  }
+  body:not(.popover-mode) .race-bar {
+    border-radius: var(--r-pill);
+    background: var(--bar) !important;
+  }
+  body:not(.popover-mode) .period-pill.top {
+    border-color: var(--active-border);
+    background: var(--active-bg);
+  }
+  body:not(.popover-mode) .period-pill.top .p-val {
+    color: var(--active-fg);
+  }
+
+  body:not(.popover-mode) .agent-list {
+    gap: 10px;
+  }
+  body:not(.popover-mode) .agent-item.agent-usage {
+    border-radius: var(--r-card);
+    border-color: color-mix(in srgb, var(--tool-ink) 22%, var(--hairline));
+    padding: 12px 12px 11px;
+    box-shadow: none;
+  }
+  body:not(.popover-mode) .agent-usage::before {
+    display: none;
+  }
+  body:not(.popover-mode) .agent-usage .agent-name {
+    font-size: var(--fs-label);
+    font-weight: 680;
+  }
+  body:not(.popover-mode) .agent-usage .agent-vol-num,
+  body:not(.popover-mode) .agent-list:not(:has(> .agent-item:only-child)) .agent-top .agent-vol-num {
+    font-size: 20px;
+    font-variant-numeric: tabular-nums;
+  }
+  body:not(.popover-mode) .agent-usage .agent-vol-num .u {
+    font-size: var(--fs-meta);
+  }
+  body:not(.popover-mode) .agent-identity .agent-plan,
+  body:not(.popover-mode) .agent-usage .quota-badge,
+  body:not(.popover-mode) .agent-list:not(:has(> .agent-item:only-child)) .agent-identity .agent-plan {
+    font-size: var(--fs-meta);
+    max-width: 72px;
+  }
+  body:not(.popover-mode) .agent-usage .agent-share-pill,
+  body:not(.popover-mode) .agent-list:not(:has(> .agent-item:only-child)) .agent-top .agent-share-pill {
+    font-size: var(--fs-meta);
+    border-radius: var(--r-pill);
+  }
+  body:not(.popover-mode) .agent-usage .stat-lbl > [aria-hidden="true"] {
+    display: none;
+  }
+  body:not(.popover-mode) .agent-usage .agent-label-full {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+  body:not(.popover-mode) .agent-usage .agent-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+    padding: 8px 0 7px;
+    margin-top: 4px;
+    border: none;
+    border-top: 1px solid var(--hairline);
+    border-radius: 0;
+    background: transparent;
+  }
+  body:not(.popover-mode) .agent-list:not(:has(> .agent-item:only-child)) .agent-usage .agent-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 0;
+  }
+  body:not(.popover-mode) .agent-usage .stat-cell,
+  body:not(.popover-mode) .agent-list:not(:has(> .agent-item:only-child)) .agent-usage .agent-stats .stat-cell,
+  body:not(.popover-mode) .agent-list:not(:has(> .agent-item:only-child)) .agent-usage .agent-stats .stat-cell:nth-child(odd),
+  body:not(.popover-mode) .agent-list:not(:has(> .agent-item:only-child)) .agent-usage .agent-stats .stat-cell:nth-child(even) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 2px;
+    min-width: 0;
+    padding: 0 8px;
+    border-left: none;
+  }
+  body:not(.popover-mode) .agent-usage .stat-cell + .stat-cell {
+    border-left: 1px solid var(--hairline);
+    padding-left: 8px;
+  }
+  body:not(.popover-mode) .agent-list:not(:has(> .agent-item:only-child)) .agent-usage .agent-stats .stat-cell + .stat-cell {
+    border-left: none;
+    padding-left: 8px;
+  }
+  body:not(.popover-mode) .agent-list:not(:has(> .agent-item:only-child)) .agent-usage .agent-stats .stat-cell:nth-child(even) {
+    border-left: 1px solid var(--hairline);
+    padding-left: 10px;
+  }
+  body:not(.popover-mode) .agent-list:not(:has(> .agent-item:only-child)) .agent-usage .agent-stats .stat-cell:nth-child(odd) {
+    padding-right: 10px;
+  }
+  body:not(.popover-mode) .agent-usage .stat-lbl,
+  body:not(.popover-mode) .agent-usage .stat-val,
+  body:not(.popover-mode) .agent-list:not(:has(> .agent-item:only-child)) .agent-usage .agent-stats .stat-val,
+  body:not(.popover-mode) .agent-usage .stat-val.tone-good,
+  body:not(.popover-mode) .agent-usage .stat-val.tone-blue,
+  body:not(.popover-mode) .agent-usage .stat-val.tone-warn,
+  body:not(.popover-mode) .agent-usage .stat-val.tone-bad,
+  body:not(.popover-mode) .agent-usage .stat-val.tone-cost,
+  body:not(.popover-mode) .agent-usage .stat-val.tone-muted {
+    color: var(--ink);
+  }
+  body:not(.popover-mode) .agent-usage .stat-lbl {
+    font-size: var(--fs-meta);
+    font-weight: 550;
+    color: var(--muted);
+  }
+  body:not(.popover-mode) .agent-usage .stat-val,
+  body:not(.popover-mode) .agent-list:not(:has(> .agent-item:only-child)) .agent-usage .agent-stats .stat-val {
+    font-size: var(--fs-label);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  body:not(.popover-mode) .agent-usage .stat-val .u {
+    font-size: var(--fs-meta);
+    color: var(--muted);
+  }
+  body:not(.popover-mode) .quota-battery-tray,
+  body:not(.popover-mode) .agent-usage .quota-battery-tray {
+    margin-top: 2px;
+    padding: 7px 0 0;
+    border: none;
+    border-top: 1px solid var(--hairline);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  [data-theme="dark"] body:not(.popover-mode) .quota-battery-tray,
+  [data-theme="dark"] body:not(.popover-mode) .agent-usage .quota-battery-tray {
+    background: transparent;
+    box-shadow: none;
+  }
+  body:not(.popover-mode) .agent-usage .quota-row {
+    border-top: 1px solid var(--hairline);
+    font-size: var(--fs-meta);
+  }
+  body:not(.popover-mode) .quota-batt-label,
+  body:not(.popover-mode) .quota-batt-value,
+  body:not(.popover-mode) .quota-batt-meta,
+  body:not(.popover-mode) .quota-batt-chip {
+    font-size: var(--fs-meta);
+  }
+  body:not(.popover-mode) .chart-svg text {
+    font-variant-numeric: tabular-nums;
+  }
 </style>
 </head>
 <body data-pop-tab="overview" class="is-booting">
@@ -14139,7 +14556,9 @@ function connectStream(skipInitial = true) {
 let shouldAnimateCharts = true;
 
 function renderAll(d) {
-  document.getElementById("scanBadge").textContent = `扫描 ${d.scan_ms}ms`;
+  const scanBadge = document.getElementById("scanBadge");
+  scanBadge.textContent = `扫描 ${d.scan_ms}ms`;
+  scanBadge.title = `本地扫描 ${d.scan_ms}ms`;
   const updEl = document.getElementById("updatedPill");
   if (updEl) {
     updEl.innerHTML = `<span class="live-dot" id="liveDot"></span>更新于 ${esc(d.generated_at.slice(11))}`;
@@ -14520,11 +14939,11 @@ function renderHero(d) {
 
   const tokenStack = document.getElementById("tokenStack");
   const tokenParts = [
-    [k.cr, "缓存命中", "var(--teal)"],
-    [k.in, "输入", "var(--blue)"],
-    [k.out, "输出", "var(--accent)"],
-    [k.reason, "推理", "var(--amber)"],
-    [k.cw, "缓存写入", "var(--muted)"],
+    [k.cr, "缓存命中", "var(--stack-1)"],
+    [k.in, "输入", "var(--stack-2)"],
+    [k.out, "输出", "var(--stack-3)"],
+    [k.reason, "推理", "var(--stack-4)"],
+    [k.cw, "缓存写入", "var(--stack-5)"],
   ].filter(([value]) => Number.isFinite(value) && value > 0);
   tokenStack.innerHTML = k.tokens > 0 ? tokenParts
     .map(([value, label, color]) => `<div style="width:${(value / k.tokens * 100).toFixed(2)}%;background:${color}" title="${label} ${fmtNum(value)}"></div>`)
@@ -14559,8 +14978,8 @@ function renderHero(d) {
     const sPct = Math.round((slowC / ttftTot) * 100);
     const mPct = Math.max(0, 100 - fPct - sPct);
     const tSegs = [
-      { v: fastC, c: "var(--teal)",   t: `极快 ≤3s: ${fPct}% (${fastC}次)` },
-      { v: midC,  c: "var(--amber)",  t: `正常 3–8s: ${mPct}% (${midC}次)` },
+      { v: fastC, c: "var(--stack-1)", t: `极快 ≤3s: ${fPct}% (${fastC}次)` },
+      { v: midC,  c: "var(--stack-2)", t: `正常 3–8s: ${mPct}% (${midC}次)` },
       { v: slowC, c: "var(--accent)", t: `偏慢 >8s: ${sPct}% (${slowC}次)` },
     ];
     ttftStackEl.innerHTML = tSegs
@@ -14568,8 +14987,8 @@ function renderHero(d) {
       .map(s => `<div style="width:${(s.v / ttftTot * 100).toFixed(2)}%;background:${s.c}" title="${s.t}"></div>`)
       .join("");
     ttftLegEl.innerHTML = `
-      <span class="ttft-item"><i class="ttft-dot" style="background:var(--teal)"></i>≤3s ${fPct}%</span>
-      <span class="ttft-item"><i class="ttft-dot" style="background:var(--amber)"></i>3-8s ${mPct}%</span>
+      <span class="ttft-item"><i class="ttft-dot" style="background:var(--stack-1)"></i>≤3s ${fPct}%</span>
+      <span class="ttft-item"><i class="ttft-dot" style="background:var(--stack-2)"></i>3-8s ${mPct}%</span>
       <span class="ttft-item"><i class="ttft-dot" style="background:var(--accent)"></i>&gt;8s ${sPct}%</span>
     `;
   } else {
@@ -14627,10 +15046,10 @@ function renderDailyChart(d) {
   const borderCol = cs.getPropertyValue("--border").trim();
   const mutedCol = cs.getPropertyValue("--muted").trim();
   const barCol = mode === "tokens"
-    ? cs.getPropertyValue("--teal").trim()
+    ? (cs.getPropertyValue("--bar").trim() || cs.getPropertyValue("--ink").trim())
     : mode === "tps"
       ? cs.getPropertyValue("--accent").trim()
-      : cs.getPropertyValue("--amber").trim();
+      : (cs.getPropertyValue("--ink-soft").trim() || cs.getPropertyValue("--ink").trim());
 
   let parts = [];
   if (mode === "tps") {
@@ -14645,7 +15064,7 @@ function renderDailyChart(d) {
         ? "$" + v.toFixed(v >= 10 ? 0 : v >= 1 ? 1 : 2)
         : v.toFixed(0) + "/s";
     parts.push(`<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${borderCol}" stroke-dasharray="${i === 3 ? "" : "2 4"}" />`);
-    parts.push(`<text x="${padL - 8}" y="${y + 3}" text-anchor="end" fill="${mutedCol}" font-size="10" font-family="var(--font-mono)">${lbl}</text>`);
+    parts.push(`<text x="${padL - 8}" y="${y + 3}" text-anchor="end" fill="${mutedCol}" font-size="11" font-family="var(--font-mono)">${lbl}</text>`);
   }
 
   const step = plotW / rows.length;
@@ -14690,7 +15109,7 @@ function renderDailyChart(d) {
     if (i % labelEvery === 0 || i === rows.length - 1) {
       const cx = padL + step * i + step / 2;
       const xLbl = useHourly ? r.label : r.day.slice(5);
-      parts.push(`<text x="${cx.toFixed(1)}" y="${H - 7}" text-anchor="middle" fill="${mutedCol}" font-size="10" font-family="var(--font-mono)">${xLbl}</text>`);
+      parts.push(`<text x="${cx.toFixed(1)}" y="${H - 7}" text-anchor="middle" fill="${mutedCol}" font-size="11" font-family="var(--font-mono)">${xLbl}</text>`);
     }
 
     parts.push(`<rect class="hit" data-idx="${i}" x="${(padL + step * i).toFixed(1)}" y="${padT}" width="${step.toFixed(1)}" height="${plotH}" fill="transparent" />`);
@@ -14751,7 +15170,7 @@ function renderModelList(d) {
     let primaryLbl = "";
     let primaryCls = "speed-mid";
     let barPct = 0;
-    let barCol = col;
+    let barCol = "var(--bar)";
     let subLeft = "";
     let subRight = "";
 
@@ -14760,7 +15179,7 @@ function renderModelList(d) {
       primaryLbl = "消息数";
       primaryCls = "speed-mid";
       barPct = Math.round(((m.requests || 0) / maxReq) * 100);
-      barCol = col;
+      barCol = "var(--bar)";
       subLeft = `${m.requests || 0} 条消息`;
       subRight = "无 Token 计数";
     } else if (key === "tokens") {
@@ -14774,7 +15193,7 @@ function renderModelList(d) {
       primaryLbl = `输出速度 (${m.perf_samples})`;
       primaryCls = m.tps == null ? "" : m.tps >= 70 ? "speed-fast" : m.tps < 25 ? "speed-slow" : "speed-mid";
       barPct = m.tps != null ? Math.round((m.tps / maxTps) * 100) : 0;
-      barCol = m.tps != null && m.tps >= 70 ? "var(--teal)" : col;
+      barCol = "var(--bar)";
       subLeft = `首字 ${m.ttft_p50 != null ? m.ttft_p50.toFixed(2) + "s" : "—"}`;
       subRight = `输出 ${fmtNum(m.out)} · ${fmtNum(m.tokens)}`;
     } else if (key === "ttft_p50") {
@@ -14782,14 +15201,14 @@ function renderModelList(d) {
       primaryLbl = "首字 P50";
       primaryCls = m.ttft_p50 == null ? "" : m.ttft_p50 <= 2.0 ? "speed-fast" : m.ttft_p50 >= 6.0 ? "speed-slow" : "speed-mid";
       barPct = m.ttft_p50 != null ? Math.round((m.ttft_p50 / maxTtft) * 100) : 0;
-      barCol = m.ttft_p50 != null && m.ttft_p50 <= 2.0 ? "var(--teal)" : "var(--amber)";
+      barCol = "var(--bar)";
       subLeft = `P95 ${m.ttft_p95 != null ? m.ttft_p95.toFixed(1) + "s" : "—"}`;
       subRight = `速度 ${m.tps != null ? m.tps.toFixed(1) + "/s" : "—"}`;
     } else {
       primaryVal = fmtCost(m.cost);
       primaryLbl = "估算费用";
       barPct = Math.round((m.cost / maxCost) * 100);
-      barCol = "var(--amber)";
+      barCol = "var(--bar)";
       subLeft = `用量 ${fmtNum(m.tokens)} · 缓存 ${m.cache_hit}%`;
       subRight = `${m.requests} 次请求`;
     }
@@ -14843,7 +15262,7 @@ function renderHistogram(d) {
   const bw = step * 0.64;
 
   const cs = getComputedStyle(document.documentElement);
-  const amber = cs.getPropertyValue("--amber").trim();
+  const amber = cs.getPropertyValue("--bar").trim() || cs.getPropertyValue("--ink").trim();
   const muted = cs.getPropertyValue("--muted").trim();
   const ink = cs.getPropertyValue("--ink").trim();
 
@@ -14857,8 +15276,8 @@ function renderHistogram(d) {
     const cls = shouldAnimateCharts ? "svg-bar-grow" : "svg-bar-static";
     return `
       <rect class="${cls}" style="--d:${i * 28}ms;--op:${op}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${amber}" />
-      <text x="${cx.toFixed(1)}" y="${(y - 5).toFixed(1)}" text-anchor="middle" fill="${ink}" font-size="9.5" font-family="var(--font-mono)">${b.count > 0 ? pct + "%" : ""}</text>
-      <text x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="${muted}" font-size="9.5" font-family="var(--font-mono)">${b.label}</text>
+      <text x="${cx.toFixed(1)}" y="${(y - 5).toFixed(1)}" text-anchor="middle" fill="${ink}" font-size="11" font-family="var(--font-mono)">${b.count > 0 ? pct + "%" : ""}</text>
+      <text x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="${muted}" font-size="11" font-family="var(--font-mono)">${b.label}</text>
     `;
   }).join("");
 }
@@ -14891,7 +15310,7 @@ function renderHours(d) {
 
   const cs = getComputedStyle(document.documentElement);
   const accent = cs.getPropertyValue("--accent").trim();
-  const teal = cs.getPropertyValue("--teal").trim();
+  const teal = cs.getPropertyValue("--bar").trim() || cs.getPropertyValue("--ink").trim();
   const border = cs.getPropertyValue("--border").trim();
   const muted = cs.getPropertyValue("--muted").trim();
 
@@ -14911,7 +15330,7 @@ function renderHours(d) {
     parts.push(`<rect class="${cls}" style="--d:${Math.min(240, i * 10)}ms;--op:${op.toFixed(2)}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="${fill}" />`);
     if (i % 3 === 0 || i === 23) {
       const cx = x + bw / 2;
-      parts.push(`<text x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="${isPeak ? accent : muted}" font-size="9.5" font-weight="${isPeak ? 700 : 400}" font-family="var(--font-mono)">${String(i).padStart(2, "0")}</text>`);
+      parts.push(`<text x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="${isPeak ? accent : muted}" font-size="11" font-weight="${isPeak ? 700 : 400}" font-family="var(--font-mono)">${String(i).padStart(2, "0")}</text>`);
     }
     parts.push(`<rect class="h-hit" data-idx="${i}" x="${(padL + i * step).toFixed(1)}" y="${padT}" width="${step.toFixed(1)}" height="${plotH}" fill="transparent" />`);
   });
