@@ -19,21 +19,9 @@ function colorOf(remain, shortWindow = false) {
   return toneName === "bad" ? "var(--bad)" : toneName === "warn" ? "var(--warn)" : shortWindow ? "var(--quota-short)" : "var(--teal)";
 }
 
-test("pinned meter and countdown stay together inside the tool picker", () => {
+test("tool picker omits the redundant pinned topQuota bar", () => {
   const header = html.match(/<details id="toolFilter">[^]*?<\/details>/)[0];
-  assert.match(header, /id="topQuota"/);
-  const top = header.slice(header.indexOf('class="tq-top"'), header.indexOf('class="tq-bot"'));
-  const bot = header.slice(header.indexOf('class="tq-bot"'));
-  assert.doesNotMatch(top, /id="tqRst"/);
-  assert.match(bot, /id="tqRst"/);
-  assert.match(html, /align-items: flex-end/);
-  assert.match(html, /\.top-quota \.quota-batt-meter \{ flex: none; width: 68px/);
-  assert.match(html, /body\.popover-mode \.top-quota \.quota-batt-meter \{ width: 58px/);
-  assert.match(html, /\.top-quota \.quota-batt-shell \{\s*flex: none;\s*width: 65px;\s*height: 4px/);
-  assert.match(html, /grid-template-columns: repeat\(11, 5px\)/);
-  assert.match(html, /body\.popover-mode \.top-quota \.quota-batt-shell \{ width: 55px; grid-template-columns: repeat\(8, 6px\)/);
-  assert.match(html, /\.top-quota \.quota-batt-shell \{\s*flex: none;\s*width: 65px;[\s\S]*?gap: 1px/);
-  assert.doesNotMatch(html, /max-width:\s*420px|min-width:\s*96px|flex-wrap: wrap; row-gap: 6px|gap: 0\.5px/);
+  assert.doesNotMatch(header, /id="topQuota"/);
 });
 
 test("remaining quota uses one 10/40 boundary everywhere it is colored", () => {

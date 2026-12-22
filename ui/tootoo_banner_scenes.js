@@ -99,31 +99,54 @@
   const SPARK = [[88,6],[112,9],[140,5],[176,11],[206,6],[222,12]];
 
   function skyDay(s, o = {}) {
-    let out = `<path fill="${s.bg}" d="M0 0h230v54h-230Z"/>`;
-    if (!o.nocloud) out += `<path fill="${s.cloud}" d="M84 9h4V7h3V6h6v1h3v2h3v2H84ZM150 5h3V4h5v1h3v2h-11ZM206 12h4v-2h5v2h4v2h-13Z"/>`;
-    if (!o.nocloud) out += `<path fill="${s.cloud}" opacity=".8" d="M14 12h3v-1h4v1h3v1H14Z"/>`;
-    if (s.star) for (const [x, y] of STARS.slice(0, 14)) out += `<path fill="${s.star}" d="M${x} ${y}h1v1h-1Z"/>`;
-    if (o.sun !== false) out += `<path fill="${s.glow}" d="M100 3h6v1h1v2h1v5h-1v2h-1v1h-6v-1h-1v-2h-1V6h1V4h1Z"/><path fill="${s.sun}" d="M101 5h4v1h1v5h-1v1h-4v-1h-1V6h1Z"/>`;
+    let out = '<path fill="' + s.bg + '" d="M0 0h230v54h-230Z"/>';
+    if (!o.nocloud) {
+      out += '<path fill="' + s.cloud + '" d="M72 20h5v-2h3v-2h7v-3h3v-2h7v2h3v3h3v2h5v2H72ZM141 11h5V9h3V7h7v2h3v1h5v2h-23ZM198 14h7v-3h5V8h7v2h3v2h8v4h-30Z"/>';
+      out += '<path fill="' + s.cloud + '" opacity=".78" d="M66 22h15v1h-15ZM126 7h9v1h-9ZM115 16h13v1h-13ZM12 13h5v-1h6v1h4v1H12Z"/>';
+    }
+    if (s.star) for (const [x, y] of STARS.slice(0, 16)) out += '<path fill="' + s.star + '" d="M' + x + ' ' + y + 'h1v1h-1Z"/>';
+    if (o.sun !== false) {
+      out += '<path fill="' + s.glow + '" d="M107 4h7v1h2v2h2v2h1v6h-1v2h-2v2h-2v1h-7v-1h-2v-2h-2v-2h-1V9h1V7h2V5h2Z"/>';
+      out += '<path fill="' + s.sun + '" d="M108 6h5v1h2v2h1v6h-1v2h-2v1h-5v-1h-2v-2h-1V9h1V7h2Z"/>';
+    }
     return out;
   }
   function skyNight(s, o = {}) {
-    let out = `<path fill="${s.bg}" d="M0 0h230v54h-230Z"/>`;
-    STARS.forEach(([x, y], i) => { out += `<path fill="${i % 3 === 1 ? s.dim : s.star}" d="M${x} ${y}h1v1h-1Z"/>`; });
-    LEFT_STARS.forEach(([x, y]) => { out += `<path fill="${s.dim}" d="M${x} ${y}h1v1h-1Z"/>`; });
-    SPARK.forEach(([x, y]) => { out += `<path fill="${s.star}" d="M${x - 1} ${y}h3v1h-3ZM${x} ${y - 1}h1v3h-1Z"/>`; });
-    if (o.moon !== false && s.moon) out += `<path fill="${s.moon}" d="M101 4h4v1h-2v1h-1v4h1v1h2v1h-4v-1h-1v-1h-1V6h1V5h1Z"/>`;
+    let out = '<path fill="' + s.bg + '" d="M0 0h230v54h-230Z"/>';
+    STARS.forEach(([x, y], i) => { out += '<path fill="' + (i % 3 === 1 ? s.dim : s.star) + '" d="M' + x + ' ' + y + 'h1v1h-1Z"/>'; });
+    LEFT_STARS.forEach(([x, y]) => { out += '<path fill="' + s.dim + '" d="M' + x + ' ' + y + 'h1v1h-1Z"/>'; });
+    SPARK.forEach(([x, y]) => { out += '<path fill="' + s.star + '" d="M' + (x - 1) + ' ' + y + 'h3v1h-3ZM' + x + ' ' + (y - 1) + 'h1v3h-1Z"/>'; });
+    if (o.moon !== false && s.moon) {
+      out += '<path fill="' + s.moon + '" d="M108 5h5v1h-3v2h-2v5h2v2h3v1h4v-2h1v2h-2v2h-2v1h-6v-1h-2v-2h-2v-2h-1V9h2V7h2V6h1Z"/>';
+    }
     return out;
   }
 
-  // ---- shared props ----------------------------------------------------------
-  function ground(g, top, body, edge) { R(g, 0, GY, W, 1, top); R(g, 0, GY + 1, W, H - GY - 1, body); if (edge) for (let x = 1; x < W; x += 7) P(g, x + (x % 3), GY + 3, edge); }
+  // ---- shared props (Moganshan-grade 2px pixel texture) --------------------
+  function ground(g, top, body, edge) {
+    R(g, 0, GY, W, 1, top);
+    R(g, 0, GY + 1, W, H - GY - 1, body);
+    if (edge) {
+      for (let x = 2; x < W; x += 6) P(g, x + (x % 3), GY + 2 + (x % 2), edge);
+      for (let x = 5; x < W; x += 11) HL(g, x, x + 2, GY + 5, edge);
+    }
+  }
   function grassTufts(g, c, xs) { for (const x of xs) { P(g, x, GY - 1, c); P(g, x + 1, GY - 2, c); P(g, x + 2, GY - 1, c); } }
   function pine(g, x, base, h, leaf, dark, trunk) {
-    for (let j = 0; j < h; j++) { const hw = Math.floor(j * 0.45) + (j > 2 ? 0 : 0); const w = Math.min(hw, 6); HL(g, x - w, x + w, base - h + j, j % 3 === 2 ? dark : leaf); }
+    for (let j = 0; j < h; j++) {
+      const tier = j % 4;
+      const hw = Math.min(Math.floor(j * 0.42) + (tier === 3 ? 1 : tier === 0 && j > 3 ? -1 : 0), 7);
+      const col = tier === 3 ? dark : leaf;
+      HL(g, x - Math.max(0, hw), x + Math.max(0, hw), base - h + j, col);
+      if (hw >= 2 && tier === 1) P(g, x - hw + 1, base - h + j, dark);
+    }
     R(g, x, base, 1, 2, trunk);
   }
   function roundTree(g, x, base, r, leaf, dark, trunk) {
-    R(g, x, base - r, 2, r + 2, trunk); CIRC(g, x, base - r - r + 1, r, leaf); CIRC(g, x - 1, base - 2 * r, Math.max(1, r - 2), dark);
+    R(g, x, base - r, 2, r + 2, trunk);
+    CIRC(g, x, base - r - r + 1, r, dark);
+    CIRC(g, x - 1, base - r - r, Math.max(2, r - 1), leaf);
+    if (r >= 4) HL(g, x - r + 2, x, base - 2 * r - r + 3, leaf);
   }
   function bamboo(g, x, top, stalk, leaf, node) {
     for (let y = top; y < GY + 1; y++) { P(g, x, y, stalk); if ((y - top) % 5 === 4) P(g, x + 1, y, node); }
@@ -1243,10 +1266,915 @@
       let d = ""; for (let x = 0; x < W; x++) { const y = 3 + Math.round(Math.sin(x / 14) * 2); d += "M" + x + " " + y + "h1v1h-1Z"; } out += '<path fill="#bfeede" d="' + d + '"/>';
     }
     if (kind === "space" || kind === "mars") {
-      out = out.replace(/<path fill="#[0-9a-f]{6}" d="M101 5h4v1h1v5h-1v1h-4v-1h-1V6h1Z"\/>/, "");
+      out = out.replace(/<path fill="#[0-9a-f]{6}" d="M108 6h5v1h2v2h1v6h-1v2h-2v1h-5v-1h-2v-2h-1V9h1V7h2Z"\/>/, "");
     }
     return out;
   }
+
+
+  // ---- 4-layer pixel-art backdrop & foreground engine (Moganshan parity) ----
+  function mtnLayer(g, x0, x1, base, peaks, c) {
+    for (let x = x0; x <= x1; x++) {
+      let top = base;
+      for (const [px, py, hw] of peaks) {
+        const d = Math.abs(x - px);
+        if (d < hw) {
+          const y = py + Math.floor((d * (base - py)) / hw);
+          const step = Math.floor(y / 2) * 2;
+          if (step < top) top = step;
+        }
+      }
+      if (top < base) VL(g, x, top, base, c);
+    }
+  }
+  function hillBand(g, x0, x1, base, fn, c) {
+    for (let x = x0; x <= x1; x++) {
+      const y = Math.round(fn(x));
+      if (y < base) VL(g, x, Math.max(0, y), base, c);
+    }
+  }
+  function treeLine(g, x0, x1, base, seed, c1, c2) {
+    for (let x = x0; x <= x1; x += 3) {
+      const h = 3 + ((x * 7 + seed * 13) % 6);
+      for (let j = 0; j < h; j++) {
+        const hw = Math.min(2, Math.floor(j * 0.45));
+        HL(g, x - hw, x + hw, base - h + j, j % 2 === 0 ? c1 : c2);
+      }
+    }
+  }
+  function pineForest(g, specs, hi, mid, dark, trunk) {
+    for (const [x, base, h] of specs) {
+      for (let j = 0; j < h; j++) {
+        const tier = j % 4;
+        const hw = Math.min(Math.floor(j * 0.44) + (tier === 3 ? 1 : 0), 7);
+        const col = tier === 3 ? dark : (tier === 0 ? hi : mid);
+        HL(g, x - hw, x + hw, base - h + j, col);
+        if (hw >= 2 && tier === 1) P(g, x - hw + 1, base - h + j, hi);
+        if (hw >= 2 && tier === 2) P(g, x + hw - 1, base - h + j, dark);
+      }
+      R(g, x, base, 1, 2, trunk);
+    }
+  }
+  function skyline(g, base, towers, body, shade, win, night) {
+    for (const [x, w, h, roof] of towers) {
+      const y = base - h;
+      R(g, x, y, w, h, body);
+      VL(g, x + w - 1, y, base, shade);
+      if (roof === 1) { VL(g, x + (w >> 1), y - 4, y - 1, shade); }
+      else if (roof === 2) { R(g, x + 2, y - 2, Math.max(2, w - 4), 2, shade); }
+      else if (roof === 3) { TRI(g, x + (w >> 1), y - 3, 3, Math.max(2, (w >> 1) - 1), shade); }
+      if (win) {
+        for (let wy = y + 2; wy < base - 2; wy += 3) {
+          for (let wx = x + 2; wx < x + w - 2; wx += 3) {
+            if (((wx * 11 + wy * 7) % (night ? 3 : 5)) === 0) P(g, wx, wy, win);
+          }
+        }
+      }
+    }
+  }
+  function cloudBank(g, puffs, topC, midC, shadeC) {
+    for (const [cx, cy, rx, ry] of puffs) {
+      ELL(g, cx, cy + 1, rx, ry, shadeC);
+      ELL(g, cx, cy, rx, ry, midC);
+      ELL(g, cx - 1, cy - 1, Math.max(2, rx - 2), Math.max(1, ry - 1), topC);
+    }
+  }
+  function lakeShimmer(g, x0, x1, y0, h, water, hi, spark) {
+    R(g, x0, y0, x1 - x0 + 1, h, water);
+    HL(g, x0, x1, y0, hi);
+    for (let x = x0 + 4; x < x1 - 6; x += 15) {
+      const y = y0 + 1 + ((x * 5) % Math.max(1, h - 2));
+      HL(g, x, x + 5 + (x % 4), y, hi);
+      if (spark && x % 2 === 0) HL(g, x + 1, x + 3, y, spark);
+    }
+  }
+  function waterReflect(g, x, y0, w, h, c1, c2) {
+    for (let dy = 0; dy < h; dy++) {
+      const sw = Math.max(1, w - (dy % 2) * 2);
+      const ox = (dy % 3 === 1) ? 1 : 0;
+      HL(g, x + ox, x + ox + sw - 1, y0 + dy, dy % 2 === 0 ? c1 : c2);
+    }
+  }
+  function fence(g, x0, x1, y, post, rail) {
+    HL(g, x0, x1, y + 1, rail);
+    HL(g, x0, x1, y + 3, rail);
+    for (let x = x0; x <= x1; x += 4) VL(g, x, y, y + 4, post);
+  }
+  function meadowFg(g, top, mid, dark, flowers) {
+    for (let x = 0; x < W; x += 3) {
+      const bump = ((x * 7) % 5 === 0) ? 2 : ((x * 3) % 4 === 0) ? 1 : 0;
+      if (bump > 0) R(g, x, GY - bump, 3, bump, bump === 2 ? top : mid);
+    }
+    for (let x = 3; x < W; x += 9) HL(g, x, x + 3, GY + 2 + (x % 2), dark);
+    for (let x = 6; x < W; x += 13) HL(g, x, x + 2, GY + 5, top);
+    if (flowers && flowers.length) {
+      for (let i = 0; i < flowers.length; i++) {
+        const [fx, fy, c1, c2] = flowers[i];
+        P(g, fx, fy, c1); P(g, fx + 1, fy, c2 || c1); P(g, fx, fy + 1, top);
+      }
+    }
+  }
+  function glowHalo(g, cx, cy, r, c) {
+    for (let dy = -r; dy <= r; dy++) {
+      for (let dx = -r; dx <= r; dx++) {
+        const d2 = dx * dx + dy * dy;
+        if (d2 <= r * r && ((dx + dy) & 1) === 0) {
+          const nx = cx + dx, ny = cy + dy;
+          if (nx >= 0 && nx < W && ny >= 0 && ny < H && g[ny * W + nx] === null) g[ny * W + nx] = c;
+        }
+      }
+    }
+  }
+  function willow(g, x, base, h, leaf, light, dark, trunk) {
+    R(g, x, base - h + 5, 2, h - 3, trunk);
+    ELL(g, x + 1, base - h + 4, 8, 4, dark);
+    ELL(g, x, base - h + 3, 7, 3, leaf);
+    ELL(g, x - 1, base - h + 2, 4, 2, light);
+    for (let dx = -6; dx <= 7; dx += 2) {
+      const len = 5 + ((Math.abs(dx) * 3) % 6);
+      VL(g, x + dx, base - h + 6, Math.min(base - 1, base - h + 6 + len), dx % 4 === 0 ? light : leaf);
+    }
+  }
+  function palm(g, x, base, h, leaf, dark, trunk) {
+    for (let i = 0; i < h; i++) {
+      const ox = Math.round(Math.sin(i / h * 1.4) * 3);
+      R(g, x + ox, base - i, 2, 1, trunk);
+    }
+    const tx = x + 3, ty = base - h;
+    LN(g, tx, ty, tx - 7, ty + 2, leaf); LN(g, tx, ty, tx - 6, ty - 2, dark);
+    LN(g, tx, ty, tx + 7, ty + 2, leaf); LN(g, tx, ty, tx + 6, ty - 2, dark);
+    LN(g, tx, ty, tx, ty - 4, leaf);
+  }
+  function nebula(g, bands, stars) {
+    for (const [x0, x1, y0, amp, freq, phase, col] of bands) {
+      for (let x = x0; x <= x1; x++) {
+        const cy = Math.round(y0 + Math.sin((x + phase) / freq) * amp);
+        const h = 2 + ((Math.abs(Math.round(Math.cos(x / 11 + phase) * 2))) % 3);
+        for (let dy = -h; dy <= h; dy++) {
+          const d = Math.abs(dy);
+          if (d < h - 1 || ((x + dy) & 1) === 0) P(g, x, cy + dy, col);
+        }
+      }
+    }
+    if (stars) for (const [sx, sy, sc] of stars) {
+      P(g, sx, sy, sc);
+      if ((sx % 3) === 0) { P(g, sx - 1, sy, sc); P(g, sx + 1, sy, sc); P(g, sx, sy - 1, sc); P(g, sx, sy + 1, sc); }
+    }
+  }
+  function fireflies(g, pts, c1, c2) {
+    for (let i = 0; i < pts.length; i++) {
+      const [x, y] = pts[i];
+      P(g, x, y, i % 2 === 0 ? c1 : c2);
+    }
+  }
+  function reeds(g, xs, base, stalk, tip) {
+    for (const x of xs) {
+      const h = 5 + (x % 4);
+      VL(g, x, base - h, base, stalk);
+      R(g, x, base - h, 1, 2, tip);
+    }
+  }
+  function sunflowers(g, xs, base, stem, petal, core) {
+    for (const x of xs) {
+      const h = 5 + (x % 3);
+      VL(g, x, base - h + 2, base, stem);
+      P(g, x - 1, base - 2, stem);
+      P(g, x - 1, base - h, petal); P(g, x + 1, base - h, petal);
+      P(g, x, base - h - 1, petal); P(g, x, base - h + 1, petal);
+      P(g, x, base - h, core);
+    }
+  }
+  function roseBushes(g, xs, base, dark, leaf, r1, r2) {
+    for (const x of xs) {
+      ELL(g, x, base - 2, 5, 3, dark);
+      ELL(g, x - 1, base - 3, 4, 2, leaf);
+      P(g, x - 2, base - 3, r1); P(g, x + 1, base - 4, r2); P(g, x + 2, base - 2, r1);
+    }
+  }
+
+  // ---- Per-house 4-layer backdrops & foregrounds (38 houses; moganshan keeps raw) ----
+  const SCENE_LAYERS = {
+    street: {
+      back(g, n) {
+        const c1 = n ? "#223047" : "#c7dce0", c2 = n ? "#1b273b" : "#b3cdd3", c3 = n ? "#152032" : "#9dbbc4";
+        const win = n ? "#ffd97d" : "#eef6f8";
+        skyline(g, GY, [[68,14,16,0],[84,12,20,1],[100,16,14,2],[120,18,22,0],[142,14,18,2],[162,16,24,1],[184,18,17,0],[206,20,21,2]], c1, c2, win, n);
+        skyline(g, GY, [[54,12,10,0],[74,16,12,0],[96,14,11,0],[114,18,14,0],[138,16,12,0],[194,16,13,0],[214,16,15,0]], c2, c3, n ? "#ffbe55" : null, n);
+        if (n) {
+          glowHalo(g, 90, 18, 9, "#3d4656");
+          glowHalo(g, 90, 18, 5, "#6b6548");
+        }
+        // distant sidewalk trees
+        pineForest(g, [[60,GY,10],[130,GY,11],[200,GY,10]], n ? "#264642" : "#6ca882", n ? "#1c3634" : "#518d69", n ? "#142726" : "#3a6e51", n ? "#2e241d" : "#5f4936");
+      },
+      front(g, n) {
+        // curb, sidewalk tiles, puddle reflections, distant cat silhouette
+        HL(g, 0, W - 1, GY - 1, n ? "#3a475e" : "#cfd5dc");
+        for (let x = 4; x < W; x += 16) P(g, x, GY + 1, n ? "#232c3d" : "#7e8792");
+        // warm streetlamp pool & wet road reflection
+        if (n) {
+          waterReflect(g, 82, GY + 2, 16, 4, "#6f633e", "#4b4a3d");
+          waterReflect(g, 162, GY + 2, 14, 3, "#584c35", "#353f52");
+          P(g, 184, GY - 2, "#ffd97d");
+        } else {
+          HL(g, 80, 98, GY + 2, "#a7b1bc");
+        }
+        // tiny sidewalk hydrant on left-mid & grass tufts at curb crack
+        R(g, 48, GY - 4, 2, 4, n ? "#7d3530" : "#c84c3e"); HL(g, 47, 50, GY - 3, n ? "#9c433c" : "#e26354");
+        grassTufts(g, n ? "#2d5242" : "#6fa86f", [22, 66, 136, 206]);
+      }
+    },
+    wall_corner: {
+      back(g, n) {
+        const c1 = n ? "#243248" : "#cbe0e0", c2 = n ? "#1b2638" : "#b5cfd0";
+        mtnLayer(g, 56, W - 1, GY, [[95,28,45],[155,25,50],[215,29,40]], c1);
+        skyline(g, GY, [[64,14,14,0],[82,12,18,2],[100,15,12,0],[120,16,16,1],[144,14,13,0],[204,22,18,2]], c2, n ? "#141d2c" : "#9db8bc", n ? "#ffcf70" : "#eef6f6", n);
+        pineForest(g, [[58,GY,11],[72,GY,9],[112,GY,12],[138,GY,10],[218,GY,12]], n ? "#284c45" : "#69a67c", n ? "#1d3a36" : "#4f8c63", n ? "#152b28" : "#3a6e4c", n ? "#35271e" : "#6e513a");
+        if (n) glowHalo(g, 174, 41, 8, "#5c452c");
+      },
+      front(g, n) {
+        meadowFg(g, n ? "#326348" : "#89be72", n ? "#254d38" : "#70a85b", n ? "#1b3a2a" : "#568c46",
+          [[18,45,n?"#7e9670":"#f7dc6f"],[52,44,n?"#a87066":"#f08070"],[96,45,n?"#7e9670":"#f7dc6f"],[128,45,"#f8e48e"]]);
+        fence(g, 76, 108, GY - 4, n ? "#4c392a" : "#8b694a", n ? "#634b38" : "#a98461");
+        if (n) fireflies(g, [[66,35],[92,38],[124,33],[146,37],[214,34]], "#ffe680", "#9ef0d0");
+      }
+    },
+    pot: {
+      back(g, n) {
+        mtnLayer(g, 58, W - 1, GY, [[98,24,48],[156,20,58],[216,25,44]], n ? "#21384f" : "#c2e4e1");
+        mtnLayer(g, 72, W - 1, GY, [[118,30,44],[182,27,52],[226,32,34]], n ? "#1b3145" : "#a8d8d0");
+        treeLine(g, 62, 146, GY, 3, n ? "#244943" : "#6fb384", n ? "#1b3733" : "#56966b");
+        pineForest(g, [[84,GY,12],[96,GY,9],[132,GY,13],[216,GY,14],[224,GY,10]], n ? "#2b5548" : "#72b882", n ? "#204238" : "#559a66", n ? "#163029" : "#3e784d", n ? "#3b2a1e" : "#704f36");
+      },
+      front(g, n) {
+        fence(g, 52, 86, GY - 4, n ? "#533d2c" : "#9c744f", n ? "#6c523b" : "#be946b");
+        meadowFg(g, n ? "#3a7852" : "#98cf75", n ? "#2b5c3f" : "#7db95e", n ? "#1f4730" : "#5e9a46",
+          [[14,45,"#ff9a8b","#fff0a8"],[38,44,"#ffd97d","#fff"],[72,45,"#ff8a7a","#ffe680"],[108,45,"#f8b4d9","#fff"],[142,44,"#ffd97d","#fff"],[206,45,"#ff9a8b","#fff"]]);
+        if (n) {
+          fireflies(g, [[64,36],[98,32],[122,38],[144,31],[208,35]], "#fff099", "#8af0c8");
+        }
+      }
+    },
+    hay_pile: {
+      back(g, n) {
+        mtnLayer(g, 54, W - 1, GY, [[96,26,52],[160,22,60],[218,26,42]], n ? "#26374b" : "#cde3d6");
+        hillBand(g, 48, W - 1, GY, x => 36 + Math.sin(x / 18) * 4, n ? "#2b423a" : "#b8d69a");
+        hillBand(g, 68, W - 1, GY, x => 40 + Math.cos(x / 15) * 3, n ? "#354b38" : "#d0c87c");
+        pineForest(g, [[76,GY,11],[86,GY,14],[95,GY,10],[124,GY,12],[222,GY,13]], n ? "#2c503e" : "#78ab68", n ? "#213f30" : "#5c8f4f", n ? "#172e23" : "#44703a", n ? "#3c2c1f" : "#78573c");
+      },
+      front(g, n) {
+        // golden wheat stalks across x=10..130
+        const st = n ? "#7d6836" : "#d9b34c", ear = n ? "#a88d48" : "#f2cf66";
+        for (let x = 12; x < 126; x += 6) {
+          const h = 4 + (x % 3);
+          VL(g, x, GY - h, GY, st); P(g, x + 1, GY - h, ear); P(g, x, GY - h - 1, ear);
+        }
+        fence(g, 60, 102, GY - 4, n ? "#5c432c" : "#a3784d", n ? "#78593c" : "#c49664");
+        meadowFg(g, n ? "#6b5a2f" : "#d4ba62", n ? "#544624" : "#bda049", n ? "#3d331a" : "#9c8135",
+          [[24,45,"#fff3b0"],[68,45,"#ff9a76"],[118,45,"#fff3b0"]]);
+        if (n) fireflies(g, [[48,38],[82,34],[116,37],[142,33],[216,36]], "#ffe87a", "#ffc45c");
+      }
+    },
+    moss_rocks: {
+      back(g, n) {
+        mtnLayer(g, 52, W - 1, GY, [[92,20,48],[146,16,56],[206,21,48]], n ? "#1e344a" : "#bddfd9");
+        mtnLayer(g, 68, W - 1, GY, [[110,27,46],[172,24,52],[222,28,36]], n ? "#192d40" : "#9ecfc8");
+        lakeShimmer(g, 56, 229, 39, 7, n ? "#1b4459" : "#87cbd1", n ? "#2d657e" : "#b9ebe8", n ? "#60a6b8" : "#eefdff");
+        pineForest(g, [[70,40,10],[80,41,13],[90,41,9],[114,42,14],[124,42,11],[216,44,13],[225,44,10]], n ? "#224a42" : "#5da37b", n ? "#183832" : "#448662", n ? "#112824" : "#30684a", n ? "#30241b" : "#5c4432");
+      },
+      front(g, n) {
+        reeds(g, [18, 22, 46, 50, 54, 102, 106, 214, 218], GY, n ? "#2b5c49" : "#539464", n ? "#4c3828" : "#8c6542");
+        if (n) {
+          fireflies(g, [[64,34],[88,37],[112,32],[146,35],[162,30],[194,32],[214,36]], "#96ffe0", "#ffe88a");
+        } else {
+          for (let x = 10; x < 120; x += 22) HL(g, x, x + 7, GY + 2, "#c6f2ef");
+        }
+      }
+    },
+    giant_mushroom: {
+      back(g, n) {
+        mtnLayer(g, 56, W - 1, GY, [[100,22,52],[162,18,58],[218,24,42]], n ? "#22344d" : "#c0e2dc");
+        mtnLayer(g, 74, W - 1, GY, [[122,29,48],[188,26,50]], n ? "#1b2e42" : "#a1d2c7");
+        treeLine(g, 58, 138, GY, 7, n ? "#234a41" : "#64a67a", n ? "#193630" : "#4a875f");
+        pineForest(g, [[74,GY,13],[86,GY,16],[98,GY,11],[116,GY,14],[130,GY,12],[222,GY,15]], n ? "#285449" : "#66b07c", n ? "#1d4037" : "#4a9160", n ? "#142e28" : "#347047", n ? "#3a291d" : "#6e4e35");
+      },
+      front(g, n) {
+        // baby glowing mushrooms along forest floor
+        const cap = n ? "#d94e5a" : "#e85448", dot = "#fff8e8", stem = n ? "#9ea69c" : "#f2ead8";
+        for (const [mx, my] of [[34,45],[64,45],[104,45],[204,45]]) {
+          R(g, mx, my - 1, 2, 2, stem); HL(g, mx - 1, mx + 2, my - 2, cap); P(g, mx, my - 2, dot);
+        }
+        meadowFg(g, n ? "#346e4b" : "#89c46e", n ? "#255238" : "#6ea856", n ? "#1a3c29" : "#51883e",
+          [[16,45,"#ffd97d"],[52,45,"#f8a5c2"],[92,45,"#a8e6cf"],[124,45,"#ffd97d"]]);
+        if (n) fireflies(g, [[58,34],[88,29],[114,35],[138,27],[188,22],[210,33]], "#88ffe8", "#ffe680");
+      }
+    },
+    bamboo_basket: {
+      back(g, n) {
+        mtnLayer(g, 54, W - 1, GY, [[96,21,50],[152,17,58],[212,22,46]], n ? "#1e3748" : "#c1e3dc");
+        mtnLayer(g, 72, W - 1, GY, [[116,28,46],[178,25,52]], n ? "#19303e" : "#a3d4c8");
+        for (const [bx, top] of [[72,18],[78,14],[84,20],[94,16],[100,21],[110,15],[198,17],[206,14],[220,16]]) {
+          bamboo(g, bx, top, n ? "#265744" : "#5fa370", n ? "#38785d" : "#83c48e", n ? "#1a3d30" : "#447c52");
+        }
+      },
+      front(g, n) {
+        meadowFg(g, n ? "#336b4b" : "#8bc470", n ? "#245238" : "#6fa957", n ? "#193b28" : "#528a3f",
+          [[20,45,"#f8e48e"],[66,45,"#ff9a8b"],[108,45,"#fff3b0"],[206,45,"#f8e48e"]]);
+        // stepping stones
+        for (const sx of [136, 144, 152, 160]) HL(g, sx, sx + 4, GY + 2, n ? "#4c5c64" : "#cfd6d2");
+        if (n) {
+          fireflies(g, [[64,34],[88,28],[114,35],[204,31]], "#ffe880", "#8ef2c8");
+        }
+      }
+    },
+    cardboard: {
+      back(g, n) {
+        const c1 = n ? "#223045" : "#c7dce0", c2 = n ? "#1a2638" : "#b1cbd1";
+        skyline(g, GY, [[62,16,18,0],[82,14,22,2],[100,18,16,0],[122,16,24,1],[144,18,19,0],[198,16,20,2],[216,14,17,0]], c1, c2, n ? "#ffd97d" : "#eef6f8", n);
+        skyline(g, GY, [[50,14,11,0],[74,16,13,0],[96,14,12,0],[116,18,15,0],[138,14,11,0]], c2, n ? "#131c2b" : "#99b7bf", n ? "#ffae52" : null, n);
+        lamp(g, 112, n ? "#4e4438" : "#4a4642", n ? "#ffe07a" : "#ffea9e", n ? "#8c7442" : null);
+        if (n) glowHalo(g, 112, 18, 8, "#524c38");
+      },
+      front(g, n) {
+        // crates, street curb, warm night pool
+        R(g, 76, GY - 5, 8, 5, n ? "#5c422c" : "#a87a4f"); HL(g, 76, 83, GY - 3, n ? "#422e1f" : "#875f3b");
+        R(g, 85, GY - 3, 6, 3, n ? "#4c3624" : "#946841");
+        HL(g, 0, W - 1, GY - 1, n ? "#3b475a" : "#cbd2d9");
+        if (n) {
+          waterReflect(g, 104, GY + 2, 16, 4, "#6f623d", "#3c4354");
+          waterReflect(g, 184, GY + 2, 10, 3, "#5e4e34", "#313b4d");
+        }
+        grassTufts(g, n ? "#2d5242" : "#6ea36a", [28, 66, 98, 132, 214]);
+      }
+    },
+    wood_crate: {
+      back(g, n) {
+        const c1 = n ? "#233044" : "#cadde0", c2 = n ? "#1b2638" : "#b3cbd0";
+        skyline(g, GY, [[66,18,18,0],[88,14,24,1],[106,16,15,2],[128,16,20,0],[204,20,22,2]], c1, c2, n ? "#ffd26a" : "#eef6f6", n);
+        // distant tower crane silhouette on left-mid
+        const cr = n ? "#3f4f66" : "#8aa0ad";
+        VL(g, 92, 13, GY, cr); VL(g, 94, 13, GY, cr); HL(g, 78, 114, 15, cr); LN(g, 93, 12, 112, 15, cr); VL(g, 108, 16, 25, cr);
+        pineForest(g, [[60,GY,10],[122,GY,11],[216,GY,12]], n ? "#264840" : "#659e78", n ? "#1c3731" : "#4c8360", n ? "#142723" : "#386649", n ? "#34271e" : "#6a4f38");
+      },
+      front(g, n) {
+        // orange safety cones & stacked planks
+        for (const cx of [74, 106, 216]) {
+          R(g, cx, GY - 3, 3, 3, n ? "#b84e24" : "#f06a2b"); HL(g, cx, cx + 2, GY - 2, "#fff3d6");
+        }
+        R(g, 42, GY - 2, 14, 2, n ? "#5c422c" : "#b58453"); HL(g, 42, 55, GY - 1, n ? "#422f1e" : "#8f633a");
+        grassTufts(g, n ? "#315442" : "#73a668", [18, 64, 116, 206]);
+      }
+    },
+    canvas_tent: {
+      back(g, n) {
+        // Alpine Moganshan-like 3-layer peaks!
+        mtnLayer(g, 52, W - 1, GY, [[88,16,48],[140,12,56],[198,17,52]], n ? "#1f344c" : "#bfe3e2");
+        mtnLayer(g, 66, W - 1, GY, [[106,24,44],[164,21,50],[218,25,38]], n ? "#1a2e42" : "#a3d6d2");
+        mtnLayer(g, 80, W - 1, GY, [[124,32,42],[188,30,48]], n ? "#162939" : "#85c4be");
+        lakeShimmer(g, 68, 134, 40, 6, n ? "#1c4359" : "#89ced4", n ? "#2d6480" : "#bceee9", n ? "#64a9bd" : "#f2ffff");
+        pineForest(g, [[66,GY,14],[76,GY,18],[86,GY,12],[102,GY,15],[112,GY,11],[126,GY,16],[220,GY,16],[227,GY,12]], n ? "#204a42" : "#5ea67a", n ? "#173832" : "#448a61", n ? "#102824" : "#2f6b49", n ? "#32241a" : "#614732");
+      },
+      front(g, n) {
+        // campfire with warm glow to left of tent
+        R(g, 132, GY - 1, 5, 1, n ? "#4c3222" : "#6e4b32");
+        P(g, 134, GY - 2, "#ff7a2b"); P(g, 134, GY - 3, "#ffd24a"); P(g, 135, GY - 2, "#ffae34");
+        if (n) {
+          glowHalo(g, 134, GY - 3, 9, "#6e4b28");
+          fireflies(g, [[70,34],[94,31],[118,36],[142,26],[214,32]], "#ffe67a", "#9ef5d4");
+        }
+        meadowFg(g, n ? "#346e4b" : "#8ec670", n ? "#265339" : "#72aa58", n ? "#1b3d2a" : "#558c40",
+          [[24,45,"#ffd97d"],[58,45,"#fff"],[96,45,"#ff9a8b"],[210,45,"#ffd97d"]]);
+      }
+    },
+    vintage_van: {
+      back(g, n) {
+        mtnLayer(g, 50, W - 1, GY, [[90,19,50],[150,15,58],[210,20,48]], n ? "#1e344b" : "#c0e3e2");
+        mtnLayer(g, 68, W - 1, GY, [[112,26,46],[176,24,52]], n ? "#192e42" : "#a1d5d1");
+        lakeShimmer(g, 58, 229, 39, 7, n ? "#1b445c" : "#84cad4", n ? "#2e6582" : "#b8ecea", n ? "#68acc2" : "#f0ffff");
+        pineForest(g, [[66,40,12],[76,41,15],[88,41,11],[106,42,13],[210,43,15],[220,43,12]], n ? "#224c44" : "#60a87c", n ? "#183933" : "#468c63", n ? "#112925" : "#316d4b", n ? "#34251c" : "#634834");
+      },
+      front(g, n) {
+        // dashed highway line & headlight beam at night
+        for (let x = 6; x < W; x += 10) HL(g, x, x + 4, GY + 3, n ? "#7d8aa0" : "#eef2f4");
+        if (n) {
+          // warm headlight cone ahead of van
+          for (let i = 0; i < 16; i++) HL(g, 196 + i, 196 + i, GY - 4 - (i >> 2), "#8c804c");
+        }
+        grassTufts(g, n ? "#2d5946" : "#6eb074", [16, 44, 74, 108, 214]);
+      }
+    },
+    bamboo_pavilion: {
+      back(g, n) {
+        mtnLayer(g, 50, W - 1, GY, [[88,18,50],[146,14,58],[208,19,48]], n ? "#1c3548" : "#bfe3dd");
+        mtnLayer(g, 68, W - 1, GY, [[108,26,46],[172,23,54]], n ? "#172d3d" : "#9fd3c8");
+        for (const [bx, top] of [[68,17],[74,13],[80,19],[88,15],[96,18],[104,13],[112,17],[198,16],[206,12],[214,15],[222,13]]) {
+          bamboo(g, bx, top, n ? "#255744" : "#5ba36e", n ? "#38785d" : "#7ec48c", n ? "#183d30" : "#407c50");
+        }
+      },
+      front(g, n) {
+        // emerald stream reflections, lotus pads & blossoms, stone lantern
+        for (const lx of [34, 62, 92, 122, 206]) {
+          HL(g, lx, lx + 5, GY + 2, n ? "#205446" : "#52a375");
+          if (lx % 2 === 0) P(g, lx + 2, GY + 1, n ? "#c96f8a" : "#ff9bb8");
+        }
+        if (n) {
+          waterReflect(g, 152, GY + 2, 10, 4, "#c95b45", "#6e4234");
+          waterReflect(g, 182, GY + 2, 10, 4, "#c95b45", "#6e4234");
+          waterReflect(g, 166, GY + 2, 12, 4, "#d9b05a", "#6e623d");
+          fireflies(g, [[66,33],[94,29],[116,35],[208,30]], "#9ef5d4", "#ffe880");
+        } else {
+          for (let x = 14; x < W - 10; x += 20) HL(g, x, x + 7, GY + 3, "#c6f2ef");
+        }
+        reeds(g, [14, 18, 48, 52, 108, 112], GY, n ? "#275744" : "#4f9462", n ? "#4c3828" : "#8c6542");
+      }
+    },
+    treehole: {
+      back(g, n) {
+        mtnLayer(g, 52, W - 1, GY, [[92,19,50],[150,15,58],[212,20,46]], n ? "#1f3649" : "#c0e3dc");
+        mtnLayer(g, 68, W - 1, GY, [[112,27,46],[176,24,52]], n ? "#19303f" : "#a1d4c6");
+        treeLine(g, 56, 134, GY, 11, n ? "#244e40" : "#68b07b", n ? "#1a3a30" : "#4d9160");
+        pineForest(g, [[72,GY,13],[84,GY,16],[96,GY,12],[110,GY,15],[214,GY,14],[223,GY,11]], n ? "#275645" : "#6ab57d", n ? "#1c4134" : "#4d9661", n ? "#132e25" : "#377449", n ? "#3b2a1e" : "#6e4e35");
+      },
+      front(g, n) {
+        fence(g, 64, 104, GY - 4, n ? "#533c2a" : "#99714b", n ? "#6e513a" : "#bd9268");
+        meadowFg(g, n ? "#36754d" : "#94cc72", n ? "#27593b" : "#77b25a", n ? "#1c432c" : "#5a9243",
+          [[18,45,"#ffd97d"],[48,45,"#ff9a8b"],[82,45,"#fff3b0"],[118,45,"#f8a5c2"],[208,45,"#ffd97d"]]);
+        if (n) {
+          fireflies(g, [[60,34],[88,28],[114,35],[134,26],[206,31],[218,36]], "#ffe87a", "#8ef5cf");
+        }
+      }
+    },
+    sunflower_glasshouse: {
+      back(g, n) {
+        mtnLayer(g, 52, W - 1, GY, [[94,21,52],[156,17,60],[216,22,44]], n ? "#1f354a" : "#c4e4de");
+        hillBand(g, 46, W - 1, GY, x => 36 + Math.sin(x / 19) * 3, n ? "#24483d" : "#a8d69a");
+        pineForest(g, [[68,GY,13],[78,GY,16],[88,GY,11],[106,GY,14],[222,GY,14]], n ? "#255040" : "#67ab72", n ? "#1b3d31" : "#4d8e58", n ? "#132c23" : "#376d40", n ? "#38291d" : "#6e4e35");
+      },
+      front(g, n) {
+        // lush field of sunflowers spanning x=14..128 & right edge!
+        sunflowers(g, [18, 28, 38, 52, 62, 72, 82, 92, 102, 114, 122, 222], GY, n ? "#2d6040" : "#4e9450", n ? "#d9a932" : "#ffd23f", n ? "#5c3618" : "#7a4419");
+        fence(g, 44, 96, GY - 4, n ? "#8b98a3" : "#f4f7f5", n ? "#6c7a85" : "#dce5e2");
+        if (n) {
+          fireflies(g, [[56,35],[86,32],[112,36],[214,34]], "#ffe87a", "#fff6b0");
+        }
+      }
+    },
+    windmill_mill: {
+      back(g, n) {
+        mtnLayer(g, 50, W - 1, GY, [[90,19,50],[150,15,58],[212,20,46]], n ? "#1e344b" : "#c0e4e2");
+        mtnLayer(g, 70, W - 1, GY, [[114,27,46],[178,24,52]], n ? "#192f43" : "#a2d5d0");
+        pineForest(g, [[66,GY,12],[76,GY,15],[86,GY,11],[104,GY,13],[116,GY,10],[222,GY,13]], n ? "#234c43" : "#61a87b", n ? "#193a33" : "#478b62", n ? "#122a25" : "#326d4a", n ? "#36271d" : "#694c36");
+        // tiny distant sailboat on the lake
+        VL(g, 96, 38, 44, n ? "#6c7d91" : "#ffffff"); TRI(g, 98, 39, 4, 2, n ? "#9cb0c4" : "#ffffff"); HL(g, 93, 100, 44, n ? "#4d3828" : "#8c6142");
+      },
+      front(g, n) {
+        reeds(g, [18, 22, 46, 50, 74, 78, 118, 122], GY, n ? "#285947" : "#519665", n ? "#4c3828" : "#8c6542");
+        if (n) {
+          waterReflect(g, 152, GY + 2, 14, 4, "#c9a453", "#58563c");
+          waterReflect(g, 188, GY + 2, 12, 4, "#c9a453", "#58563c");
+        } else {
+          for (let x = 12; x < W - 12; x += 18) HL(g, x, x + 7, GY + 2 + (x % 2), "#c8f2f0");
+        }
+      }
+    },
+    regent_intl: {
+      back(g, n) {
+        // Qianjiang Century City skyline + Big Lotus silhouette + Qiantang River
+        const c1 = n ? "#222446" : "#d0cde6", c2 = n ? "#1a1c38" : "#bab6d9";
+        skyline(g, GY, [[62,14,19,1],[80,12,24,0],[96,16,17,2],[118,14,22,1],[198,16,25,1],[216,14,20,0]], c1, c2, n ? "#6be0ff" : "#f4f2ff", n);
+        // iconic Big Lotus stadium dome silhouette at x=76..106
+        ELL(g, 90, GY - 2, 14, 6, n ? "#2d3560" : "#b2b8dc");
+        for (let dx = -10; dx <= 10; dx += 4) VL(g, 90 + dx, GY - 7, GY - 1, n ? "#5ce0ff" : "#e6e8f8");
+        if (n) {
+          glowHalo(g, 90, GY - 5, 8, "#30486e");
+          glowHalo(g, 162, 26, 10, "#46306e");
+        }
+      },
+      front(g, n) {
+        // Qiantang River promenade & neon water reflections
+        HL(g, 0, W - 1, GY, n ? "#3b486b" : "#9aa8c4");
+        if (n) {
+          waterReflect(g, 82, GY + 2, 16, 4, "#5ce0ff", "#344878");
+          waterReflect(g, 148, GY + 2, 26, 5, "#ff72c6", "#5ce0ff");
+          waterReflect(g, 198, GY + 2, 18, 4, "#ffd97d", "#483878");
+        } else {
+          for (let x = 14; x < W - 10; x += 19) HL(g, x, x + 8, GY + 3, "#e4e8f8");
+        }
+      }
+    },
+    heanju: {
+      back(g, n) {
+        mtnLayer(g, 52, W - 1, GY, [[92,23,52],[152,19,58],[214,24,44]], n ? "#20334a" : "#c6e1de");
+        skyline(g, GY, [[64,16,15,2],[84,18,19,0],[108,16,16,2],[130,14,14,0],[212,18,17,2]], n ? "#24354d" : "#b4cfd0", n ? "#1b283b" : "#9ebbc0", n ? "#ffd97d" : "#eef6f6", n);
+        pineForest(g, [[58,GY,11],[76,GY,10],[104,GY,12],[126,GY,11],[218,GY,13]], n ? "#254c42" : "#64a87a", n ? "#1b3a32" : "#4b8c60", n ? "#132924" : "#366d48", n ? "#34261d" : "#664a35");
+        lamp(g, 100, n ? "#4c4338" : "#4a4642", n ? "#ffe07a" : "#ffea9e", n ? "#8c7442" : null);
+      },
+      front(g, n) {
+        // community hedges, sidewalk, warm night lamp & window pools
+        for (const hx of [28, 56, 86, 118, 214]) {
+          ELL(g, hx, GY - 1, 6, 2, n ? "#1f4739" : "#569666");
+          ELL(g, hx - 1, GY - 2, 4, 1, n ? "#2e614e" : "#74b882");
+        }
+        if (n) {
+          glowHalo(g, 100, 18, 7, "#524c38");
+          waterReflect(g, 92, GY + 2, 16, 3, "#6b5f3d", "#343e52");
+          fireflies(g, [[66,38],[116,36],[210,35]], "#ffe87a", "#fff2a8");
+        }
+      }
+    },
+    xixi_beiyuan: {
+      back(g, n) {
+        mtnLayer(g, 50, W - 1, GY, [[88,18,52],[148,14,60],[210,19,48]], n ? "#1d3449" : "#bfe3de");
+        mtnLayer(g, 68, W - 1, GY, [[110,26,48],[176,23,54]], n ? "#182e40" : "#9fd3c9");
+        willow(g, 76, GY, 18, n ? "#2c614c" : "#6fb57d", n ? "#3f7d63" : "#92d198", n ? "#1d4536" : "#4f9460", n ? "#3b2c20" : "#6e513a");
+        pineForest(g, [[96,GY,13],[106,GY,16],[116,GY,11],[216,GY,15],[224,GY,12]], n ? "#224d43" : "#5da678", n ? "#183a32" : "#448a5f", n ? "#112924" : "#2f6b48", n ? "#33251c" : "#614732");
+        // white egrets gliding over Xixi wetlands
+        for (const [ex, ey] of [[86,16],[94,13],[102,17]]) { P(g, ex - 1, ey, "#fff"); P(g, ex, ey + 1, "#fff"); P(g, ex + 1, ey, "#fff"); }
+      },
+      front(g, n) {
+        reeds(g, [14, 18, 22, 46, 50, 88, 92, 114, 118, 214, 218], GY, n ? "#2a5d4a" : "#539967", n ? "#4c3828" : "#8c6542");
+        if (n) {
+          waterReflect(g, 152, GY + 2, 24, 4, "#c9a453", "#4e5642");
+          fireflies(g, [[64,35],[92,31],[118,36],[212,33]], "#9ef5d4", "#ffe880");
+        } else {
+          for (let x = 12; x < W - 10; x += 18) HL(g, x, x + 8, GY + 2 + (x % 2), "#c6f2ef");
+        }
+      }
+    },
+    xixi: {
+      back(g, n) {
+        mtnLayer(g, 48, W - 1, GY, [[86,17,52],[144,13,60],[208,18,48]], n ? "#1c3348" : "#bde2dc");
+        mtnLayer(g, 66, W - 1, GY, [[106,25,48],[172,22,54]], n ? "#172d3e" : "#9ed2c8");
+        willow(g, 74, GY, 19, n ? "#2b604b" : "#6db37b", n ? "#3f7d63" : "#91d096", n ? "#1c4435" : "#4d915e", n ? "#3a2b1f" : "#6b4f38");
+        pineForest(g, [[94,GY,12],[104,GY,15],[114,GY,11],[218,GY,14]], n ? "#214b41" : "#5ca376", n ? "#173931" : "#43875d", n ? "#102823" : "#2f6846", n ? "#32241b" : "#5f4531");
+      },
+      front(g, n) {
+        // koi lotus pond across x=12..224
+        for (const lx of [22, 48, 78, 108, 134, 206]) {
+          HL(g, lx, lx + 6, GY + 2, n ? "#205446" : "#50a173");
+          P(g, lx + 3, GY + 1, n ? "#d47692" : "#ff9ebd");
+        }
+        // tiny orange koi in pond
+        HL(g, 64, 66, GY + 4, "#ff8a4c"); HL(g, 118, 120, GY + 3, "#ff7242");
+        if (n) {
+          waterReflect(g, 160, GY + 2, 26, 5, "#d4b05c", "#525842");
+          fireflies(g, [[66,34],[96,29],[124,35],[210,32]], "#ffe880", "#9ef5d4");
+        } else {
+          for (let x = 10; x < W - 10; x += 20) HL(g, x, x + 7, GY + 4, "#c8f2f0");
+        }
+      }
+    },
+    wulin_yihao: {
+      back(g, n) {
+        // Grand Canal & Wulin CBD luxury black-gold skyline
+        const c1 = n ? "#1f2338" : "#cccce2", c2 = n ? "#16192a" : "#b5b6d4";
+        skyline(g, GY, [[60,14,20,1],[78,16,25,2],[98,14,18,0],[116,16,23,1],[204,18,24,1]], c1, c2, n ? "#ffd97d" : "#f4f3ff", n);
+        if (n) {
+          // subtle celebratory gold firework sparks in upper right
+          for (const [fx, fy] of [[86,10],[126,9]]) {
+            P(g, fx, fy, "#fff4b8"); P(g, fx - 2, fy - 1, "#ffd24a"); P(g, fx + 2, fy - 1, "#ffd24a");
+            P(g, fx - 2, fy + 1, "#ff9e4a"); P(g, fx + 2, fy + 1, "#ff9e4a"); P(g, fx, fy - 2, "#ffe680");
+          }
+        }
+      },
+      front(g, n) {
+        HL(g, 0, W - 1, GY, n ? "#3d4660" : "#9ba6bf");
+        if (n) {
+          waterReflect(g, 78, GY + 2, 16, 4, "#ffd26a", "#3d425c");
+          waterReflect(g, 146, GY + 2, 34, 5, "#ffcf66", "#5c4d3c");
+          waterReflect(g, 202, GY + 2, 16, 4, "#6be0ff", "#344468");
+        } else {
+          for (let x = 14; x < W - 10; x += 18) HL(g, x, x + 7, GY + 3, "#e4e6f6");
+        }
+      }
+    },
+    yunqi_rose: {
+      back(g, n) {
+        mtnLayer(g, 50, W - 1, GY, [[88,18,52],[148,14,60],[210,19,48]], n ? "#1e3449" : "#c1e3de");
+        mtnLayer(g, 68, W - 1, GY, [[110,26,46],[176,23,52]], n ? "#192f41" : "#a3d4c9");
+        // French cypress trees flanking manor
+        pineForest(g, [[66,GY,15],[74,GY,18],[82,GY,14],[106,GY,16],[114,GY,13],[218,GY,17],[225,GY,14]], n ? "#224d40" : "#5ca372", n ? "#183b31" : "#43875a", n ? "#112a23" : "#2f6943", n ? "#36271d" : "#6b4d36");
+      },
+      front(g, n) {
+        // lush blooming rose garden hedges across x=14..224
+        roseBushes(g, [20, 42, 66, 92, 118, 214], GY, n ? "#1d4536" : "#468a58", n ? "#2c614b" : "#65ad75", n ? "#c94a6a" : "#f25c7c", n ? "#e88aa8" : "#ffa8c2");
+        fence(g, 50, 108, GY - 4, n ? "#8c96a0" : "#f6f5f0", n ? "#6e7882" : "#dfdcdb");
+        if (n) {
+          fireflies(g, [[58,34],[88,30],[114,35],[212,32]], "#ffe880", "#ffb8d0");
+        }
+      }
+    },
+    jiangnanli: {
+      back(g, n) {
+        // Classical ink-wash 3-layer Jiangnan hills
+        mtnLayer(g, 48, W - 1, GY, [[86,17,52],[146,13,60],[208,18,48]], n ? "#1c3347" : "#c0e1dc");
+        mtnLayer(g, 66, W - 1, GY, [[108,25,48],[174,22,52]], n ? "#172d3e" : "#a1d1c8");
+        willow(g, 76, GY, 18, n ? "#2a5e4a" : "#6bb07a", n ? "#3d7a61" : "#8ece95", n ? "#1b4234" : "#4b8e5d", n ? "#3a2b1f" : "#6b4f38");
+        // red maple accent tree on left-mid
+        roundTree(g, 102, GY, 6, n ? "#9c3a3a" : "#de5649", n ? "#6e2626" : "#b83d32", n ? "#3a281e" : "#694834");
+        pineForest(g, [[116,GY,13],[220,GY,14]], n ? "#214b41" : "#5ca376", n ? "#173931" : "#43875d", n ? "#102823" : "#2f6846", n ? "#32241b" : "#5f4531");
+      },
+      front(g, n) {
+        // white-wall black-tile garden wall on left & koi pond shimmer
+        R(g, 18, GY - 6, 42, 6, n ? "#5c6670" : "#eef2f0");
+        HL(g, 17, 60, GY - 7, n ? "#2b323b" : "#434c54");
+        CIRC(g, 39, GY - 3, 2, n ? "#1c3347" : "#c0e1dc"); // tiny moon gate
+        for (const lx of [72, 98, 124]) { HL(g, lx, lx + 5, GY + 2, n ? "#205446" : "#52a375"); P(g, lx + 2, GY + 1, "#ff9ebd"); }
+        if (n) {
+          waterReflect(g, 162, GY + 2, 20, 4, "#d46a4a", "#6e4638");
+          fireflies(g, [[66,34],[94,28],[120,35],[214,32]], "#ffe680", "#ff9e7a");
+        }
+      }
+    },
+    obsidian_fortress: {
+      back(g, n) {
+        // 3-layer jagged volcanic peaks + distant glowing caldera
+        mtnLayer(g, 48, W - 1, GY, [[82,15,44],[130,11,50],[188,14,48],[222,18,32]], n ? "#241624" : "#5c424b");
+        mtnLayer(g, 64, W - 1, GY, [[102,22,42],[158,19,48],[212,23,36]], n ? "#190e1a" : "#452f38");
+        // glowing magma fissures down distant volcano
+        LN(g, 130, 13, 124, 28, "#ff6b26"); LN(g, 130, 13, 135, 25, "#ffae34");
+        LN(g, 82, 17, 86, 30, "#ff5722");
+        if (n) glowHalo(g, 130, 13, 8, "#5e2418");
+      },
+      front(g, n) {
+        // molten lava river across x=0..230 & rising bright embers
+        for (let x = 6; x < W - 8; x += 18) {
+          HL(g, x, x + 9, GY + 3, "#ff5722"); HL(g, x + 2, x + 6, GY + 3, "#ffd24a");
+        }
+        fireflies(g, [[34,36],[58,28],[78,32],[96,22],[118,26],[138,18],[162,15],[196,20],[218,28]], "#ffae34", "#ff5722");
+      }
+    },
+    atlantis: {
+      back(g, n) {
+        // deep ocean trench silhouettes + sunlit shafts from surface
+        mtnLayer(g, 48, W - 1, GY, [[86,20,50],[146,16,58],[210,21,46]], n ? "#0c2842" : "#7cc6dc");
+        mtnLayer(g, 68, W - 1, GY, [[110,28,46],[178,25,52]], n ? "#081f36" : "#5fb2ce");
+        if (!n) {
+          // diagonal sunbeams piercing ocean surface
+          for (const sx of [78, 114, 152]) LN(g, sx, 0, sx - 14, 34, "#dff9ff");
+        }
+        // swaying kelp stalks across x=24..224
+        for (const [kx, kh] of [[28,16],[34,12],[64,18],[70,14],[96,17],[102,13],[216,18],[222,14]]) {
+          for (let i = 0; i < kh; i++) P(g, kx + ((i >> 2) % 2), GY - i, n ? "#1b6b63" : "#3a9e8c");
+        }
+      },
+      front(g, n) {
+        // glowing coral clusters & rising bubble streams
+        for (const [cx, col] of [[20,"#ff7aa2"],[48,"#ffae52"],[82,"#9e7aff"],[114,"#ff7aa2"],[208,"#5ce0ff"]]) {
+          R(g, cx, GY - 3, 2, 3, col); P(g, cx - 1, GY - 2, col); P(g, cx + 2, GY - 4, col);
+        }
+        fireflies(g, [[30,28],[32,18],[68,24],[100,20],[138,16],[196,18],[218,24]], n ? "#8ef6ff" : "#ffffff", n ? "#4ad8f0" : "#c8f6ff");
+      }
+    },
+    sky_castle: {
+      back(g, n) {
+        // lush multi-layer cloud sea across x=0..230
+        cloudBank(g, [[22,48,24,6],[66,46,28,7],[116,47,30,7],[168,48,32,6],[214,46,24,7]],
+          n ? "#4b6285" : "#ffffff", n ? "#354969" : "#e3f2f8", n ? "#243550" : "#c4e0ee");
+        // distant floating mini-island with waterfall on left-mid
+        ELL(g, 82, 33, 10, 3, n ? "#2b594b" : "#6db87e");
+        TRI_DOWN(g, 82, 35, 6, 8, n ? "#3e3b4a" : "#8c7d6e");
+        VL(g, 84, 35, 45, n ? "#5cb6e6" : "#a8eeff");
+      },
+      front(g, n) {
+        // foreground fluffy clouds & drifting feathers/stars
+        cloudBank(g, [[12,52,18,4],[54,51,20,4],[102,52,22,4],[196,52,22,4]],
+          n ? "#587299" : "#ffffff", n ? "#3f5678" : "#e9f6fb", n ? "#2b3e5c" : "#cfe6f2");
+        fireflies(g, [[44,34],[74,24],[106,22],[132,16],[214,22]], n ? "#ffe880" : "#ffffff", n ? "#8ef2ff" : "#fff4b8");
+      }
+    },
+    aurora_ice_palace: {
+      back(g, n) {
+        // 3-layer jagged crystalline arctic mountains
+        mtnLayer(g, 48, W - 1, GY, [[84,15,44],[136,11,52],[196,15,48]], n ? "#1e3a59" : "#bfe6f5");
+        mtnLayer(g, 66, W - 1, GY, [[106,23,44],[168,20,50],[220,24,34]], n ? "#17304d" : "#9bd4ee");
+        // soft feathered vertical aurora curtains
+        const a1 = n ? "#3be6be" : "#a8f2e0", a2 = n ? "#5c88ff" : "#c0dcff", a3 = n ? "#286e8a" : "#d0f6ee";
+        for (let x = 64; x < 226; x += 2) {
+          const y0 = 4 + Math.round(Math.sin(x / 18) * 3);
+          const len = 8 + ((x * 3) % 6);
+          const col = (x % 6 === 0) ? a1 : (x % 4 === 0) ? a2 : a3;
+          for (let dy = 0; dy < len; dy++) {
+            if (dy > 1 && dy < len - 2) P(g, x, y0 + dy, col);
+            else if (((x + dy) & 1) === 0) P(g, x, y0 + dy, col);
+          }
+        }
+        pineForest(g, [[66,GY,12],[76,GY,15],[86,GY,11],[104,GY,13],[222,GY,14]], n ? "#689cb8" : "#eefaff", n ? "#34607d" : "#9ecce0", n ? "#1f425c" : "#6ea3be", n ? "#2b3848" : "#5a6e7d");
+      },
+      front(g, n) {
+        // snow drifts & icy mirror reflections
+        hillBand(g, 0, 108, H - 1, x => GY + 1 + Math.sin(x / 14) * 1.5, n ? "#2e5170" : "#e8f8ff");
+        if (n) {
+          waterReflect(g, 152, GY + 2, 26, 4, "#6be8d6", "#3d5e94");
+          fireflies(g, [[48,36],[82,30],[116,34],[210,30]], "#8efaff", "#ffffff");
+        } else {
+          for (let x = 16; x < W - 10; x += 18) HL(g, x, x + 7, GY + 3, "#ffffff");
+        }
+      }
+    },
+    hanging_gardens: {
+      back(g, n) {
+        mtnLayer(g, 50, W - 1, GY, [[88,18,50],[148,14,58],[212,19,46]], n ? "#21364c" : "#c6e3dc");
+        mtnLayer(g, 68, W - 1, GY, [[110,26,46],[178,23,52]], n ? "#1b2e40" : "#a8d4c6");
+        palm(g, 74, GY, 18, n ? "#2d664c" : "#5ea868", n ? "#1d4735" : "#40854b", n ? "#543d28" : "#946c44");
+        palm(g, 100, GY, 15, n ? "#2d664c" : "#5ea868", n ? "#1d4735" : "#40854b", n ? "#543d28" : "#946c44");
+        palm(g, 216, GY, 17, n ? "#2d664c" : "#5ea868", n ? "#1d4735" : "#40854b", n ? "#543d28" : "#946c44");
+      },
+      front(g, n) {
+        // oasis pool & golden butterflies / braziers
+        lakeShimmer(g, 18, 126, GY + 1, 5, n ? "#1a4b63" : "#6cc6d9", n ? "#2f7894" : "#aeeef5", n ? "#8ef2ff" : "#ffffff");
+        roseBushes(g, [38, 66, 94, 122, 216], GY, n ? "#1e4a38" : "#468c58", n ? "#2e694f" : "#68b076", "#ffd24a", "#ff8ab0");
+        fireflies(g, [[56,34],[88,28],[116,32],[138,24],[212,28]], "#ffe87a", "#ffd24a");
+      }
+    },
+    lunar_base: {
+      back(g, n) {
+        // layered lunar crater mountain ridges
+        mtnLayer(g, 46, W - 1, GY, [[82,22,48],[138,18,56],[200,21,48]], n ? "#252c40" : "#9da9bd");
+        mtnLayer(g, 64, W - 1, GY, [[104,29,44],[168,27,50],[220,30,36]], n ? "#1b2133" : "#8390a6");
+        // subtle starry deep-space nebula band
+        if (n) nebula(g, [[66,226,10,3,20,0,"#222c52"],[80,220,16,3,18,5,"#2a2452"]], [[90,8,"#fff"],[150,7,"#8ef2ff"],[212,9,"#ffe880"]]);
+      },
+      front(g, n) {
+        // lunar craters, rover wheel tracks & glowing blue dome accents
+        for (const [cx, rx] of [[24,6],[58,8],[98,7],[214,6]]) {
+          ELL(g, cx, GY + 3, rx, 2, n ? "#2f374a" : "#7c8596");
+          HL(g, cx - rx + 2, cx + rx - 2, GY + 2, n ? "#4c566e" : "#b8c0ce");
+        }
+        for (let x = 74; x < 140; x += 4) P(g, x, GY + 1, n ? "#3a4459" : "#7a8394");
+      }
+    },
+    rocket: {
+      back(g, n) {
+        mtnLayer(g, 48, W - 1, GY, [[86,23,50],[146,19,56],[210,22,46]], n ? "#1f2740" : "#9cb0c8");
+        mtnLayer(g, 68, W - 1, GY, [[110,30,46],[176,28,50]], n ? "#171d32" : "#8398b3");
+        // distant tracking radar dish & floodlight tower on left-mid
+        VL(g, 82, 28, GY, n ? "#4f5e7a" : "#6c7e96");
+        CIRC(g, 82, 27, 3, n ? "#8ca0bd" : "#dce6f2");
+        VL(g, 108, 22, GY, n ? "#4f5e7a" : "#6c7e96");
+        HL(g, 105, 111, 22, "#ffe87a");
+        if (n) glowHalo(g, 108, 22, 7, "#4d4c38");
+      },
+      front(g, n) {
+        // billowing launchpad steam clouds & runway warning beacons
+        cloudBank(g, [[150,47,12,4],[198,47,12,4]], n ? "#9aa8bd" : "#ffffff", n ? "#6b7991" : "#dce6f2", n ? "#465269" : "#b8c6d9");
+        for (const bx of [18, 48, 78, 114, 218]) { P(g, bx, GY - 1, "#ff5722"); P(g, bx, GY - 2, "#ffd24a"); }
+      }
+    },
+    mars_dome: {
+      back(g, n) {
+        // 3-layer Valles Marineris red canyon mesas
+        mtnLayer(g, 46, W - 1, GY, [[84,19,48],[144,15,56],[208,20,46]], n ? "#4a2422" : "#e3a684");
+        mtnLayer(g, 66, W - 1, GY, [[108,26,44],[174,24,50]], n ? "#381a1a" : "#cf8a66");
+        // flat-top mesa plateau on left-mid
+        R(g, 66, 30, 26, 16, n ? "#301618" : "#bd7652");
+        HL(g, 66, 91, 30, n ? "#5c2e28" : "#e8ab88");
+      },
+      front(g, n) {
+        // Martian boulders, solar array & hydroponic glow
+        for (const [rx, rw] of [[22,6],[52,8],[84,6],[112,7],[218,6]]) {
+          R(g, rx, GY - 2, rw, 3, n ? "#52251e" : "#a85638"); HL(g, rx, rx + rw - 1, GY - 2, n ? "#73372b" : "#cf7652");
+        }
+        // small solar panel on left-mid
+        R(g, 96, GY - 5, 10, 3, n ? "#28466e" : "#3a6ea5"); VL(g, 101, GY - 2, GY, "#6e7a8a");
+      }
+    },
+    saturn_ring_station: {
+      back(g, n) {
+        // massive golden-cream Saturn planetary limb rising from lower-left
+        CIRC(g, 36, 74, 42, n ? "#5c4a32" : "#e6c999");
+        CIRC(g, 36, 74, 38, n ? "#4c3c28" : "#d9b882");
+        CIRC(g, 36, 74, 33, n ? "#6b5538" : "#f0d8ab");
+        nebula(g, [[70,226,12,4,22,0,n?"#24305c":"#b8d4ee"],[84,220,26,5,18,6,n?"#34265c":"#c8d6f0"]],
+          [[76,10,"#fff"],[118,8,"#8ef2ff"],[152,6,"#ffe880"],[206,10,"#fff"]]);
+      },
+      front(g, n) {
+        // glittering icy asteroids along ring trajectory
+        for (const [ax, ay] of [[44,44],[68,41],[96,38],[122,35],[198,25],[218,22]]) {
+          R(g, ax, ay, 2, 2, n ? "#9ee6ff" : "#ffffff");
+        }
+      }
+    },
+    dyson_sphere: {
+      back(g, n) {
+        nebula(g, [[56,226,14,5,20,0,n?"#3d2818":"#f2dca8"],[68,224,28,6,18,4,n?"#2e1e3a":"#e8d4b8"],[80,220,40,4,22,9,n?"#262448":"#d8dff2"]],
+          [[72,9,"#ffe880"],[104,14,"#fff"],[136,8,"#ffd24a"],[208,12,"#ffe880"]]);
+        // radiating golden energy beams from the Dyson core
+        LN(g, 166, 26, 78, 12, n ? "#5c4420" : "#f0d890");
+        LN(g, 166, 26, 84, 42, n ? "#5c4420" : "#f0d890");
+        LN(g, 166, 26, 226, 14, n ? "#5c4420" : "#f0d890");
+      },
+      front(g, n) {
+        // distant orbital collector satellites & golden sparks
+        for (const [sx, sy] of [[66,34],[92,42],[214,38]]) {
+          HL(g, sx - 3, sx + 3, sy, n ? "#ffd24a" : "#d9a02b"); P(g, sx, sy - 1, "#fff8d6"); P(g, sx, sy + 1, "#fff8d6");
+        }
+        fireflies(g, [[54,28],[84,22],[118,38],[204,18],[220,30]], "#ffe87a", "#ffae34");
+      }
+    },
+    quantum_mirror: {
+      back(g, n) {
+        nebula(g, [[54,226,16,5,20,0,n?"#2d245c":"#d8d0f5"],[66,226,30,5,18,5,n?"#1f3a5c":"#cce6f5"]],
+          [[78,10,"#8ef6ff"],[114,8,"#ff9ef0"],[148,7,"#fff"],[214,11,"#8ef6ff"]]);
+        // geometric crystalline mirror-grid horizon below
+        const gr = n ? "#2c3468" : "#c4c0e8";
+        for (let y = 44; y < H; y += 3) HL(g, 0, W - 1, y, gr);
+        for (let x = 10; x < W; x += 18) LN(g, x, 44, x - 12, H - 1, gr);
+      },
+      front(g, n) {
+        // floating prism shards & rainbow quantum glints
+        for (const [px, py, c] of [[52,34,"#7ef2ff"],[82,26,"#ff8ce6"],[112,38,"#ffe87a"],[218,34,"#7ef2ff"]]) {
+          P(g, px, py - 1, c); HL(g, px - 1, px + 1, py, c); P(g, px, py + 1, c);
+        }
+      }
+    },
+    wormhole: {
+      back(g, n) {
+        nebula(g, [[48,226,14,6,18,0,n?"#2b1e54":"#c4c0e8"],[60,226,28,6,16,7,n?"#1b3459":"#b8d6f0"],[72,226,42,4,20,3,n?"#2d1a4a":"#d0c4e8"]],
+          [[68,12,"#8ef6ff"],[96,8,"#d4a6ff"],[126,16,"#fff"],[216,10,"#8ef6ff"]]);
+        // warped starlight streaks pulled toward wormhole
+        for (const [sx, sy] of [[58,20],[76,34],[94,16],[108,38],[214,22]]) {
+          HL(g, sx, sx + 5, sy, n ? "#7a9cff" : "#eef6ff");
+        }
+      },
+      front(g, n) {
+        // floating obsidian monolith shards & cyan sparks
+        for (const [mx, my] of [[42,40],[78,44],[108,42],[216,40]]) {
+          R(g, mx, my, 3, 6, n ? "#28223d" : "#5a5478"); P(g, mx + 1, my + 1, "#6be8ff");
+        }
+        fireflies(g, [[56,30],[88,24],[118,34],[208,32]], "#6be8ff", "#d49eff");
+      }
+    },
+    time_clocktower: {
+      back(g, n) {
+        // Gothic twilight city spires & misty purple-gold ridges
+        mtnLayer(g, 50, W - 1, GY, [[88,20,48],[144,16,56],[208,21,46]], n ? "#261d40" : "#cfc8e3");
+        skyline(g, GY, [[62,12,18,3],[78,10,23,3],[92,14,16,2],[112,12,21,3],[212,14,19,3]], n ? "#1e1636" : "#b8b0d4", n ? "#140e26" : "#9c94bd", n ? "#ffd97d" : "#fff4d6", n);
+        // drifting golden sand / clockwork dust
+        fireflies(g, [[70,22],[98,18],[122,26],[208,24]], "#ffd24a", "#fff2a8");
+      },
+      front(g, n) {
+        // cobblestone plaza & golden gear accents
+        for (let x = 6; x < W; x += 10) HL(g, x, x + 5, GY + 2 + (x % 2), n ? "#4c3f34" : "#8c7a66");
+        if (n) {
+          waterReflect(g, 170, GY + 2, 16, 4, "#c9a453", "#4c3d32");
+        }
+      }
+    },
+    galactic_core: {
+      back(g, n) {
+        // sweeping emerald-cyan-violet spiral nebula arms
+        nebula(g, [[44,226,15,6,18,0,n?"#18424a":"#b2e6dc"],[56,226,28,7,16,5,n?"#24305c":"#c2d6f0"],[68,226,40,5,20,9,n?"#1b4a42":"#bce8d8"]],
+          [[64,10,"#8ef5d4"],[92,16,"#fff"],[118,9,"#ffe880"],[208,12,"#8ef5d4"]]);
+        // distant floating jade-lantern island on left-mid
+        ELL(g, 82, 36, 9, 3, n ? "#20594c" : "#6ec49e");
+        TRI_DOWN(g, 82, 38, 5, 7, n ? "#1d2e42" : "#6a889e");
+        P(g, 82, 32, "#ffd97d");
+      },
+      front(g, n) {
+        // stardust bridge reflections & supernova sparkles
+        for (let x = 16; x < W - 12; x += 16) HL(g, x, x + 6, 48 + (x % 3), n ? "#4ad8b8" : "#d8faf2");
+        fireflies(g, [[46,32],[74,24],[106,30],[136,20],[214,26]], "#8ef5d4", "#ffe880");
+      }
+    },
+    singularity_court: {
+      back(g, n) {
+        nebula(g, [[48,226,16,5,20,0,n?"#3a2414":"#ebd2a8"],[60,226,30,6,18,4,n?"#241b36":"#d8d0e6"]],
+          [[70,10,"#ffd97d"],[102,14,"#fff"],[132,8,"#ffae34"],[212,12,"#ffd97d"]]);
+        // sweeping relativistic golden lensing arcs across canvas
+        for (let x = 36; x < 146; x += 2) {
+          const y = 38 + Math.round(Math.sin(x / 22) * 3);
+          P(g, x, y, n ? "#8c5c20" : "#e3b566");
+        }
+      },
+      front(g, n) {
+        // orbiting golden imperial shards & black-gold reflection horizon
+        for (const [gx, gy] of [[48,42],[82,36],[112,44],[216,38]]) {
+          HL(g, gx - 2, gx + 2, gy, "#ffd24a"); P(g, gx, gy - 1, "#fff6c4");
+        }
+        fireflies(g, [[34,34],[66,26],[98,28],[208,24]], "#ffd24a", "#ff8a34");
+      }
+    },
+    secret_palace: {
+      back(g, n) {
+        // Milky Way star river + sea of celestial violet-gold clouds across x=0..230
+        nebula(g, [[46,226,12,5,20,0,n?"#2d245c":"#d6d0f2"],[58,226,22,5,18,6,n?"#3d2c4a":"#f0d8c8"]],
+          [[68,8,"#ffe880"],[96,12,"#fff"],[122,7,"#8ef6ff"],[212,9,"#ffe880"]]);
+        cloudBank(g, [[20,46,24,6],[64,45,26,6],[112,46,28,6],[166,47,30,6],[214,45,24,6]],
+          n ? "#524478" : "#fff8f0", n ? "#3b2f5c" : "#ebdcf5", n ? "#271e42" : "#d4c2eb");
+        // distant celestial jade pavilion on left-mid cloud
+        R(g, 74, 34, 12, 6, n ? "#6b242c" : "#c8463e");
+        HL(g, 72, 87, 33, "#ffd24a"); HL(g, 74, 85, 32, "#ffd24a");
+        P(g, 79, 36, "#ffe880"); P(g, 80, 36, "#ffe880");
+      },
+      front(g, n) {
+        // foreground celestial golden-rimmed clouds & starlight sparkles
+        cloudBank(g, [[14,51,18,4],[58,50,20,4],[106,51,22,4],[198,51,22,4]],
+          n ? "#685591" : "#ffffff", n ? "#4c3c70" : "#f2e6fa", n ? "#32264f" : "#dcc8f0");
+        fireflies(g, [[42,30],[70,22],[100,26],[130,18],[214,22]], "#ffe880", "#fff8d6");
+      }
+    },
+  };
 
   const cache = new Map();
   function renderScene(id, night) {
@@ -1256,9 +2184,12 @@
     let out;
     if (def.raw) out = def.raw;
     else {
-      const g = mk();
-      def.draw(g, night);
-      out = skyMarkup(def.sky, night) + serialize(g, null);
+      const layer = SCENE_LAYERS[id];
+      const gBack = mk(), gMain = mk(), gFront = mk();
+      if (layer && layer.back) layer.back(gBack, night);
+      def.draw(gMain, night);
+      if (layer && layer.front) layer.front(gFront, night);
+      out = skyMarkup(def.sky, night) + serialize(gBack, null) + serialize(gMain, null) + serialize(gFront, null);
     }
     cache.set(key, out);
     return out;

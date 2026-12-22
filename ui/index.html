@@ -6152,7 +6152,25 @@
   body.minimal-mode .more-menu-sep {
     display: none !important;
   }
-  /* 简洁模式：更多菜单保留（内含「独立大窗打开」），仅隐藏小家/扭蛋/大冒险等玩法项 */
+  /* 简洁模式：隐藏 ··· 折叠触发器，直接把「独立大窗打开」单颗平铺在「全部工具」右侧 */
+  body.minimal-mode #moreMenuBtn {
+    display: none !important;
+  }
+  body.minimal-mode #moreMenuPanel {
+    display: inline-flex !important;
+    position: static;
+    height: auto;
+    padding: 0;
+    border: none;
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+    animation: none !important;
+  }
+  body.minimal-mode #moreMenuPanel .more-menu-item {
+    animation: none !important;
+  }
 
 
   #settingsBtn {
@@ -8704,16 +8722,6 @@
       <details id="toolFilter">
         <summary><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M6 12h12m-9 6h6"/></svg><span id="filterLabel">全部工具</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
         <div class="picker">
-          <button type="button" class="top-quota" id="topQuota" title="当前置顶关注额度（点击切换）">
-            <span class="tq-top">
-              <span class="tq-name" id="tqName">—</span>
-              <span class="tq-pct" id="tqPct">—</span>
-            </span>
-            <span class="tq-bot">
-              <span id="tqMeter" class="tq-meter"></span>
-              <span id="tqRst"></span>
-            </span>
-          </button>
           <div id="toolBar"></div>
           <div class="filter-info">
             <span class="quota-batt-tools"><button type="button" id="agentQuotaFoldAllPop" class="quota-batt-chip quota-batt-all" hidden>全部折叠</button><span class="pill" id="agentCountPillPop">— 个活跃</span></span>
@@ -11933,42 +11941,7 @@ function triggerLiveTokenFeed(delta) {
     setTimeout(() => tag.remove(), 1300);
   }
 
-  const br = bunny.getBoundingClientRect();
-  if (kr.width > 0 && br.width > 0) {
-    const sx = kr.left + Math.min(kr.width * 0.45, 70);
-    const sy = kr.top + kr.height * 0.4;
-    const tx = br.left + br.width / 2;
-    const ty = br.top + br.height / 2;
-    const orbs = delta > 200000 ? 3 : delta > 30000 ? 2 : 1;
-    for (let i = 0; i < orbs; i++) {
-      setTimeout(() => {
-        const orb = document.createElement("span");
-        orb.className = "siphon-orb";
-        const size = (4.8 + Math.random() * 2.2).toFixed(1);
-        orb.style.width = size + "px";
-        orb.style.height = size + "px";
-        orb.style.left = sx + "px";
-        orb.style.top = sy + "px";
-        orb.style.background = i % 2 === 0 ? "#E54826" : "#F59E0B";
-        orb.style.boxShadow = "0 0 8px rgba(229,72,38,0.65)";
-        const dx = tx - sx;
-        const dy = ty - sy;
-        orb.style.setProperty("--mx", (dx * 0.45 - 18 - i * 8).toFixed(1) + "px");
-        orb.style.setProperty("--my", (dy * 0.55 - 14).toFixed(1) + "px");
-        orb.style.setProperty("--tx", dx.toFixed(1) + "px");
-        orb.style.setProperty("--ty", dy.toFixed(1) + "px");
-        orb.style.setProperty("--dur", "0.62s");
-        layer.appendChild(orb);
-        setTimeout(() => {
-          orb.remove();
-          bunny.classList.remove("nibble");
-          void bunny.offsetWidth;
-          bunny.classList.add("nibble");
-          setTimeout(() => bunny.classList.remove("nibble"), 400);
-        }, 620);
-      }, i * 110);
-    }
-  }
+  // Token absorb particle orbs removed per user feedback
 }
 
 document.getElementById("cabinBtn").addEventListener("click", () => document.getElementById("homeBtn").click());
@@ -12443,6 +12416,7 @@ function renderTopQuota(d) {
   const agySource = document.getElementById("quotaSourceAgy");
   if (agySource) agySource.textContent = agyQuotaDiagnostic(d?.quota_status?.antigravity);
   const box = document.getElementById("topQuota");
+  if (!box) return;
   if (!box) return;
   const mode = menuBarQuotaBar;
   if (!d || !mode || mode === "none") {
@@ -16193,7 +16167,7 @@ function openSettingsModal() {
 
 document.getElementById("settingsBtn").addEventListener("click", openSettingsModal);
 const topQuotaEl = document.getElementById("topQuota");
-topQuotaEl.addEventListener("click", openSettingsModal);
+if (topQuotaEl) topQuotaEl.addEventListener("click", openSettingsModal);
 
 // ---- Cute Quota -> Bunny XP Siphon Animation on Hover ----
 let siphonTimer = null;
@@ -16293,104 +16267,9 @@ function showBunnySpeech(customText) {
   }, 3000);
 }
 
-function spawnSiphonOrb() {
-  const layer = document.getElementById("fxLayer");
-  const meter = document.querySelector("#tqMeter .quota-batt-meter");
-  const bunny = document.getElementById("bunnyMascot");
-  const xpFill = document.getElementById("xpFill");
-  if (!layer || !meter || !bunny || !topQuotaEl.classList.contains("show")) return;
-
-  const srcRect = meter.getBoundingClientRect();
-  if (srcRect.width < 4) return;
-  const bRect = bunny.getBoundingClientRect();
-  const xRect = xpFill ? xpFill.getBoundingClientRect() : bRect;
-
-  // Alternate destination between Bunny mouth/center and XP progress tip
-  const toXp = (siphonTick++ % 2 === 1) && xRect.width > 2;
-  const sx = srcRect.left + Math.random() * Math.min(18, Math.max(4, srcRect.width * 0.5));
-  const sy = srcRect.top + srcRect.height / 2 + (Math.random() - 0.5) * 3;
-  const ex = toXp ? (xRect.right) : (bRect.left + bRect.width * 0.62);
-  const ey = toXp ? (xRect.top + xRect.height / 2) : (bRect.top + bRect.height * 0.56);
-
-  const dx = ex - sx;
-  const dy = ey - sy;
-  const arcLift = -10 - Math.random() * 14;
-  const mx = dx * 0.52;
-  const my = dy * 0.5 + arcLift;
-
-  const cs = getComputedStyle(document.documentElement);
-  const batt = getComputedStyle(meter).getPropertyValue("--batt-color").trim();
-  const palette = [
-    batt || cs.getPropertyValue("--teal").trim(),
-    cs.getPropertyValue("--amber").trim(),
-    cs.getPropertyValue("--accent").trim(),
-  ];
-  const col = palette[siphonTick % palette.length];
-  const dur = 0.54 + Math.random() * 0.16;
-
-  const orb = document.createElement("span");
-  orb.className = "fx-siphon-orb";
-  const sz = (3.8 + Math.random() * 2.6).toFixed(1);
-  orb.style.width = sz + "px";
-  orb.style.height = sz + "px";
-  orb.style.left = sx.toFixed(1) + "px";
-  orb.style.top = sy.toFixed(1) + "px";
-  orb.style.background = col;
-  orb.style.boxShadow = `0 0 6px ${col}`;
-  orb.style.setProperty("--mx", mx.toFixed(1) + "px");
-  orb.style.setProperty("--my", my.toFixed(1) + "px");
-  orb.style.setProperty("--dx", dx.toFixed(1) + "px");
-  orb.style.setProperty("--dy", dy.toFixed(1) + "px");
-  orb.style.setProperty("--dur", dur.toFixed(2) + "s");
-  layer.appendChild(orb);
-  setTimeout(() => orb.remove(), Math.round(dur * 1000) + 80);
-
-  // Subtle cute "+XP" / sparkle pop every 3rd orb arrival
-  if (siphonTick % 3 === 0) {
-    setTimeout(() => {
-      if (!siphonTimer) return;
-      const pop = document.createElement("span");
-      pop.className = "fx-absorb-pop";
-      pop.textContent = siphonTick % 6 === 0 ? "+XP" : "✦";
-      pop.style.left = (ex + (Math.random() - 0.5) * 8).toFixed(1) + "px";
-      pop.style.top = (ey - 4).toFixed(1) + "px";
-      pop.style.color = col;
-      layer.appendChild(pop);
-      setTimeout(() => pop.remove(), 520);
-    }, Math.round(dur * 860));
-  }
-}
-
-function startQuotaSiphon() {
-  if (siphonTimer) return;
-  topQuotaEl.classList.add("siphoning");
-  document.getElementById("bunnyMascot")?.classList.add("is-siphoning");
-  document.getElementById("xpFill")?.classList.add("is-charging");
-  spawnSiphonOrb();
-  siphonTimer = setInterval(spawnSiphonOrb, 115);
-  clearTimeout(siphonSpeakTimer);
-  siphonSpeakTimer = setTimeout(() => {
-    if (siphonTimer) showBunnySpeech();
-  }, 2000);
-}
-
-function stopQuotaSiphon() {
-  if (siphonTimer) {
-    clearInterval(siphonTimer);
-    siphonTimer = null;
-  }
-  if (siphonSpeakTimer) {
-    clearTimeout(siphonSpeakTimer);
-    siphonSpeakTimer = null;
-  }
-  topQuotaEl.classList.remove("siphoning");
-  document.getElementById("bunnyMascot")?.classList.remove("is-siphoning");
-  document.getElementById("xpFill")?.classList.remove("is-charging");
-}
-
-topQuotaEl.addEventListener("mouseenter", startQuotaSiphon);
-topQuotaEl.addEventListener("mouseleave", stopQuotaSiphon);
-topQuotaEl.addEventListener("click", stopQuotaSiphon);
+function spawnSiphonOrb() {}
+function startQuotaSiphon() {}
+function stopQuotaSiphon() {}
 document.getElementById("settingsCloseBtn").addEventListener("click", () => {
   keepAwakeSettings.classList.remove("open");
   scheduleKeepAwakeRefresh();
