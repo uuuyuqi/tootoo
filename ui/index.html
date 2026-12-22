@@ -8374,9 +8374,11 @@
     .agent-item[data-agent] .quota-batt-meta { margin-left:4px; }
   }
 
+  /* Bleed the sticky footer across .shell's inline padding so the 1px outer
+     box-shadow of .panel cards scrolling underneath cannot show at its sides. */
   .shell .pop-footer, body.popover-mode .shell .pop-footer {
-    position:sticky; bottom:0; margin-top:auto; padding:0; height:48px; z-index:10;
-    background:var(--bg); font:11px/1.4 var(--font-sans); border:0; color:var(--sub);
+    position:sticky; bottom:0; margin-top:auto; margin-inline:-16px; padding:0 16px; height:48px; z-index:10;
+    background:var(--bg); font:11px/1.4 var(--font-sans); border:0; border-top:1px solid var(--line); color:var(--sub);
   }
   .shell .footer-actions { gap:15px; }
   .shell .pop-footer .footer-ico-btn { width:16px; height:24px; color:var(--sub); }
@@ -8396,6 +8398,7 @@
   }
   @media (max-width:395px) {
     .shell { padding-inline:10px; }
+    .shell .pop-footer, body.popover-mode .shell .pop-footer { margin-inline:-10px; padding-inline:10px; }
     .mountain-banner { margin-inline:-10px; }
     .identity { margin-left:12px; }
     #rangeSeg > button { min-width:38px; }
