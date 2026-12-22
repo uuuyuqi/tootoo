@@ -8751,28 +8751,52 @@
   .quota-detail-stat+.quota-detail-stat { border-left:1px solid var(--border); }
   .quota-detail-stat strong { color:var(--ink); font:700 10px var(--font-mono); overflow-wrap:anywhere; }
   .agent-item.agent-usage {
-    --card-face: var(--bg-subtle);
+    --card-face: var(--surface);
+    --tool-watermark-size: 256px;
     min-width: 0;
     display: flex;
     flex-direction: column;
-    border: 1px solid color-mix(in srgb, var(--tool-ink) 30%, var(--border));
-    background:
-      radial-gradient(ellipse 120% 135% at 98% -10%, color-mix(in srgb, var(--tool-ink) 36%, transparent) 0%, color-mix(in srgb, var(--tool-ink) 14%, transparent) 36%, transparent 68%),
-      linear-gradient(150deg, color-mix(in srgb, var(--tool-ink) 11%, var(--card-face)) 0%, color-mix(in srgb, var(--tool-ink) 3%, var(--card-face)) 42%, var(--card-face) 78%);
+    position: relative;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--tool-ink) 18%, var(--border));
+    background: var(--card-face);
     border-radius: 11px;
     padding: 9px 10px;
     box-shadow: none;
     transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
   }
   [data-theme="dark"] .agent-item.agent-usage {
-    background:
-      radial-gradient(ellipse 122% 138% at 98% -10%, color-mix(in srgb, var(--tool-ink) 48%, transparent) 0%, color-mix(in srgb, var(--tool-ink) 18%, transparent) 38%, transparent 70%),
-      linear-gradient(150deg, color-mix(in srgb, var(--tool-ink) 16%, var(--card-face)) 0%, color-mix(in srgb, var(--tool-ink) 5%, var(--card-face)) 44%, var(--card-face) 80%);
+    border-color: color-mix(in srgb, var(--tool-ink) 22%, var(--border));
+    background: var(--card-face);
   }
   body.popover-mode #agentCardPop .agent-item.agent-usage {
     --card-face: var(--surface);
     border-radius: 12px;
     box-shadow: var(--shadow);
+  }
+  .agent-usage-watermark {
+    position: absolute;
+    top: -40px;
+    right: -64px;
+    width: var(--tool-watermark-size);
+    height: var(--tool-watermark-size);
+    z-index: 0;
+    pointer-events: none;
+    color: var(--tool-ink);
+    opacity: 0.048;
+  }
+  .agent-usage-watermark svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  [data-theme="dark"] .agent-usage-watermark {
+    color: color-mix(in srgb, var(--tool-ink) 70%, #ffffff);
+    opacity: 0.11;
+  }
+  .agent-item.agent-usage > :not(.agent-usage-watermark) {
+    position: relative;
+    z-index: 1;
   }
   .agent-item.agent-usage:hover {
     border-color: var(--border-strong);
@@ -9005,7 +9029,7 @@
   }
   /* Blank under the stats of a quota-less card. The card stays the same size;
      this layer only covers the stretched empty area and clips the peek. */
-  .agent-item.agent-usage { --peek-face: var(--bg-subtle); }
+  .agent-item.agent-usage { --peek-face: var(--surface); }
   body.popover-mode #agentCardPop .agent-item.agent-usage { --peek-face: var(--surface); }
   .agent-blank {
     position: absolute;
@@ -15127,6 +15151,10 @@ function harnessIcon(tool, tile = false, size = 22) {
   return `<span class="quota-detail-icon" data-harness-icon="${known ? tool : "unknown"}" aria-hidden="true">${svg}</span>`;
 }
 
+function agentUsageWatermark(tool) {
+  return `<span class="agent-usage-watermark" aria-hidden="true">${harnessIcon(tool, false, 256)}</span>`;
+}
+
 function fmtCycleParts(ts) {
   const n = Number(ts);
   if (!Number.isFinite(n) || n <= 0) return null;
@@ -15332,6 +15360,7 @@ function renderGrokBotAgent(g, q) {
   const warn = bucket && q.would_refuse_send === true ? '<div class="grokbot-warning">Grok Bot 可能暂时拒绝发送消息，请留意周额度。</div>' : "";
   const val = (label, value, tooltip = "") => `<div class="stat-cell"><span class="stat-lbl"${tooltip ? ` title="${esc(tooltip)}"` : ""}>${label}</span><strong class="stat-val">${value}</strong></div>`;
   return `<div class="agent-item agent-usage" data-agent="grokbot" style="--tool-ink:var(--grok-accent)" data-tool="grokbot">
+    ${agentUsageWatermark("grokbot")}
     <button type="button" class="usage-detail-open" data-usage-tool="grokbot" aria-label="Grok Bot 使用详情">
       <div class="agent-top">
         ${renderAgentIdentity("Grok Bot", q, "grokbot")}
@@ -16593,6 +16622,7 @@ function renderAgents(d) {
           </div>`;
 
         return `<div class="agent-item agent-usage" style="--tool-ink:${accent}" data-tool="${esc(t.tool)}">
+          ${agentUsageWatermark(t.tool)}
           <button type="button" class="usage-detail-open" data-usage-tool="${esc(t.tool)}" aria-label="${esc(t.label)} 使用详情">
             <div class="agent-top">
               ${renderAgentIdentity(t.label, t.quota, t.tool)}

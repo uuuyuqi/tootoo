@@ -124,12 +124,12 @@ test("reviewed tool accents stay in sync and near-black tools keep a light dark-
   assert.match(html, /\[data-theme="dark"\][\s\S]*--devin-accent:\s*#f3f3f3/);
   assert.match(html, /function usageBrandSwatch[\s\S]*opencode", "cline", "devin"[\s\S]*#e0dedc/);
   const card = html.slice(html.indexOf("  .agent-item.agent-usage {\n    --card-face:"), html.indexOf("  .agent-item.agent-usage:hover"));
-  assert.match(card, /border:\s*1px solid color-mix\(in srgb, var\(--tool-ink\) 30%, var\(--border\)\)/);
-  assert.match(card, /radial-gradient\(ellipse 120% 135% at 98% -10%, color-mix\(in srgb, var\(--tool-ink\) 36%, transparent\) 0%, color-mix\(in srgb, var\(--tool-ink\) 14%, transparent\) 36%, transparent 68%\)/);
-  assert.match(card, /linear-gradient\(150deg, color-mix\(in srgb, var\(--tool-ink\) 11%, var\(--card-face\)\) 0%, color-mix\(in srgb, var\(--tool-ink\) 3%, var\(--card-face\)\) 42%, var\(--card-face\) 78%\)/);
-  assert.match(card, /\[data-theme="dark"\] \.agent-item\.agent-usage[\s\S]*radial-gradient\(ellipse 122% 138% at 98% -10%, color-mix\(in srgb, var\(--tool-ink\) 48%, transparent\) 0%, color-mix\(in srgb, var\(--tool-ink\) 18%, transparent\) 38%, transparent 70%\)/);
-  assert.match(card, /linear-gradient\(150deg, color-mix\(in srgb, var\(--tool-ink\) 16%, var\(--card-face\)\) 0%, color-mix\(in srgb, var\(--tool-ink\) 5%, var\(--card-face\)\) 44%, var\(--card-face\) 80%\)/);
+  assert.match(card, /border:\s*1px solid color-mix\(in srgb, var\(--tool-ink\) 18%, var\(--border\)\)/);
+  assert.match(card, /background:\s*var\(--card-face\)/);
+  assert.match(card, /--card-face:\s*var\(--surface\)/);
+  assert.match(card, /\[data-theme="dark"\] \.agent-item\.agent-usage[\s\S]*border-color:\s*color-mix\(in srgb, var\(--tool-ink\) 22%, var\(--border\)\)/);
   assert.match(card, /body\.popover-mode #agentCardPop \.agent-item\.agent-usage[\s\S]*--card-face:\s*var\(--surface\)/);
+  assert.doesNotMatch(card, /radial-gradient|linear-gradient/);
   assert.doesNotMatch(card, /tone-good|tone-cost|quota-batt/);
   const pillStart = html.indexOf("  .agent-usage .agent-share-pill {\n    font-size: 9.5px;");
   const pill = html.slice(pillStart, html.indexOf("  .agent-usage .quota-badge {", pillStart));

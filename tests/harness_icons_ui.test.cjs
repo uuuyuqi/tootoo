@@ -223,3 +223,47 @@ test("Grok Bot eyes stay a readable face at the 13px card and 14px detail header
     assert.equal(markOf(ctx, id).includes("A3.900 2.150"), false, id);
   }
 });
+
+test("tool cards carry a Variant A oversized harness watermark on a solid surface", () => {
+  const ctx = kit();
+  const watermarkFn = html.slice(html.indexOf("function agentUsageWatermark("), html.indexOf("function fmtCycleParts("));
+  vm.runInContext(watermarkFn, ctx);
+
+  const cardCss = html.slice(html.indexOf("  .agent-item.agent-usage {\n    --card-face:"), html.indexOf("  .agent-item.agent-usage:hover"));
+  assert.match(cardCss, /position:\s*relative/);
+  assert.match(cardCss, /overflow:\s*hidden/);
+  assert.match(cardCss, /background:\s*var\(--card-face\)/);
+  assert.match(cardCss, /--card-face:\s*var\(--surface\)/);
+  assert.match(cardCss, /border:\s*1px solid color-mix\(in srgb, var\(--tool-ink\) 18%, var\(--border\)\)/);
+  assert.match(cardCss, /\[data-theme="dark"\] \.agent-item\.agent-usage[\s\S]*border-color:\s*color-mix\(in srgb, var\(--tool-ink\) 22%, var\(--border\)\)/);
+  assert.doesNotMatch(cardCss, /radial-gradient|linear-gradient|mask-image|fade/);
+
+  const markCss = html.slice(html.indexOf("  .agent-usage-watermark {"), html.indexOf("  .agent-item.agent-usage:hover"));
+  assert.match(markCss, /\.agent-usage-watermark \{[\s\S]*position:\s*absolute/);
+  assert.match(markCss, /top:\s*-40px/);
+  assert.match(markCss, /right:\s*-64px/);
+  assert.match(markCss, /width:\s*var\(--tool-watermark-size\)/);
+  assert.match(markCss, /height:\s*var\(--tool-watermark-size\)/);
+  assert.match(cardCss, /--tool-watermark-size:\s*256px/);
+  assert.match(markCss, /opacity:\s*0\.048/);
+  assert.match(markCss, /pointer-events:\s*none/);
+  assert.match(markCss, /z-index:\s*0/);
+  assert.match(markCss, /\[data-theme="dark"\] \.agent-usage-watermark \{[\s\S]*color:\s*color-mix\(in srgb, var\(--tool-ink\) 70%, #ffffff\)/);
+  assert.match(markCss, /\[data-theme="dark"\] \.agent-usage-watermark \{[\s\S]*opacity:\s*0\.11/);
+  assert.match(markCss, /\.agent-item\.agent-usage > :not\(\.agent-usage-watermark\) \{[\s\S]*position:\s*relative;[\s\S]*z-index:\s*1/);
+  assert.doesNotMatch(markCss, /mask-image|linear-gradient|radial-gradient/);
+
+  for (const id of harnessIds) {
+    const mark = ctx.agentUsageWatermark(id);
+    assert.match(mark, /^<span class="agent-usage-watermark" aria-hidden="true">/);
+    assert.equal(mark.includes(ctx.harnessIcon(id, false, 256)), true, id);
+    assert.match(mark, /width="256" height="256"/);
+  }
+  const fallback = ctx.agentUsageWatermark("not-a-harness");
+  assert.equal(fallback.includes(ctx.harnessIcon("not-a-harness", false, 256)), true);
+  assert.match(fallback, /<circle cx="12" cy="12" r="3.25"\/>/);
+
+  assert.match(html, /function renderGrokBotAgent\([\s\S]*?agentUsageWatermark\("grokbot"\)/);
+  assert.match(html, /\$\{agentUsageWatermark\(t\.tool\)\}/);
+  assert.match(html, /class="agent-share-pill"/);
+});
