@@ -229,7 +229,9 @@ test("live tape and project rows use the same colored harness icons", () => {
   assert.match(html, /function blankPeekMarkup\(\)/);
   assert.equal(html.split("function projectToolMark(").length, 2);
   assert.match(html, /\(p\.tools \|\| \[\]\)\.map\(projectToolMark\)/);
-  assert.doesNotMatch(html, /renderModelList|modelSortTabs|模型排行/);
+  // 模型排行回到「总览」Tab 工具卡下方展示，但不作为独立 Tab。
+  assert.match(html, /id="modelSortTabs"/);
+  assert.doesNotMatch(html, /data-tab="speed"/);
   assert.match(html, /class="tape-tool">\$\{projectToolMark\(c\.tool\)\}/);
   assert.doesNotMatch(html, /class="tag"/);
 });
