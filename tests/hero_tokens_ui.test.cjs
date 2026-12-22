@@ -51,9 +51,10 @@ test('the day and night banner follows today’s tier, bonus XP and equipped ava
 
 test('total usage shows one cache hit rate alongside input and output', () => {
   const card = html.match(/<section [^>]*id="telemetryDeck"[^]*?<\/section>/)[0];
-  assert.match(card, /id="kpiInOut"[^]*?<details class="extra">[^]*?缓存命中 <b id="kpiCache"[^]*?id="tokenStack"/);
-  assert.equal(card.match(/缓存命中/g).length, 1);
-  assert.doesNotMatch(card, /命中率|cachePill/);
+  // 中控大盘 v2：总用量单元内依次是 数字 → 构成条 → 命中率
+  assert.match(card, /id="kpiTokens"[^]*?id="tokenStack"[^]*?命中率 <b id="kpiCache"/);
+  assert.doesNotMatch(card, /cachePill|mix-legend|mix-more|构成 ›/);
+  assert.match(card, /class="hero4"/);
   const elements = new Map();
   const document = { getElementById(id) {
     if (!elements.has(id)) elements.set(id, {style: {}, setAttribute(name, value) { this[name] = value; }});
@@ -84,7 +85,7 @@ test('total usage shows one cache hit rate alongside input and output', () => {
 });
 
 test('output speed card drops only the speed-blade hover hint', () => {
-  const card = html.match(/<div data-kpi="tps"[\s\S]+?(?=<div data-kpi="ttft")/)[0];
+  const card = html.match(/<div[^>]*data-kpi="tps"[\s\S]+?(?=<div[^>]*data-kpi="ttft")/)[0];
   assert.doesNotMatch(card, /\btitle=/);
   assert.doesNotMatch(card, /极速风刃/);
   assert.match(html, /data-kpi="tokens"[^>]*title="双击触发算力洪流并同步最新用量"/);
@@ -96,11 +97,12 @@ test('output speed card drops only the speed-blade hover hint', () => {
 
 test('compact overview goes directly from expandable composition to performance', () => {
   const panel = html.match(/<section [^>]*id="telemetryDeck"[^]*?<\/section>/)[0];
-  assert.match(panel, /总用量 · Token[^]*?估算费用[^]*?kpiReqs[^]*?kpiSessions[^]*?tokenStack[^]*?cacheRead[^]*?reasonTokens[^]*?cacheWrite/);
-  assert.match(panel, /<\/details>\s*<div class="two perf">[^]*?kpiTps[^]*?fastestPill[^]*?kpiTtft[^]*?p95Pill/);
+  assert.match(panel, /总用量 · Token[^]*?tokenStack[^]*?kpiCache[^]*?估算费用[^]*?kpiReqs[^]*?kpiSessions[^]*?kpiTps[^]*?tpsGauge[^]*?fastestPill[^]*?kpiTtft[^]*?heroTtftStack[^]*?p95Pill[^]*?cacheRead[^]*?reasonTokens[^]*?cacheWrite/);
+  assert.match(panel, /id="heroLedger" hidden/);
+  assert.doesNotMatch(panel, /加权均值 ·|中位数 ·|中位<\/|details class="extra"/);
   assert.doesNotMatch(panel, /分时趋势|每日趋势|趋势指标|class="plot|class="tooltip"/);
   assert.doesNotMatch(html, /dailyChartKicker|peakHourPill|chartMode|dailySvg|dailyTip|renderDailyChart/);
-  assert.doesNotMatch(panel, /preserveAspectRatio="none"|tpsGauge|ttftStack/);
+  assert.doesNotMatch(panel, /preserveAspectRatio="none"|id="ttftStack"/);
   assert.match(html, /\.two \.num\s*\{[^}]*font-size:32px/);
   assert.match(html, /\.two \.cost\s*\{[^}]*font-size:26px/);
   assert.match(html, /\.rate strong\s*\{[^}]*font-size:17px/);
