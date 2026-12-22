@@ -6152,9 +6152,7 @@
   body.minimal-mode .more-menu-sep {
     display: none !important;
   }
-  body.minimal-mode .more-menu-wrap {
-    display: none;
-  }
+  /* 简洁模式：更多菜单保留（内含「独立大窗打开」），仅隐藏小家/扭蛋/大冒险等玩法项 */
 
 
   #settingsBtn {
@@ -8119,6 +8117,59 @@
     body.desktop-workspace .agent-list{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
     body.desktop-workspace .agent-list > .agent-item:last-child{grid-column:auto}
   }
+  /* ===== 桌面宽屏双列 Bento 大屏 ===== */
+  .desk-only, .desk-tool-strip, .desk-scan, .kpi-corner, .kpi-samples, .kpi-ttft-legend { display:none; }
+  body.desktop-workspace .desk-only { display:block; }
+  body.desktop-workspace .desk-scan { display:inline; font-size:11px; color:var(--muted); white-space:nowrap; margin-left:auto; }
+  body.desktop-workspace .day-controls > #popTabs { margin-right:auto; }
+  body.desktop-workspace .desk-scan + .day-actions { margin-left:12px; }
+  body.desktop-workspace #toolFilter { display:none; }
+  body.desktop-workspace .desk-tool-strip { display:flex; align-items:center; margin:0 0 12px; }
+  body.desktop-workspace .desk-tool-strip #toolBar { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  body.desktop-workspace .desk-tool-strip #toolBar .chip {
+    display:inline-flex; align-items:center; gap:6px; height:28px; padding:0 11px; border-radius:999px;
+    border:1px solid var(--line); background:var(--surface); color:var(--ink-soft); font-size:12px; font-weight:560; white-space:nowrap; width:auto;
+  }
+  body.desktop-workspace .desk-tool-strip #toolBar .chip .cnt { color:var(--muted); font-weight:520; font-variant-numeric:tabular-nums; }
+  body.desktop-workspace .desk-tool-strip #toolBar .chip:hover { color:var(--green); border-color:color-mix(in srgb, var(--green) 35%, var(--line)); }
+  body.desktop-workspace .desk-tool-strip #toolBar .chip.active { background:color-mix(in srgb, var(--green) 10%, var(--surface)); border-color:color-mix(in srgb, var(--green) 40%, transparent); color:var(--green); font-weight:650; }
+  body.desktop-workspace .desk-tool-strip #toolBar .chip.active .cnt { color:var(--green); }
+  body.desktop-workspace .desk-tool-strip #toolBar .chip .dot { width:6px; height:6px; border-radius:50%; display:inline-block; }
+  /* KPI 副信息（仅宽屏） */
+  body.desktop-workspace .hero-cell .metric-label { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  body.desktop-workspace .kpi-corner { display:inline; font-size:10.5px; font-weight:600; color:var(--sub); padding:1px 6px; border-radius:6px; background:var(--well); }
+  body.desktop-workspace .kpi-corner:empty { display:none; }
+  body.desktop-workspace .kpi-corner.accent { color:var(--accent); background:color-mix(in srgb, var(--accent) 10%, transparent); }
+  body.desktop-workspace .kpi-corner.amber { color:var(--amber); background:color-mix(in srgb, var(--amber) 12%, transparent); }
+  body.desktop-workspace #telemetryDeck #kpiInOut[hidden] { display:flex !important; grid-row:4; font-size:11px; color:var(--sub); align-self:center; }
+  body.desktop-workspace .hero-cell[data-kpi="tokens"] { grid-template-rows:17px 34px 5px 17px; }
+  body.desktop-workspace .hero-cell[data-kpi="tokens"] > #tokenStack { grid-row:3; }
+  body.desktop-workspace .hero-cell[data-kpi="tokens"] .hero-foot.hit { grid-row:5; }
+  body.desktop-workspace .hero-cell[data-kpi="tokens"] { grid-template-rows:17px 34px 5px 17px 17px; }
+  body.desktop-workspace .hero-cell[data-kpi="tps"] .hero-foot { justify-content:space-between; }
+  body.desktop-workspace .hero-cell[data-kpi="tps"] .hero-foot #fastestPill { display:none; }
+  body.desktop-workspace .kpi-samples { display:inline; }
+  body.desktop-workspace .hero-cell[data-kpi="ttft"] .hero-foot { display:none; }
+  body.desktop-workspace .kpi-ttft-legend { display:flex; gap:10px; align-items:center; font-size:11px; line-height:17px; color:var(--sub); white-space:nowrap; }
+  body.desktop-workspace .kpi-ttft-legend i { display:inline-block; width:6px; height:6px; border-radius:50%; margin-right:4px; vertical-align:1px; }
+  /* Bento 双列 */
+  body.desktop-workspace .deck > .bento-grid { display:grid; grid-template-columns:minmax(0,1.32fr) minmax(0,1fr); gap:14px; align-items:start; }
+  body.desktop-workspace .bento-col { display:flex; flex-direction:column; gap:14px; min-width:0; }
+  body.desktop-workspace .bento-card { padding:14px 16px 14px; }
+  body.desktop-workspace .bento-card .heading { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+  body.desktop-workspace .bento-card .heading h2 { font-size:14px; }
+  body.desktop-workspace .bento-card .heading small { font-size:11px; color:var(--muted); }
+  body.desktop-workspace .bento-plot { position:relative; width:100%; }
+  body.desktop-workspace .bento-plot svg { display:block; width:100%; height:auto; }
+  body.desktop-workspace .bento-plot .tooltip { position:absolute; }
+  body.desktop-workspace #modelRanking { margin:0; padding:14px 16px; background:var(--surface); border:1px solid var(--line); border-radius:14px; }
+  body.desktop-workspace #modelRanking .panel.ranking { border:0; padding:0; background:none; box-shadow:none; }
+  body.desktop-workspace .bento-tools #agentList { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  body.desktop-workspace .bento-tools #agentList > .agent-item { flex:none; }
+  body.desktop-workspace .bento-tools #agentList > .agent-item:last-child:nth-child(odd) { grid-column:1 / -1; }
+  @media (max-width: 980px) {
+    body.desktop-workspace .bento-grid { grid-template-columns:minmax(0,1fr); }
+  }
   .ledger{display:grid;grid-template-columns:repeat(3,1fr);font-size:11px;color:var(--sub);gap:6px;padding:10px 0 2px}
   .ledger b{color:var(--ink);margin-left:4px}
   .heading{gap:8px}
@@ -8648,6 +8699,7 @@
         <button data-range="last_week">上周</button>
       </div>
     </div>
+    <span class="desk-scan" id="deskScan"></span>
     <div class="day-actions">
       <details id="toolFilter">
         <summary><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M6 12h12m-9 6h6"/></svg><span id="filterLabel">全部工具</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
@@ -8670,13 +8722,17 @@
           </div>
         </div>
       </details>
-      <button type="button" class="pop-only" id="expandBtn" title="打开完整窗口" aria-label="打开完整窗口"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M4 14v6h6M20 4l-6 6M4 20l6-6"/></svg></button>
         <div class="more-menu-wrap" id="moreMenuWrap">
           <button type="button" class="btn btn-ico more-menu-trigger" id="moreMenuBtn" title="更多功能" aria-label="更多功能" aria-controls="moreMenuPanel" aria-expanded="false">
             <span class="ico-more"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g fill="currentColor"><circle cx="4" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="20" cy="12" r="1"/></g></svg></span>
             <span class="ico-close"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4.5 4.5 11.5 11.5M11.5 4.5 4.5 11.5"/></svg></span>
           </button>
           <div class="more-menu-panel" id="moreMenuPanel" role="group" aria-label="更多功能" hidden>
+            <button type="button" class="more-menu-item pop-only" id="expandBtn" data-tip="独立大窗打开" title="独立大窗打开" aria-label="打开完整窗口">
+              <span class="ico-exp"><svg width="14.5" height="14.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M4 14v6h6M20 4l-6 6M4 20l6-6"/></svg></span>
+              <span class="mmi-label">独立大窗打开</span>
+            </button>
+            <div class="more-menu-sep pop-only" aria-hidden="true"></div>
             <button type="button" class="more-menu-item" id="homeBtn" data-tip="TooToo 小家" title="TooToo 小家 · 盖房/装潢/衣橱/签到">
               <span class="ico-home"><svg width="14.5" height="14.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M2.4 7.4 8 2.6l5.6 4.8"/><path d="M4.1 6.3v6.6a1 1 0 0 0 1 1h5.8a1 1 0 0 0 1-1V6.3"/><path d="M6.6 13.9v-3.5a1.4 1.4 0 0 1 2.8 0v3.5"/></svg></span>
               <span class="mmi-label">TooToo 小家</span>
@@ -8696,6 +8752,8 @@
     </div>
   </div>
 
+  <div class="desk-tool-strip" id="deskToolStrip" aria-label="按工具筛选"></div>
+
   <section class="telemetry-deck panel" id="telemetryDeck" aria-label="用量概览">
     <div class="hero4">
       <div class="hero-cell" data-kpi="tokens" title="双击触发算力洪流并同步最新用量">
@@ -8706,7 +8764,7 @@
         <div class="hero-foot hit"><span>命中率 <b id="kpiCache">—</b></span><button type="button" class="hero-more" id="heroMixToggle" aria-expanded="false" aria-controls="heroLedger" title="展开 Token 构成与性能采样" aria-label="展开 Token 构成与性能采样"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div>
       </div>
       <div class="hero-cell" data-kpi="cost" title="双击触发金币雨彩蛋">
-        <div class="metric-label">估算费用</div>
+        <div class="metric-label">估算费用<span class="kpi-corner" id="kpiPeakHour"></span></div>
         <div class="num cost" id="kpiCost">—</div>
         <div class="hero-slot cost-facts">
           <div class="cost-fact"><strong id="kpiReqs">—</strong><span>请求次数</span></div>
@@ -8714,16 +8772,17 @@
         </div>
       </div>
       <div class="hero-cell" data-kpi="tps">
-        <div class="metric-label">输出速度</div>
+        <div class="metric-label">输出速度<span class="kpi-corner accent" id="kpiPeakCorner"></span></div>
         <div class="hero-val"><strong id="kpiTps">—</strong><span class="unit">tok/s</span></div>
         <div class="gauge-track" id="tpsGaugeTrack"><div class="gauge-fill" id="tpsGauge" style="width:0%"></div></div>
-        <div class="hero-foot"><span id="fastestPill">峰值 —</span></div>
+        <div class="hero-foot"><span id="fastestPill">峰值 —</span><span class="kpi-samples" id="kpiSamplesFoot"></span></div>
       </div>
       <div class="hero-cell" data-kpi="ttft" title="双击触发首字破壳瞬爆彩蛋">
-        <div class="metric-label">首字延迟</div>
+        <div class="metric-label">首字延迟<span class="kpi-corner amber" id="kpiP95Corner"></span></div>
         <div class="hero-val"><strong id="kpiTtft">—</strong><span class="unit">s</span></div>
         <div class="hero-ttft-stack" id="heroTtftStack" role="img" aria-label="首字延迟分布"></div>
         <div class="hero-foot"><span id="p95Pill">P95 —</span></div>
+        <div class="kpi-ttft-legend" id="kpiTtftLegend"></div>
       </div>
     </div>
     <div class="ledger" id="heroLedger" hidden>
@@ -8745,6 +8804,16 @@
 
   <section class="deck">
     <div data-pop-panel="overview" aria-label="各工具明细">
+      <section class="panel bento-card desk-only" id="deskTrendCard">
+        <div class="heading"><h2 id="dailyChartKicker">今日分时用量（00–23点）</h2>
+          <div class="model-sort" id="chartModeTabs" role="group" aria-label="趋势指标">
+            <button type="button" data-mode="tokens" class="active" aria-pressed="true">用量</button>
+            <button type="button" data-mode="tps" aria-pressed="false">速度</button>
+            <button type="button" data-mode="cost" aria-pressed="false">费用</button>
+          </div>
+        </div>
+        <div class="bento-plot"><svg class="chart-svg" id="dailySvg" viewBox="0 0 760 230" role="img" aria-label="分时用量"></svg><div class="tooltip" id="dailyTip"></div></div>
+      </section>
       <div class="agent-list hide-in-pop" id="agentList"></div>
       <div class="pop-only-block" id="agentCardPop">
         <div class="agent-list" id="agentListPop"></div>
@@ -8760,6 +8829,13 @@
           </div>
         </div>
         <div class="panel ranking"><div class="ranking-list" id="modelList"></div></div>
+      </section>
+      <section class="panel bento-card desk-only bento-tools" id="deskToolsCard">
+        <div class="heading"><h2>各工具明细</h2><small id="deskToolsCount"></small></div>
+      </section>
+      <section class="panel bento-card desk-only" id="deskHistCard">
+        <div class="heading"><h2>首字延迟分布 (TTFT)</h2><small id="deskHistSummary"></small></div>
+        <div class="bento-plot hist"><svg class="chart-svg" id="deskHistSvg" viewBox="0 0 420 170" role="img" aria-label="首字延迟分布"></svg></div>
       </section>
     </div>
     <section class="panel" data-pop-panel="projects">
@@ -12148,6 +12224,7 @@ function renderAll(d) {
   renderTape(d);
   renderProjects(d);
   renderModelList(d);
+  renderDeskBento(d);
   renderBannerScene();
   shouldAnimateCharts = false;
   if (typeof syncUsageDetail === "function") syncUsageDetail(d);
@@ -14695,6 +14772,248 @@ function applyBannerDayNight() {
   try { if (typeof syncBannerGroundBand === "function") { const host = document.getElementById("bannerScene"); if (host) syncBannerGroundBand(host); } } catch (_) {}
 }
 if (typeof setInterval === "function") setInterval(applyBannerDayNight, 60 * 1000);
+
+
+// ===== 桌面宽屏双列 Bento 大屏 =====
+state.chartMode = "tokens";
+function renderDailyChart(d) {
+  const svg = document.getElementById("dailySvg");
+  const tip = document.getElementById("dailyTip");
+  const kicker = document.getElementById("dailyChartKicker");
+  const mode = state.chartMode;
+
+  // When viewing TODAY or YESTERDAY, plot 24h hourly curve across all modes (tokens / speed / cost) instead of a single lonely bar
+  const useHourly = (d.range === "today" || d.range === "yesterday") && (d.hourly || []).length === 24;
+  const dayPrefix = d.range === "yesterday" ? "昨日" : "今日";
+  if (kicker) {
+    kicker.textContent = useHourly
+      ? (mode === "tokens" ? `${dayPrefix}分时用量 (00–23点)` : mode === "tps" ? `${dayPrefix}分时速度 (00–23点)` : `${dayPrefix}分时费用 (00–23点)`)
+      : "每日用量与速度趋势";
+  }
+
+  const rows = useHourly
+    ? d.hourly.map(h => ({
+        day: String(h.hour).padStart(2, "0") + ":00",
+        label: String(h.hour).padStart(2, "0"),
+        tokens: h.tokens || 0,
+        cost: h.cost || 0,
+        requests: h.requests || 0,
+        tps: h.tps != null ? h.tps : null,
+        ttft_p50: h.ttft_p50 != null ? h.ttft_p50 : null,
+      }))
+    : (d.daily || []);
+
+  if (!rows.length) {
+    svg.innerHTML = `<text x="380" y="112" text-anchor="middle" fill="var(--muted)" font-size="12" font-family="var(--font-mono)">当前范围暂无数据</text>`;
+    return;
+  }
+
+  const W = 760, H = 230, padL = 48, padR = 14, padT = 18, padB = 26;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+  const vals = rows.map(r => (mode === "tokens" ? r.tokens : mode === "cost" ? r.cost : (r.tps || 0)));
+  const maxVal = Math.max(mode === "tps" ? 10 : mode === "cost" ? 0.1 : 1, ...vals) * 1.12;
+
+  const cs = getComputedStyle(document.documentElement);
+  const borderCol = cs.getPropertyValue("--border").trim();
+  const mutedCol = cs.getPropertyValue("--muted").trim();
+  const barCol = mode === "tokens"
+    ? cs.getPropertyValue("--teal").trim()
+    : mode === "tps"
+      ? cs.getPropertyValue("--accent").trim()
+      : cs.getPropertyValue("--amber").trim();
+
+  let parts = [];
+  if (mode === "tps") {
+    parts.push(`<defs><linearGradient id="tpsAreaGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${barCol}" stop-opacity="0.22"/><stop offset="100%" stop-color="${barCol}" stop-opacity="0.01"/></linearGradient></defs>`);
+  }
+  for (let i = 0; i <= 3; i++) {
+    const y = padT + (plotH * i) / 3;
+    const v = maxVal * (1 - i / 3);
+    const lbl = mode === "tokens"
+      ? fmtNum(v)
+      : mode === "cost"
+        ? "$" + v.toFixed(v >= 10 ? 0 : v >= 1 ? 1 : 2)
+        : v.toFixed(0) + "/s";
+    parts.push(`<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${borderCol}" stroke-dasharray="${i === 3 ? "" : "2 4"}" />`);
+    parts.push(`<text x="${padL - 8}" y="${y + 3}" text-anchor="end" fill="${mutedCol}" font-size="10" font-family="var(--font-mono)">${lbl}</text>`);
+  }
+
+  const step = plotW / rows.length;
+  const barW = Math.max(4, Math.min(34, step * 0.58));
+  const labelEvery = useHourly ? 4 : (rows.length > 14 ? Math.ceil(rows.length / 8) : 1);
+
+  if (mode === "tps") {
+    const pts = [];
+    let firstX = null, lastX = null;
+    rows.forEach((r, i) => {
+      if (r.tps != null) {
+        const cx = padL + step * i + step / 2;
+        const cy = padT + plotH - (r.tps / maxVal) * plotH;
+        if (firstX === null) firstX = cx;
+        lastX = cx;
+        pts.push(`${cx.toFixed(1)},${cy.toFixed(1)}`);
+      }
+    });
+    if (pts.length > 1) {
+      const baseY = (padT + plotH).toFixed(1);
+      parts.push(`<polygon fill="url(#tpsAreaGrad)" points="${firstX.toFixed(1)},${baseY} ${pts.join(" ")} ${lastX.toFixed(1)},${baseY}" />`);
+      parts.push(`<polyline fill="none" stroke="${barCol}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="${pts.join(" ")}" />`);
+    }
+  }
+
+  const surfCol = cs.getPropertyValue("--surface").trim() || "#ffffff";
+  rows.forEach((r, i) => {
+    const v = vals[i];
+    const h = Math.max(v > 0 ? 2.5 : 0, (v / maxVal) * plotH);
+    const x = padL + step * i + (step - barW) / 2;
+    const y = padT + plotH - h;
+    if (mode === "tps") {
+      if (r.tps != null) {
+        parts.push(`<circle cx="${(x + barW / 2).toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="${barCol}" stroke="${surfCol}" stroke-width="1.8" />`);
+      }
+    } else {
+      const delay = Math.min(240, i * 12);
+      const cls = shouldAnimateCharts ? "svg-bar-grow" : "svg-bar-static";
+      parts.push(`<rect class="${cls}" style="--d:${delay}ms;--op:0.86" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="3.5" fill="${barCol}" />`);
+    }
+
+    if (i % labelEvery === 0 || i === rows.length - 1) {
+      const cx = padL + step * i + step / 2;
+      const xLbl = useHourly ? r.label : r.day.slice(5);
+      parts.push(`<text x="${cx.toFixed(1)}" y="${H - 7}" text-anchor="middle" fill="${mutedCol}" font-size="10" font-family="var(--font-mono)">${xLbl}</text>`);
+    }
+
+    parts.push(`<rect class="hit" data-idx="${i}" x="${(padL + step * i).toFixed(1)}" y="${padT}" width="${step.toFixed(1)}" height="${plotH}" fill="transparent" />`);
+  });
+
+  svg.innerHTML = parts.join("");
+
+  svg.querySelectorAll(".hit").forEach(el => {
+    el.addEventListener("mouseenter", (e) => {
+      const r = rows[Number(el.dataset.idx)];
+      const rect = svg.getBoundingClientRect();
+      const box = el.getBoundingClientRect();
+      tip.innerHTML = useHourly
+        ? `<strong>${dayPrefix} ${r.day}</strong><br>用量: ${fmtNum(r.tokens)} · 请求: ${r.requests} 次<br>速度: ${r.tps != null ? r.tps + " tok/s" : "—"} · 首字: ${r.ttft_p50 != null ? r.ttft_p50 + "s" : "—"} · 费用: ${fmtCost(r.cost)}`
+        : `<strong>${r.day}</strong><br>用量: ${fmtNum(r.tokens)} · 请求: ${r.requests} 次<br>速度: ${r.tps != null ? r.tps + " tok/s" : "—"} · 首字: ${r.ttft_p50 != null ? r.ttft_p50 + "s" : "—"} · 费用: ${fmtCost(r.cost)}`;
+      tip.style.left = Math.min(rect.width - 90, Math.max(90, box.left - rect.left + box.width / 2)) + "px";
+      tip.style.top = (Math.max(46, e.clientY - rect.top)) + "px";
+      tip.classList.add("show");
+    });
+    el.addEventListener("mouseleave", () => tip.classList.remove("show"));
+  });
+}
+
+
+function renderDeskHistogram(d) {
+  const svg = document.getElementById("deskHistSvg");
+  if (!svg) return;
+  const bins = d.ttft_histogram || [];
+  const total = bins.reduce((s, b) => s + b.count, 0);
+  const sum = document.getElementById("deskHistSummary");
+  if (sum) sum.textContent = total ? `${total} 条` : "暂无数据";
+  if (!total) {
+    svg.innerHTML = `<text x="210" y="85" text-anchor="middle" fill="var(--muted)" font-size="11" font-family="var(--font-mono)">暂无首字延迟样本</text>`;
+    return;
+  }
+  const W = 420, H = 170, padL = 12, padR = 12, padT = 24, padB = 26;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const maxC = Math.max(1, ...bins.map(b => b.count));
+  const step = plotW / bins.length;
+  const bw = step * 0.6;
+  const cs = getComputedStyle(document.documentElement);
+  const amber = cs.getPropertyValue("--amber").trim();
+  const muted = cs.getPropertyValue("--muted").trim();
+  const ink = cs.getPropertyValue("--ink").trim();
+  svg.innerHTML = bins.map((b, i) => {
+    const h = Math.max(b.count > 0 ? 3 : 0, (b.count / maxC) * plotH);
+    const x = padL + i * step + (step - bw) / 2;
+    const y = padT + plotH - h;
+    const cx = x + bw / 2;
+    const pct = Math.round((b.count / total) * 100);
+    const op = (0.4 + 0.6 * (b.count / maxC)).toFixed(2);
+    const cls = shouldAnimateCharts ? "svg-bar-grow" : "svg-bar-static";
+    return `<rect class="${cls}" style="--d:${i * 28}ms;--op:${op}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${amber}"><title>${b.label} · ${b.count} 条 · ${pct}%</title></rect>` +
+      `<text x="${cx.toFixed(1)}" y="${(y - 6).toFixed(1)}" text-anchor="middle" fill="${ink}" font-size="10" font-family="var(--font-mono)">${b.count > 0 ? pct + "%" : ""}</text>` +
+      `<text x="${cx.toFixed(1)}" y="${H - 7}" text-anchor="middle" fill="${muted}" font-size="10" font-family="var(--font-mono)">${b.label}</text>`;
+  }).join("");
+}
+
+function renderDeskKpiExtras(d) {
+  if (!document.body.classList.contains("desktop-workspace")) return;
+  const k = d.kpi || {};
+  const set = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+  const hrs = (d.hourly || []).filter(h => (h.tokens || 0) > 0 || (h.requests || 0) > 0);
+  let peak = null;
+  for (const h of hrs) if (!peak || (h.tokens || h.requests || 0) > (peak.tokens || peak.requests || 0)) peak = h;
+  set("kpiPeakHour", peak && peak.hour != null ? `${String(peak.hour).padStart(2, "0")}:00 高峰` : "");
+  set("kpiPeakCorner", k.fastest_model?.tps != null ? `峰值 ${k.fastest_model.tps.toFixed(1)}/s` : "");
+  set("kpiSamplesFoot", k.perf_samples != null ? `${Number(k.perf_samples).toLocaleString("en-US")} 次采样` : "");
+  set("kpiP95Corner", k.ttft_p95 != null ? `P95 ${k.ttft_p95.toFixed(1)} s` : "");
+  const bins = d.ttft_histogram || [];
+  const fastC = (bins[0]?.count || 0) + (bins[1]?.count || 0) + (bins[2]?.count || 0);
+  const midC = (bins[3]?.count || 0) + (bins[4]?.count || 0);
+  const slowC = (bins[5]?.count || 0) + (bins[6]?.count || 0);
+  const tot = fastC + midC + slowC;
+  const leg = document.getElementById("kpiTtftLegend");
+  if (leg) {
+    if (tot > 0) {
+      const f = Math.round(fastC / tot * 100), sl = Math.round(slowC / tot * 100), m = Math.max(0, 100 - f - sl);
+      leg.innerHTML = `<span><i style="background:var(--teal)"></i>≤3s ${f}%</span><span><i style="background:var(--amber)"></i>3-8s ${m}%</span><span><i style="background:var(--accent)"></i>&gt;8s ${sl}%</span>`;
+    } else leg.innerHTML = "";
+  }
+  const scan = document.getElementById("deskScan");
+  if (scan) scan.textContent = d.scan_ms != null ? `扫描 ${d.scan_ms}ms` : "";
+  const cnt = document.getElementById("deskToolsCount");
+  const pill = document.getElementById("agentCountPill");
+  if (cnt && pill) cnt.textContent = pill.textContent;
+}
+
+function renderDeskBento(d) {
+  if (!document.body || !document.body.classList.contains("desktop-workspace") || !d) return;
+  renderDailyChart(d);
+  renderDeskHistogram(d);
+  renderDeskKpiExtras(d);
+}
+
+(function setupDesktopBento() {
+  if (!document.body || !document.body.classList.contains("desktop-workspace")) return;
+  const panel = document.querySelector('.deck > [data-pop-panel="overview"]');
+  const trend = document.getElementById("deskTrendCard");
+  const tools = document.getElementById("deskToolsCard");
+  const hist = document.getElementById("deskHistCard");
+  const agents = document.getElementById("agentList");
+  const ranking = document.getElementById("modelRanking");
+  if (!panel || !trend || !tools || !hist || !agents || !ranking) return;
+  const left = document.createElement("div");
+  left.className = "bento-col bento-left";
+  const right = document.createElement("div");
+  right.className = "bento-col bento-right";
+  left.append(trend, ranking);
+  tools.append(agents);
+  right.append(tools, hist);
+  panel.append(left, right);
+  panel.classList.add("bento-grid");
+  const strip = document.getElementById("deskToolStrip");
+  const bar = document.getElementById("toolBar");
+  if (strip && bar) strip.append(bar);
+  document.querySelectorAll("#chartModeTabs button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#chartModeTabs button").forEach(b => { b.classList.toggle("active", b === btn); b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
+      state.chartMode = btn.dataset.mode;
+      if (state.data) {
+        shouldAnimateCharts = true;
+        renderDailyChart(state.data);
+        shouldAnimateCharts = false;
+      }
+    });
+  });
+  if (typeof ResizeObserver === "function") {
+    const ro = new ResizeObserver(() => { if (state.data) renderDailyChart(state.data); });
+    ro.observe(trend);
+  }
+})();
 
 function renderBannerScene(force = false) {
   const host = document.getElementById("bannerScene");

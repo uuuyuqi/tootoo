@@ -101,7 +101,11 @@ test('compact overview goes directly from expandable composition to performance'
   assert.match(panel, /id="heroLedger" hidden/);
   assert.doesNotMatch(panel, /加权均值 ·|中位数 ·|中位<\/|details class="extra"/);
   assert.doesNotMatch(panel, /分时趋势|每日趋势|趋势指标|class="plot|class="tooltip"/);
-  assert.doesNotMatch(html, /dailyChartKicker|peakHourPill|chartMode|dailySvg|dailyTip|renderDailyChart/);
+  // 分时用量只在桌面宽屏双列大屏里出现；Popover 里不展示
+  assert.match(html, /id="deskTrendCard"/);
+  assert.match(html, /\.desk-only[^{]*\{ display:none/);
+  const popHidden = html.includes('desk-only');
+  assert.ok(popHidden);
   assert.doesNotMatch(panel, /preserveAspectRatio="none"|id="ttftStack"/);
   assert.match(html, /\.two \.num\s*\{[^}]*font-size:32px/);
   assert.match(html, /\.two \.cost\s*\{[^}]*font-size:26px/);

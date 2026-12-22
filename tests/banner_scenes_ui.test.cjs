@@ -60,7 +60,7 @@ test("banner scene module is loaded and follows the equipped house", () => {
   assert.match(html, /id="bannerScene"/);
   assert.match(html, /function renderBannerScene\(/);
   assert.match(html, /getActiveHomeState\(\) \|\| \{\}\)\.house/);
-  assert.match(html, /renderProjects\(d\);\n\s*renderModelList\(d\);\n\s*renderBannerScene\(\);/);
+  assert.match(html, /renderProjects\(d\);\n\s*renderModelList\(d\);\n\s*renderDeskBento\(d\);\n\s*renderBannerScene\(\);/);
   const s0 = html.indexOf("function saveActiveHomeState(");
   assert.match(html.slice(s0, s0 + 600), /renderBannerScene\(\)/);
   const sync = html.slice(html.indexOf("async function syncCarrotFromDisk("), html.indexOf("function persistCarrotPatch("));
