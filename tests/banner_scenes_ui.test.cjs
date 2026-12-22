@@ -65,7 +65,9 @@ test("banner scene module is loaded and follows the equipped house", () => {
   assert.match(html.slice(s0, s0 + 600), /renderBannerScene\(\)/);
   const sync = html.slice(html.indexOf("async function syncCarrotFromDisk("), html.indexOf("function persistCarrotPatch("));
   assert.match(sync, /renderBannerScene\(\)/);
-  assert.match(html, /\.night-scene, \[data-theme="dark"\] \.day-scene \{ display:none; \}/);
+  // 昼夜改由真实时间驱动：夜景由 .banner-night 决定，不再跟随界面主题
+  assert.match(html, /\.mountain-banner\.banner-night \.night-scene, \.mountain-banner\.banner-night \.night-sky \{ display:inline; \}/);
+  assert.doesNotMatch(html, /\[data-theme="dark"\] \.day-scene \{ display:none; \}/);
 });
 
 test("minimal mode strips banner ground/sky fills and hides bunny raising gameplay", () => {
@@ -131,4 +133,24 @@ test("AGENTS.md documents the house banner sync rule", () => {
   const agents = readFileSync(join(root, "AGENTS.md"), "utf8");
   assert.match(agents, /ui\/tootoo_banner_scenes\.js/);
   assert.match(agents, /新增小家/);
+});
+
+test("banner day/night follows real time, weather is_day and debug override", () => {
+  assert.match(html, /function resolveBannerNight\(\)/);
+  assert.match(html, /bannerWeatherIsDayFresh\(\)/);
+  assert.match(html, /bannerClockIsNight\(\)/);
+  assert.match(html, /setInterval\(applyBannerDayNight, 60 \* 1000\)/);
+  assert.match(html, /id="dbgBannerDayNightChips"/);
+  assert.match(html, /data-bdn="auto"[\s\S]*?data-bdn="day"[\s\S]*?data-bdn="night"/);
+  assert.match(html, /\.mountain-banner\.banner-night \.identity h1[^{]*\{ color:#f3f8fa; \}/);
+  assert.match(html, /\[data-theme="dark"\] \.mountain-banner\.banner-day \.identity h1[^{]*\{ color:#142329;/);
+  assert.match(html, /body\.minimal-mode \.mountain-banner\.banner-night \.identity h1/);
+});
+
+test("desktop wide window hides the banner and merges tabs into one workbench bar", () => {
+  assert.match(html, /document\.body\.classList\.add\("desktop-workspace"\)/);
+  assert.match(html, /body\.desktop-workspace \.mountain-banner\{display:none !important\}/);
+  assert.match(html, /class="desk-brand"/);
+  assert.match(html, /brand\.after\(tabs\)/);
+  assert.match(html, /body\.desktop-workspace #agentList\{display:flex;flex-wrap:wrap\}/);
 });

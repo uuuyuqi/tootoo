@@ -7857,7 +7857,7 @@
     background-position:left bottom, left top;
     background-repeat:no-repeat;
   }
-  [data-theme="dark"] .mountain-banner {
+  .mountain-banner.banner-night {
     background-image:
       var(--banner-band-night, linear-gradient(transparent, transparent)),
       linear-gradient(var(--banner-sky-night, var(--sky)), var(--banner-sky-night, var(--sky)));
@@ -7867,13 +7867,30 @@
     content:""; position:absolute; inset:auto 0 0; height:4px;
     border-top:2px solid #61a07a; background:#b7d989;
   }
-  [data-theme="dark"] .mountain-banner::before { border-color:#28605c; background:#6ca397; }
+  .mountain-banner.banner-night::before { border-color:#28605c; background:#6ca397; }
   .mountain-banner.has-scene::before { display:none; }
+  /* 简洁模式顶栏没有场景底色，文字始终跟随主题 */
+  body.minimal-mode .mountain-banner.banner-night .identity h1, body.minimal-mode .mountain-banner.banner-night #brandLogo,
+  body.minimal-mode .mountain-banner.banner-day .identity h1, body.minimal-mode .mountain-banner.banner-day #brandLogo { color:var(--ink); text-shadow:none; }
+  @container (width >= 650px) {
+    body.desktop-workspace #agentList{display:flex;flex-wrap:wrap}
+    body.desktop-workspace #agentList > .agent-item{flex:1 1 220px;min-width:0}
+  }
+  /* 夜景 / 昼景与主题不一致时，标题与等级文字保持高对比 */
+  .mountain-banner.banner-night .identity h1, .mountain-banner.banner-night #brandLogo { color:#f3f8fa; }
+  .mountain-banner.banner-night .identity h1 { text-shadow:0 1px 6px rgba(6,14,26,.45); }
+  .mountain-banner.banner-night .level, .mountain-banner.banner-night .level small, .mountain-banner.banner-night #bunnyMood { color:#d5e3ea; }
+  .mountain-banner.banner-night .level b { color:#6fe0c8; }
+  .mountain-banner.banner-night .growth-track { background:#ffffff2e; }
+  .mountain-banner.banner-night #xpFill { background:#59cbb0; }
+  [data-theme="dark"] .mountain-banner.banner-day .identity h1, [data-theme="dark"] .mountain-banner.banner-day #brandLogo { color:#142329; text-shadow:none; }
+  [data-theme="dark"] .mountain-banner.banner-day .level, [data-theme="dark"] .mountain-banner.banner-day .level small, [data-theme="dark"] .mountain-banner.banner-day #bunnyMood { color:#3d5158; }
+  [data-theme="dark"] .mountain-banner.banner-day .level b { color:#0e7a6d; }
+  [data-theme="dark"] .mountain-banner.banner-day .growth-track { background:#163a4821; }
+  [data-theme="dark"] .mountain-banner.banner-day #xpFill { background:#159885; }
   .landscape { position:absolute; right:0; width:460px; height:108px; }
   .scenery { width:100%; height:100%; }
-  .night-sky, [data-theme="dark"] .day-sky { display:none; }
-  [data-theme="dark"] .night-sky { display:inline; }
-  [data-theme="dark"] .scenery {
+  .mountain-banner.banner-night .scenery {
     --scene-1:#31496a; --scene-2:#3b5d77; --scene-3:#496882; --scene-4:#385c74;
     --scene-5:#608a9c; --scene-6:#b2d195; --scene-7:#1c2c42; --scene-8:#25455a;
     --scene-9:#28605c; --scene-10:#6ca397; --scene-11:#102733; --scene-12:#1c434a;
@@ -8075,6 +8092,33 @@
     body:not(.popover-mode) .cost-fact strong{font-size:13px;line-height:16px}
     body:not(.popover-mode) .cost-fact span{font-size:10px;line-height:13px}
   }
+  /* ===== 桌面宽屏独立窗口：纯数据工作台 ===== */
+  .desk-brand{display:none}
+  body.desktop-workspace .mountain-banner{display:none !important}
+  body.desktop-workspace .shell{padding-top:0}
+  body.desktop-workspace .day-controls{
+    height:56px;gap:18px;margin:0 -16px 14px;padding:0 20px;
+    border-bottom:1px solid var(--line);
+    background:color-mix(in srgb, var(--surface) 70%, transparent);
+  }
+  body.desktop-workspace .desk-brand{display:flex;align-items:center;gap:8px;flex:none;padding-right:6px}
+  body.desktop-workspace .desk-brand .desk-brand-logo{display:block !important;width:28px;height:25px}
+  body.desktop-workspace .desk-brand-name{font:800 19px/24px ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif;letter-spacing:-.8px;color:var(--ink)}
+  body.desktop-workspace .day-controls > #popTabs{
+    height:56px;margin:0 auto 0 6px;border-bottom:0;gap:4px;justify-content:flex-start;flex:1 1 auto;min-width:0;
+  }
+  body.desktop-workspace .day-controls > #popTabs button{
+    height:32px;padding:0 12px;border-radius:8px;align-self:center;font-size:13px;
+  }
+  body.desktop-workspace .day-controls > #popTabs button.active{background:color-mix(in srgb, var(--green) 11%, transparent)}
+  body.desktop-workspace .day-controls > #popTabs button.active::after{display:none}
+  body.desktop-workspace #rangeSeg{flex:none}
+  body.desktop-workspace .day-actions{flex:none}
+  body.desktop-workspace #telemetryDeck{margin-bottom:14px}
+  @container (width >= 650px) {
+    body.desktop-workspace .agent-list{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+    body.desktop-workspace .agent-list > .agent-item:last-child{grid-column:auto}
+  }
   .ledger{display:grid;grid-template-columns:repeat(3,1fr);font-size:11px;color:var(--sub);gap:6px;padding:10px 0 2px}
   .ledger b{color:var(--ink);margin-left:4px}
   .heading{gap:8px}
@@ -8257,8 +8301,11 @@
     .agent-list { grid-template-columns:1fr; }
     #popTabs button { gap:4px; padding:0; }
   }
-  .night-scene, [data-theme="dark"] .day-scene { display:none; }
-  [data-theme="dark"] .night-scene { display:inline; }
+  /* 顶部像素画昼夜由真实时间驱动（.banner-night），不再跟随界面亮/暗主题 */
+  .mountain-banner .night-scene, .mountain-banner .night-sky { display:none; }
+  .mountain-banner .day-scene, .mountain-banner .day-sky { display:inline; }
+  .mountain-banner.banner-night .day-scene, .mountain-banner.banner-night .day-sky { display:none; }
+  .mountain-banner.banner-night .night-scene, .mountain-banner.banner-night .night-sky { display:inline; }
 
   /* 顶部像素天气动效（crispEdges 像素雨/雪/雷/雾） */
   @keyframes wxRainFall {
@@ -8576,6 +8623,21 @@
   </header>
 
   <div class="day-controls">
+    <div class="desk-brand" aria-label="TooToo"><svg class="minimal-brand desk-brand-logo" viewBox="0 0 32 28" aria-hidden="true" focusable="false">
+          <!-- 兔子头：青绿描边 + 暖粉内耳 -->
+          <g class="mb-ear" transform="rotate(-12 11 9)"><rect x="8.2" y="1.2" width="5.6" height="13" rx="2.8"/><rect class="mb-inner" x="9.9" y="3.4" width="2.2" height="8.4" rx="1.1"/></g>
+          <g class="mb-ear" transform="rotate(12 19 9)"><rect x="16.2" y="1.2" width="5.6" height="13" rx="2.8"/><rect class="mb-inner" x="17.9" y="3.4" width="2.2" height="8.4" rx="1.1"/></g>
+          <ellipse class="mb-head" cx="15" cy="18" rx="9.2" ry="8"/>
+          <circle class="mb-eye" cx="11.8" cy="17.4" r="1.15"/>
+          <circle class="mb-eye" cx="18.2" cy="17.4" r="1.15"/>
+          <ellipse class="mb-nose" cx="15" cy="20.4" rx="1.25" ry=".9"/>
+          <!-- 小胡萝卜点缀 -->
+          <g transform="translate(21.5 15.5) rotate(38)">
+            <path class="mb-leaf" d="M3.2 3.2 2.2.4l2 .9L5.4.2l.3 2.4 2-.6-1.3 2.2Z"/>
+            <path class="mb-carrot" d="M3.1 3.4h4.2l-.5 3.2L5.2 11 3.7 6.6Z"/>
+            <path class="mb-carrot-hi" d="M4.2 4.6h1l-.2 3h-.6Z"/>
+          </g>
+        </svg><span class="desk-brand-name">TooToo</span></div>
     <div id="rangeSeg" role="group" aria-label="时间范围">
       <button data-range="today" class="active">今日</button>
       <button data-range="week">本周</button>
@@ -8786,6 +8848,12 @@
       <button class="dbg-mini-btn" data-bw="snow">雪</button>
       <button class="dbg-mini-btn" data-bw="thunder">雷雨</button>
       <button class="dbg-mini-btn" data-bw="fog">雾</button>
+    </div>
+    <div class="dbg-inline-row" id="dbgBannerDayNightChips" style="padding-top:4px">
+      <span class="dbg-tag">🌗 昼夜:</span>
+      <button class="dbg-mini-btn on" data-bdn="auto">自动</button>
+      <button class="dbg-mini-btn" data-bdn="day">白天</button>
+      <button class="dbg-mini-btn" data-bdn="night">夜晚</button>
     </div>
   </div>
   <!-- TOOTOO_DEV_DEBUG_END -->
@@ -14561,6 +14629,16 @@ function projectToolMark(tool) {
   cell.style.cursor = "pointer";
 })();
 
+// 桌面宽屏独立窗口：纯数据工作台——隐藏顶部像素画，把主导航 Tab 收进单行顶栏
+(function setupDesktopWorkbench() {
+  if (!document.body || !document.body.classList || document.body.classList.contains("popover-mode")) return;
+  document.body.classList.add("desktop-workspace");
+  const controls = document.querySelector(".day-controls");
+  const tabs = document.getElementById("popTabs");
+  const brand = controls && controls.querySelector(".desk-brand");
+  if (controls && tabs && brand) brand.after(tabs);
+})();
+
 let bannerSceneHouse = null;
 let bannerWeatherKey = null;
 let debugBannerWeatherMock = null; // null | "clear" | "cloudy" | "rain" | "snow" | "thunder" | "fog"
@@ -14582,6 +14660,42 @@ function getEffectiveBannerWeatherCondition() {
   } catch {}
   return "clear";
 }
+// 顶部像素画昼夜：真实时间驱动（优先 /api/weather 的日出日落 / is_day），调试可强制白天/夜晚
+let debugBannerDayNight = null; // null | "day" | "night"
+function bannerClockIsNight(now = new Date()) {
+  const m = now.getMonth() + 1;
+  const mins = now.getHours() * 60 + now.getMinutes();
+  // 冬季（11–2 月）日出约 06:45、日落约 17:15；其余月份按 06:00–18:00
+  const winter = m >= 11 || m <= 2;
+  const sunrise = winter ? 6 * 60 + 45 : 6 * 60;
+  const sunset = winter ? 17 * 60 + 15 : 18 * 60;
+  return mins < sunrise || mins >= sunset;
+}
+function bannerWeatherIsDayFresh() {
+  const w = typeof localWeatherState !== "undefined" ? localWeatherState : null;
+  if (!w || typeof w.is_day !== "boolean") return null;
+  const ts = Number(w.updated_at);
+  if (Number.isFinite(ts) && ts > 0 && Date.now() / 1000 - ts > 45 * 60) return null;
+  return w.is_day;
+}
+function resolveBannerNight() {
+  if (debugBannerDayNight) return debugBannerDayNight === "night";
+  const isDay = bannerWeatherIsDayFresh();
+  if (isDay !== null) return !isDay;
+  return bannerClockIsNight();
+}
+function applyBannerDayNight() {
+  const banner = document.querySelector(".mountain-banner");
+  if (!banner) return;
+  const night = resolveBannerNight();
+  if (banner.classList.contains("banner-night") === night && banner.dataset.daynight) return;
+  banner.classList.toggle("banner-night", night);
+  banner.classList.toggle("banner-day", !night);
+  banner.dataset.daynight = night ? "night" : "day";
+  try { if (typeof syncBannerGroundBand === "function") { const host = document.getElementById("bannerScene"); if (host) syncBannerGroundBand(host); } } catch (_) {}
+}
+if (typeof setInterval === "function") setInterval(applyBannerDayNight, 60 * 1000);
+
 function renderBannerScene(force = false) {
   const host = document.getElementById("bannerScene");
   const api = window.TooTooBannerScenes;
@@ -14597,6 +14711,7 @@ function renderBannerScene(force = false) {
     if (svg) svg.dataset.house = resolvedId;
     syncBannerGroundBand(host);
   }
+  applyBannerDayNight();
   const wxHost = document.getElementById("bannerWeather");
   if (wxHost && typeof api.renderWeather === "function") {
     const cond = getEffectiveBannerWeatherCondition();
@@ -27528,6 +27643,15 @@ if (DEV_DEBUG_ENABLED) {
       debugBannerWeatherMock = bw === "auto" ? null : bw;
       document.querySelectorAll("#dbgBannerWeatherChips button[data-bw]").forEach(b => b.classList.toggle("on", b === btn));
       renderBannerScene(false);
+      playSfx("token");
+    });
+  });
+  document.querySelectorAll("#dbgBannerDayNightChips button[data-bdn]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const v = btn.dataset.bdn;
+      debugBannerDayNight = v === "auto" ? null : v;
+      document.querySelectorAll("#dbgBannerDayNightChips button[data-bdn]").forEach(b => b.classList.toggle("on", b === btn));
+      applyBannerDayNight();
       playSfx("token");
     });
   });

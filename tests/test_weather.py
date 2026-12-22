@@ -112,3 +112,14 @@ class WeatherTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WeatherIsDayTests(unittest.TestCase):
+    def test_is_day_from_sunrise_sunset(self):
+        from datetime import datetime, timedelta
+        now = datetime.now()
+        day = now.date().isoformat()
+        before = (now - timedelta(hours=1)).strftime("%H:%M")
+        self.assertFalse(server._compute_is_day({"sunrise": f"{day}T00:00", "sunset": f"{day}T{before}"}))
+        self.assertTrue(server._compute_is_day({"sunrise": f"{day}T00:00", "sunset": f"{day}T23:59"}))
+        self.assertIsNone(server._weather_fallback()["is_day"])

@@ -18,6 +18,7 @@ import socketserver
 import sys
 import threading
 import time
+from datetime import datetime
 import urllib.request
 import uuid
 import webbrowser
@@ -136,6 +137,48 @@ def _classify_wmo_weather(code: int, cloud_cover: int = 0, wind_kmph: int = 0, p
     return "sunny"
 
 
+def _parse_iso_local(value) -> datetime | None:
+    try:
+        return datetime.fromisoformat(str(value))
+    except Exception:
+        return None
+
+
+def _parse_clock_12h(value, day) -> datetime | None:
+    try:
+        t = datetime.strptime(str(value).strip().upper(), "%I:%M %p")
+        return datetime.combine(day, t.time())
+    except Exception:
+        return None
+
+
+def _compute_is_day(payload: dict) -> bool | None:
+    """按当前本地时间与日出/日落重新推算昼夜（缓存命中时也保持实时）。"""
+    now = datetime.now()
+    sunrise = _parse_iso_local(payload.get("sunrise")) if payload.get("sunrise") else None
+    sunset = _parse_iso_local(payload.get("sunset")) if payload.get("sunset") else None
+    if sunrise and sunset and sunrise.date() == now.date():
+        return sunrise <= now < sunset
+    if sunrise and sunset and sunrise.tzinfo is None:
+        # 跨日缓存：只比较时刻
+        cur = now.hour * 60 + now.minute
+        sr = sunrise.hour * 60 + sunrise.minute
+        ss = sunset.hour * 60 + sunset.minute
+        return sr <= cur < ss
+    v = payload.get("is_day")
+    if isinstance(v, bool):
+        fetched = payload.get("updated_at")
+        if isinstance(fetched, (int, float)) and time.time() - fetched < 45 * 60:
+            return v
+    return None
+
+
+def _with_live_is_day(payload: dict) -> dict:
+    out = dict(payload)
+    out["is_day"] = _compute_is_day(payload)
+    return out
+
+
 def _weather_fallback() -> dict:
     return {
         "ok": False,
@@ -148,6 +191,7 @@ def _weather_fallback() -> dict:
         "code": None,
         "fetched_at": "",
         "source": "fallback",
+        "is_day": None,
     }
 
 
@@ -226,7 +270,8 @@ def _fetch_weather_open_meteo() -> dict | None:
     lat, lon, city = coords
     url = (
         f"https://api.open-meteo.com/v1/forecast?latitude={lat:.4f}&longitude={lon:.4f}"
-        "&current=weather_code,temperature_2m,cloud_cover,wind_speed_10m,precipitation"
+        "&current=weather_code,temperature_2m,cloud_cover,wind_speed_10m,precipitation,is_day"
+        "&daily=sunrise,sunset&timezone=auto&forecast_days=1"
     )
     doc = _http_get_json(url, timeout=3.5)
     cur = doc.get("current") or {}
@@ -241,6 +286,11 @@ def _fetch_weather_open_meteo() -> dict | None:
     kind = _classify_wmo_weather(code, cloud, wind, precip)
     icon, label = _WEATHER_META[kind]
     now_ts = int(time.time())
+    daily = doc.get("daily") or {}
+    sunrise = (daily.get("sunrise") or [None])[0]
+    sunset = (daily.get("sunset") or [None])[0]
+    is_day_raw = cur.get("is_day")
+    is_day = bool(int(is_day_raw)) if is_day_raw is not None else None
     return {
         "ok": True,
         "kind": kind,
@@ -252,6 +302,9 @@ def _fetch_weather_open_meteo() -> dict | None:
         "cloud_cover": cloud,
         "city": city,
         "code": code,
+        "is_day": is_day,
+        "sunrise": sunrise,
+        "sunset": sunset,
         "updated_at": now_ts,
         "fetched_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now_ts)),
         "source": "open-meteo",
@@ -272,7 +325,14 @@ def _fetch_weather_wttr() -> dict | None:
     kind = _classify_wwo_weather(code, cloud, wind, precip)
     icon, label = _WEATHER_META[kind]
     now_ts = int(time.time())
+    astro = ((doc.get("weather") or [{}])[0].get("astronomy") or [{}])[0]
+    today = datetime.now().date()
+    sr_dt = _parse_clock_12h(astro.get("sunrise"), today) if astro.get("sunrise") else None
+    ss_dt = _parse_clock_12h(astro.get("sunset"), today) if astro.get("sunset") else None
     return {
+        "sunrise": sr_dt.isoformat(timespec="minutes") if sr_dt else None,
+        "sunset": ss_dt.isoformat(timespec="minutes") if ss_dt else None,
+        "is_day": (sr_dt <= datetime.now() < ss_dt) if sr_dt and ss_dt else None,
         "ok": True,
         "kind": kind,
         "condition": _KIND_TO_CONDITION[kind],
@@ -296,7 +356,7 @@ def fetch_local_weather(force: bool = False) -> dict:
         if _WEATHER_CACHE is None:
             _WEATHER_CACHE = _load_disk_weather()
         if not force and _WEATHER_CACHE and now < _WEATHER_NEXT_TS:
-            return _WEATHER_CACHE
+            return _with_live_is_day(_WEATHER_CACHE)
         if not force and _WEATHER_CACHE is None and now < _WEATHER_NEXT_TS:
             return _weather_fallback()
 
@@ -314,10 +374,10 @@ def fetch_local_weather(force: bool = False) -> dict:
             _WEATHER_CACHE = fetched
             _WEATHER_NEXT_TS = time.monotonic() + _WEATHER_TTL
             _save_disk_weather(fetched)
-            return fetched
+            return _with_live_is_day(fetched)
         _WEATHER_NEXT_TS = time.monotonic() + _WEATHER_RETRY_TTL
         if _WEATHER_CACHE:
-            return {**_WEATHER_CACHE, "cached": True}
+            return {**_with_live_is_day(_WEATHER_CACHE), "cached": True}
         return _weather_fallback()
 
 
