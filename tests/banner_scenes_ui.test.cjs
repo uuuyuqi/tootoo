@@ -68,8 +68,14 @@ test("banner scene module is loaded and follows the equipped house", () => {
   assert.match(html, /\.night-scene, \[data-theme="dark"\] \.day-scene \{ display:none; \}/);
 });
 
-test("minimal mode hides the top pixel banner and bunny raising gameplay", () => {
-  assert.match(html, /body\.minimal-mode \.mountain-banner \{ height:52px; \}/);
+test("minimal mode strips banner ground/sky fills and hides bunny raising gameplay", () => {
+  const bStart = html.indexOf("body.minimal-mode .mountain-banner {");
+  assert.ok(bStart > 0);
+  const bBlock = html.slice(bStart, html.indexOf("}", bStart));
+  assert.match(bBlock, /height:52px/);
+  assert.match(bBlock, /background:transparent !important/);
+  assert.match(bBlock, /background-image:none !important/);
+  assert.match(html, /body\.minimal-mode \.mountain-banner::before,\s*body\.minimal-mode \.mountain-banner::after \{ display:none !important; \}/);
   const start = html.indexOf("body.minimal-mode .mountain-banner .landscape");
   assert.ok(start > 0);
   const block = html.slice(start, html.indexOf("}", start));
@@ -77,6 +83,32 @@ test("minimal mode hides the top pixel banner and bunny raising gameplay", () =>
   assert.match(block, /body\.minimal-mode \.mountain-banner #xpWrap/);
   assert.match(block, /display:none !important/);
   assert.match(html, /body\.minimal-mode #cabinBtn/);
+  assert.match(html, /body\.minimal-mode #tokenCarrotBtn/);
+});
+
+test("pixel weather overlays render all 6 conditions and exempt underwater/space houses", () => {
+  assert.deepEqual([...scenes.WEATHER_CONDITIONS], ["clear", "cloudy", "rain", "snow", "thunder", "fog"]);
+  assert.equal(scenes.weatherOverlay("clear", false, "street"), "");
+  assert.equal(scenes.renderWeather("clear", "street"), "");
+  for (const cond of ["cloudy", "rain", "snow", "thunder", "fog"]) {
+    const day = scenes.weatherOverlay(cond, false, "street");
+    const night = scenes.weatherOverlay(cond, true, "street");
+    assert.ok(day.includes("<path") || day.includes("<rect"), cond + " day empty");
+    assert.ok(night.includes("<path") || night.includes("<rect"), cond + " night empty");
+    assert.notEqual(day, night, cond + " day/night must differ");
+    const wrapped = scenes.renderWeather(cond, "street");
+    assert.match(wrapped, /<g class="day-scene"/);
+    assert.match(wrapped, /<g class="night-scene"/);
+  }
+  for (const exempt of ["atlantis", "obsidian_fortress", "lunar_base", "rocket", "mars_dome", "saturn_ring_station", "dyson_sphere", "quantum_mirror", "wormhole", "galactic_core", "singularity_court", "secret_palace"]) {
+    assert.equal(scenes.supportsWeather(exempt), false, exempt + " should be weather-exempt");
+    assert.equal(scenes.weatherOverlay("rain", false, exempt), "");
+    assert.equal(scenes.renderWeather("thunder", exempt), "");
+  }
+  assert.equal(scenes.supportsWeather("street"), true);
+  assert.equal(scenes.supportsWeather("moganshan_cabin"), true);
+  assert.match(html, /<g id="bannerWeather"><\/g>/);
+  assert.match(html, /id="dbgBannerWeatherChips"/);
 });
 
 test("模型排行 is rendered in 总览 below the tool cards", () => {

@@ -1264,6 +1264,132 @@
     return out;
   }
 
+  // ---- real-time pixel weather overlays (230x54 crispEdges) -----------------
+  const WEATHER_CONDITIONS = Object.freeze(["clear", "cloudy", "rain", "snow", "thunder", "fog"]);
+  const WEATHER_EXEMPT = new Set([
+    "atlantis", "obsidian_fortress",
+    "lunar_base", "rocket", "mars_dome", "saturn_ring_station", "dyson_sphere",
+    "quantum_mirror", "wormhole", "galactic_core", "singularity_court", "secret_palace",
+  ]);
+  const WEATHER_ALIASES = {
+    clear: "clear", sunny: "clear", windy: "clear",
+    cloudy: "cloudy", overcast: "cloudy",
+    rain: "rain",
+    snow: "snow",
+    thunder: "thunder",
+    fog: "fog",
+  };
+  function normalizeCondition(c) { return WEATHER_ALIASES[String(c || "").toLowerCase()] || "clear"; }
+  function supportsWeather(id) { return !WEATHER_EXEMPT.has(resolve(id)); }
+
+  function wxCloudBank(g, clouds, main, shade, hi) {
+    for (const [cx, cy, rx, ry] of clouds) {
+      ELL(g, cx, cy, rx, ry, main);
+      ELL(g, cx - Math.round(rx * 0.45), cy + 1, Math.max(2, Math.round(rx * 0.55)), Math.max(1, ry - 1), main);
+      ELL(g, cx + Math.round(rx * 0.45), cy + 1, Math.max(2, Math.round(rx * 0.55)), Math.max(1, ry - 1), main);
+      HL(g, cx - rx + 2, cx + rx - 2, cy + ry, shade);
+      if (hi && ry >= 2) HL(g, cx - Math.round(rx * 0.5), cx + Math.round(rx * 0.35), cy - ry + 1, hi);
+    }
+  }
+
+  const wxCache = new Map();
+  function weatherOverlay(condition, night, houseId) {
+    const cond = normalizeCondition(condition);
+    if (cond === "clear") return "";
+    if (houseId && !supportsWeather(houseId)) return "";
+    const key = cond + (night ? "|n" : "|d");
+    if (wxCache.has(key)) return wxCache.get(key);
+    let out = "";
+
+    if (cond === "cloudy") {
+      const veil = night ? "rgba(10,18,34,.22)" : "rgba(110,136,158,.14)";
+      out += '<rect x="0" y="0" width="230" height="54" fill="' + veil + '"/>';
+      const g = mk();
+      const main = night ? "#334763" : "#e7f1f5";
+      const shade = night ? "#23334a" : "#c7dae2";
+      const hi = night ? "#465e7e" : "#f7fcff";
+      // Keep x=0..76 ultra-thin at top edge so TooToo title stays crisp
+      wxCloudBank(g, [[28, 1, 14, 2], [68, 2, 11, 2], [108, 6, 17, 4], [148, 4, 15, 3], [192, 7, 19, 4], [224, 5, 11, 3]], main, shade, hi);
+      out += '<g class="wx-clouds">' + serialize(g, null) + '</g>';
+    } else if (cond === "rain" || cond === "thunder") {
+      const isStorm = cond === "thunder";
+      const veil = night
+        ? (isStorm ? "rgba(4,8,20,.34)" : "rgba(8,14,28,.24)")
+        : (isStorm ? "rgba(38,52,74,.22)" : "rgba(70,98,126,.15)");
+      out += '<rect x="0" y="0" width="230" height="54" fill="' + veil + '"/>';
+      const cg = mk();
+      const main = night ? (isStorm ? "#1c283d" : "#283952") : (isStorm ? "#5d7189" : "#8ea4b8");
+      const shade = night ? (isStorm ? "#111929" : "#1c293d") : (isStorm ? "#455870" : "#71899e");
+      const hi = night ? (isStorm ? "#2a3b56" : "#384e6e") : (isStorm ? "#768ba3" : "#aec1d1");
+      wxCloudBank(cg, [[26, 0, 15, 2], [66, 1, 12, 2], [104, 4, 19, 4], [144, 3, 18, 4], [188, 5, 21, 4], [224, 3, 12, 3]], main, shade, hi);
+      out += '<g class="wx-clouds">' + serialize(cg, null) + '</g>';
+
+      const dropA = night ? (isStorm ? "#8fb8e6" : "#78a6d6") : (isStorm ? "#4b749e" : "#5a8ab8");
+      const dropB = night ? "#b8d6f5" : "#84b0d9";
+      const buildDrops = (offsetX, offsetY, col) => {
+        let dLeft = "", dRight = "";
+        for (let x = offsetX; x < W; x += 11) {
+          const y0 = 10 + ((x * 7 + offsetY) % 30);
+          const seg = "M" + x + " " + y0 + "h1v2h-1ZM" + (x - 1) + " " + (y0 + 2) + "h1v2h-1Z";
+          if (x < 76) dLeft += seg; else dRight += seg;
+        }
+        return '<path fill="' + col + '" opacity=".42" d="' + dLeft + '"/><path fill="' + col + '" opacity=".85" d="' + dRight + '"/>';
+      };
+      out += '<g class="wx-rain-a">' + buildDrops(6, 0, dropA) + '</g>';
+      out += '<g class="wx-rain-b">' + buildDrops(11, 17, dropB) + '</g>';
+
+      // subtle ground splashes
+      let sp = "";
+      for (let x = 14; x < W; x += 19) sp += "M" + x + " 46h1v1h-1ZM" + (x + 2) + " 45h1v1h-1Z";
+      out += '<path class="wx-splash" fill="' + dropB + '" opacity=".55" d="' + sp + '"/>';
+
+      if (isStorm) {
+        const lg = mk();
+        const bolt = [[133,8],[132,9],[131,10],[130,11],[129,12],[128,13],[129,14],[130,14],[131,14],[132,14],[133,14],[132,15],[131,16],[130,17],[129,18],[128,19],[127,20],[126,21],[127,22],[128,22],[129,22],[130,22],[129,23],[128,24],[127,25],[126,26],[125,27],[124,28],[123,29],[122,30],[121,31]];
+        for (const [bx, by] of bolt) { P(lg, bx - 1, by, "#ffd24a"); P(lg, bx + 1, by, "#ffd24a"); P(lg, bx, by, "#fff8c4"); }
+        out += '<g class="wx-bolt">' + serialize(lg, null) + '</g>';
+      }
+    } else if (cond === "snow") {
+      const veil = night ? "rgba(14,24,44,.16)" : "rgba(196,222,240,.14)";
+      out += '<rect x="0" y="0" width="230" height="54" fill="' + veil + '"/>';
+      const cg = mk();
+      const main = night ? "#3a4f6d" : "#eef6fa";
+      const shade = night ? "#283952" : "#d0e2ec";
+      wxCloudBank(cg, [[24, 0, 14, 2], [68, 1, 11, 2], [112, 4, 17, 3], [160, 3, 16, 3], [204, 5, 17, 3]], main, shade, null);
+      out += '<g class="wx-clouds">' + serialize(cg, null) + '</g>';
+
+      const flA = night ? "#eef7ff" : "#ffffff";
+      const flB = night ? "#b8d4ee" : "#dff0fa";
+      const buildFlakes = (seed, col, big) => {
+        let dL = "", dR = "";
+        for (let x = seed; x < W; x += 13) {
+          const y0 = 7 + ((x * 11 + seed * 5) % 38);
+          const sz = big && (x % 2 === 0) ? 2 : 1;
+          const seg = "M" + x + " " + y0 + "h" + sz + "v" + sz + "h-" + sz + "Z";
+          if (x < 76) dL += seg; else dR += seg;
+        }
+        return '<path fill="' + col + '" opacity=".45" d="' + dL + '"/><path fill="' + col + '" opacity=".92" d="' + dR + '"/>';
+      };
+      out += '<g class="wx-snow-a">' + buildFlakes(5, flA, true) + '</g>';
+      out += '<g class="wx-snow-b">' + buildFlakes(11, flB, false) + '</g>';
+    } else if (cond === "fog") {
+      const veil = night ? "rgba(32,48,68,.24)" : "rgba(226,236,240,.22)";
+      out += '<rect x="0" y="0" width="230" height="54" fill="' + veil + '"/>';
+      const f1 = night ? "#5c7592" : "#f4f9fa";
+      const f2 = night ? "#415975" : "#dce9ec";
+      // Horizontal layered pixel mist ribbons kept below the left TooToo title
+      out += '<g class="wx-fog-a" opacity=".55">'
+        + '<path fill="' + f1 + '" d="M0 30h88v2H0ZM106 28h92v2h-92ZM210 31h20v2h-20ZM16 40h110v2H16ZM142 39h88v2h-88Z"/>'
+        + '</g>';
+      out += '<g class="wx-fog-b" opacity=".45">'
+        + '<path fill="' + f2 + '" d="M0 35h64v2H0ZM78 34h108v2H78ZM198 36h32v2h-32ZM0 45h132v2H0ZM148 44h82v2h-82Z"/>'
+        + '</g>';
+    }
+
+    wxCache.set(key, out);
+    return out;
+  }
+
   function resolve(id) { return Object.prototype.hasOwnProperty.call(HOUSES, id) ? id : "street"; }
 
   const api = {
@@ -1275,6 +1401,17 @@
       return '<g class="day-scene" data-house="' + r + '">' + renderScene(r, false) + '</g><g class="night-scene" data-house="' + r + '">' + renderScene(r, true) + '</g>';
     },
     renderMode(id, night) { return renderScene(resolve(id), !!night); },
+    WEATHER_CONDITIONS,
+    supportsWeather,
+    normalizeWeather: normalizeCondition,
+    weatherOverlay(condition, night, id) { return weatherOverlay(condition, !!night, id); },
+    renderWeather(condition, id) {
+      const r = resolve(id);
+      if (!supportsWeather(r)) return "";
+      const c = normalizeCondition(condition);
+      if (c === "clear") return "";
+      return '<g class="day-scene" data-weather="' + c + '">' + weatherOverlay(c, false, r) + '</g><g class="night-scene" data-weather="' + c + '">' + weatherOverlay(c, true, r) + '</g>';
+    },
   };
   if (typeof module === "object" && module.exports) module.exports = api;
   global.TooTooBannerScenes = api;

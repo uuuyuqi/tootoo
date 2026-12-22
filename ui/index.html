@@ -8198,13 +8198,53 @@
   .night-scene, [data-theme="dark"] .day-scene { display:none; }
   [data-theme="dark"] .night-scene { display:inline; }
 
-  /* 简洁版：隐藏顶部像素风景与兔兔养成玩法，只保留紧凑的 TooToo 品牌栏；下方布局不变。 */
-  body.minimal-mode .mountain-banner { height:52px; }
+  /* 顶部像素天气动效（crispEdges 像素雨/雪/雷/雾） */
+  @keyframes wxRainFall {
+    0%   { transform:translate(2px, -8px); opacity:.95; }
+    100% { transform:translate(-6px, 14px); opacity:.65; }
+  }
+  @keyframes wxSnowDrift {
+    0%   { transform:translate(-1px, -6px); }
+    50%  { transform:translate(2px, 4px); }
+    100% { transform:translate(-1px, 12px); }
+  }
+  @keyframes wxBoltFlash {
+    0%, 84%, 92%, 100% { opacity:0; }
+    86%, 90% { opacity:1; }
+    88% { opacity:.35; }
+  }
+  @keyframes wxFogDrift {
+    0%, 100% { transform:translateX(0); }
+    50%      { transform:translateX(6px); }
+  }
+  #bannerWeather .wx-rain-a { animation:wxRainFall .78s linear infinite; }
+  #bannerWeather .wx-rain-b { animation:wxRainFall .62s linear -.31s infinite; }
+  #bannerWeather .wx-snow-a { animation:wxSnowDrift 3.8s ease-in-out infinite; }
+  #bannerWeather .wx-snow-b { animation:wxSnowDrift 4.9s ease-in-out -1.8s infinite; }
+  #bannerWeather .wx-bolt   { animation:wxBoltFlash 4.6s steps(2, end) infinite; }
+  #bannerWeather .wx-fog-a  { animation:wxFogDrift 9s ease-in-out infinite; }
+  #bannerWeather .wx-fog-b  { animation:wxFogDrift 12s ease-in-out -4s infinite; }
+  @media (prefers-reduced-motion: reduce) {
+    #bannerWeather .wx-rain-a, #bannerWeather .wx-rain-b,
+    #bannerWeather .wx-snow-a, #bannerWeather .wx-snow-b,
+    #bannerWeather .wx-bolt, #bannerWeather .wx-fog-a, #bannerWeather .wx-fog-b { animation:none; }
+  }
+
+  /* 简洁版：隐藏顶部像素风景与兔兔养成玩法，只保留紧凑干净的 TooToo 品牌栏；下方布局不变。 */
+  body.minimal-mode .mountain-banner {
+    height:52px;
+    background:transparent !important;
+    background-image:none !important;
+    border-radius:0;
+    border-bottom:1px solid var(--line);
+  }
+  body.minimal-mode .mountain-banner::before,
+  body.minimal-mode .mountain-banner::after { display:none !important; }
   body.minimal-mode .mountain-banner .landscape,
   body.minimal-mode .mountain-banner .level,
   body.minimal-mode .mountain-banner #xpWrap,
   body.minimal-mode .mountain-banner .bunny-speech { display:none !important; }
-  body.minimal-mode .mountain-banner .identity { margin-top:11px; }
+  body.minimal-mode .mountain-banner .identity { margin-top:12px; }
   body.minimal-mode .mountain-banner .identity h1 { font-size:22px; line-height:28px; }
 
   /* Popover 两列工具卡：奇数张末尾卡片（如 Grok Bot）不再拉通两列，保持与其它工具卡同宽。 */
@@ -8417,6 +8457,7 @@
         <path fill="var(--scene-26,#e0eeaa)" d="M73 49h2v1h-2ZM98 49h2v1h-2ZM112 49h1v1h-1ZM150 49h1v1h-1ZM200 49h2v1h-2ZM213 49h2v1h-2ZM94 51h2v1h-2ZM107 51h2v1h-2ZM196 51h2v1h-2ZM221 51h2v1h-2ZM1 53h1v1h-1ZM26 53h1v1h-1ZM39 53h1v1h-1ZM77 53h1v1h-1ZM90 53h1v1h-1ZM115 53h1v1h-1ZM204 53h1v1h-1ZM217 53h1v1h-1Z"/>
         <path class="night-sky" fill="#ffe395" d="M90 37h1v1h-1ZM118 33h1v1h-1ZM154 28h1v1h-1ZM159 38h1v1h-1ZM214 33h1v1h-1ZM224 28h1v1h-1ZM108 48h1v1h-1ZM205 50h1v1h-1Z"/>
         </g>
+        <g id="bannerWeather"></g>
       </svg>
       <button type="button" id="cabinBtn" title="TooToo 小家" aria-label="打开 TooToo 小家"></button>
       <button type="button" class="bunny-wrap" id="bunnyMascot" title="点点兔兔刷新数据" aria-label="刷新数据">
@@ -8647,6 +8688,16 @@
       <button class="dbg-mini-btn" id="dbgOpenGachaBtn">🎰 测扭蛋</button>
       <button class="dbg-mini-btn" id="dbgOpenArcadeBtn">🎮 测游戏</button>
       <button class="dbg-mini-btn" id="dbgGodModeBtn" title="无限弹药+三管极速+护盾+无敌（不覆盖真实纪录）">🔥 无双: 关</button>
+    </div>
+    <div class="dbg-inline-row" id="dbgBannerWeatherChips" style="padding-top:4px;border-top:1px dashed color-mix(in srgb, var(--amber) 35%, transparent)">
+      <span class="dbg-tag">🌦 天气:</span>
+      <button class="dbg-mini-btn on" data-bw="auto">自动</button>
+      <button class="dbg-mini-btn" data-bw="clear">晴</button>
+      <button class="dbg-mini-btn" data-bw="cloudy">多云</button>
+      <button class="dbg-mini-btn" data-bw="rain">雨</button>
+      <button class="dbg-mini-btn" data-bw="snow">雪</button>
+      <button class="dbg-mini-btn" data-bw="thunder">雷雨</button>
+      <button class="dbg-mini-btn" data-bw="fog">雾</button>
     </div>
   </div>
   <!-- TOOTOO_DEV_DEBUG_END -->
@@ -14349,18 +14400,51 @@ function projectToolMark(tool) {
 
 // ---- 顶部像素头图：跟随当前装备的小家（ui/tootoo_banner_scenes.js）----
 let bannerSceneHouse = null;
+let bannerWeatherKey = null;
+let debugBannerWeatherMock = null; // null | "clear" | "cloudy" | "rain" | "snow" | "thunder" | "fog"
+function getEffectiveBannerWeatherCondition() {
+  const api = window.TooTooBannerScenes;
+  const norm = (v) => (api && api.normalizeWeather) ? api.normalizeWeather(v) : (v || "clear");
+  if (debugBannerWeatherMock) return norm(debugBannerWeatherMock);
+  try {
+    if (typeof debugState !== "undefined" && debugState && debugState.active && typeof debugWeatherMock !== "undefined" && debugWeatherMock) {
+      return norm(debugWeatherMock);
+    }
+    const h = typeof getActiveHomeState === "function" ? getActiveHomeState() : null;
+    if (h && h.weather_override && Number(h.weather_override.expires_at) > Date.now() && h.weather_override.kind) {
+      return norm(h.weather_override.kind);
+    }
+    if (typeof localWeatherState !== "undefined" && localWeatherState) {
+      return norm(localWeatherState.condition || localWeatherState.kind || "clear");
+    }
+  } catch {}
+  return "clear";
+}
 function renderBannerScene(force = false) {
   const host = document.getElementById("bannerScene");
   const api = window.TooTooBannerScenes;
   if (!host || !api) return;
   let id = "street";
   try { id = (getActiveHomeState() || {}).house || "street"; } catch {}
-  if (!force && id === bannerSceneHouse) return;
-  bannerSceneHouse = id;
-  host.innerHTML = api.render(id);
+  const houseChanged = force || id !== bannerSceneHouse;
+  const resolvedId = api.has(id) ? id : "street";
   const svg = document.getElementById("bannerScenery");
-  if (svg) svg.dataset.house = api.has(id) ? id : "street";
-  syncBannerGroundBand(host);
+  if (houseChanged) {
+    bannerSceneHouse = id;
+    host.innerHTML = api.render(id);
+    if (svg) svg.dataset.house = resolvedId;
+    syncBannerGroundBand(host);
+  }
+  const wxHost = document.getElementById("bannerWeather");
+  if (wxHost && typeof api.renderWeather === "function") {
+    const cond = getEffectiveBannerWeatherCondition();
+    const key = resolvedId + "|" + cond;
+    if (houseChanged || key !== bannerWeatherKey) {
+      bannerWeatherKey = key;
+      wxHost.innerHTML = api.renderWeather(cond, resolvedId);
+      if (svg) svg.dataset.weather = api.supportsWeather(resolvedId) ? cond : "exempt";
+    }
+  }
 }
 
 // 宽屏下场景左侧的横幅空白：读取当前场景左边缘 x=0..3 的天空色与底部地形色，写到横幅背景变量上
@@ -25194,6 +25278,8 @@ const HOME_WEATHER_META = {
   windy:    { icon: "🍃", label: "刮风" },
   rain:     { icon: "🌧️", label: "下雨" },
   snow:     { icon: "❄️", label: "下雪" },
+  thunder:  { icon: "⛈️", label: "雷雨" },
+  fog:      { icon: "🌫️", label: "起雾" },
 };
 let localWeatherState = { ok: false, kind: "sunny", icon: "☀️", label: "晴天", temp_c: null, city: "" };
 let debugWeatherMock = null; // null | "sunny" | "cloudy" | "overcast" | "windy" | "rain" | "snow"
@@ -25235,8 +25321,9 @@ async function fetchLocalWeather(force = false) {
     const r = await fetch("/api/weather" + (force ? "?force=1" : ""));
     if (!r.ok) return;
     const j = await r.json();
-    if (j && j.kind && HOME_WEATHER_META[j.kind]) {
+    if (j && (j.condition || (j.kind && HOME_WEATHER_META[j.kind]))) {
       localWeatherState = j;
+      if (typeof renderBannerScene === "function") renderBannerScene(false);
       if (document.getElementById("homeModal")?.classList.contains("open")) {
         renderHomeStage();
       }
@@ -27273,11 +27360,21 @@ if (DEV_DEBUG_ENABLED) {
     renderHomeShop();
     playSfx("token");
   });
+  document.querySelectorAll("#dbgBannerWeatherChips button[data-bw]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const bw = btn.dataset.bw;
+      debugBannerWeatherMock = bw === "auto" ? null : bw;
+      document.querySelectorAll("#dbgBannerWeatherChips button[data-bw]").forEach(b => b.classList.toggle("on", b === btn));
+      renderBannerScene(false);
+      playSfx("token");
+    });
+  });
   document.querySelectorAll("#dbgWeatherChips button[data-w]").forEach(btn => {
     btn.addEventListener("click", () => {
       const w = btn.dataset.w;
       debugWeatherMock = w === "real" ? null : w;
       document.querySelectorAll("#dbgWeatherChips button[data-w]").forEach(b => b.classList.toggle("on", b === btn));
+      renderBannerScene(false);
       renderHomeStage();
       playSfx("token");
     });
@@ -27301,6 +27398,7 @@ postNative("getMenuBarFields");
 if (postNative("getKeepAwakeState")) document.body.classList.add("keep-awake-native");
 syncCarrotFromDisk();
 fetchLocalWeather(false);
+setInterval(() => fetchLocalWeather(false), 30 * 60 * 1000);
 fetchTelemetry(false);
 </script>
 </body>
