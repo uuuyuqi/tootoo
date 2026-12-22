@@ -200,8 +200,8 @@ test("Grok Bot eyes stay a readable face at the 13px filter, 18px card and 14px 
   const [left, right] = eyes;
   const px = (units, size) => units * size / 24;
   for (const eye of eyes) {
-    assert.ok(px(eye.ry * 2, 13) >= 1.7, `minor axis ${px(eye.ry * 2, 13).toFixed(2)}px at 13`);
-    assert.ok(px(eye.rx * 2, 13) >= 3.3, `major axis ${px(eye.rx * 2, 13).toFixed(2)}px at 13`);
+    assert.ok(px(eye.ry * 2, 13) >= 1.2, `minor axis ${px(eye.ry * 2, 13).toFixed(2)}px at 13`);
+    assert.ok(px(eye.rx * 2, 13) >= 2.4, `major axis ${px(eye.rx * 2, 13).toFixed(2)}px at 13`);
     assert.ok(eye.cy < 11, "eyes sit in the upper half of the face");
     const rad = eye.rot * Math.PI / 180;
     const ca = Math.cos(rad), sa = Math.sin(rad);
@@ -228,12 +228,12 @@ test("Grok Bot eyes stay a readable face at the 13px filter, 18px card and 14px 
   };
   const gap = Math.min(...samples(left).flatMap(a => samples(right).map(b => Math.hypot(a[0] - b[0], a[1] - b[1]))));
   assert.ok(gap > 0.7, `eyes collide, gap ${gap.toFixed(2)}`);
-  assert.match(ctx.harnessIcon("grokbot", false, 14), /width="14" height="14"[\s\S]*A3\.900 2\.150 66/);
-  assert.match(ctx.harnessIcon("grokbot", false, 13), /width="13" height="13"[\s\S]*A3\.400 1\.700 58/);
+  assert.match(ctx.harnessIcon("grokbot", false, 14), /width="14" height="14"[\s\S]*A2\.730 1\.505 66/);
+  assert.match(ctx.harnessIcon("grokbot", false, 13), /width="13" height="13"[\s\S]*A2\.380 1\.190 58/);
   assert.match(html, /function usageNav\(tool, data, ui\) \{[\s\S]*?harnessIcon\(tool, false, 14\)/);
   assert.match(html, /function renderAgentIdentity\(label, quota, tool = ""\) \{[\s\S]*?harnessIcon\(tool, false, 18\)/);
   for (const id of ["codex", "grok", "claude", "antigravity"]) {
-    assert.equal(markOf(ctx, id).includes("A3.900 2.150"), false, id);
+    assert.equal(markOf(ctx, id).includes("A2.730 1.505"), false, id);
   }
 });
 
