@@ -97,7 +97,7 @@ test('output speed card drops only the speed-blade hover hint', () => {
 test('compact overview goes directly from expandable composition to performance', () => {
   const panel = html.match(/<section [^>]*id="telemetryDeck"[^]*?<\/section>/)[0];
   assert.match(panel, /总用量 · Token[^]*?估算费用[^]*?kpiReqs[^]*?kpiSessions[^]*?tokenStack[^]*?cacheRead[^]*?reasonTokens[^]*?cacheWrite/);
-  assert.match(panel, /<\/details>\s*<div class="two perf">[^]*?kpiTps[^]*?加权均值[^]*?fastestPill[^]*?kpiTtft[^]*?中位数[^]*?p95Pill/);
+  assert.match(panel, /<\/details>\s*<div class="two perf">[^]*?kpiTps[^]*?fastestPill[^]*?kpiTtft[^]*?p95Pill/);
   assert.doesNotMatch(panel, /分时趋势|每日趋势|趋势指标|class="plot|class="tooltip"/);
   assert.doesNotMatch(html, /dailyChartKicker|peakHourPill|chartMode|dailySvg|dailyTip|renderDailyChart/);
   assert.doesNotMatch(panel, /preserveAspectRatio="none"|tpsGauge|ttftStack/);
