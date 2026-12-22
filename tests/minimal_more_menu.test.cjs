@@ -5,12 +5,11 @@ const { test } = require("node:test");
 
 const html = readFileSync(join(__dirname, "../ui/index.html"), "utf8");
 
-test("popover minimal mode puts the magnifying glass where the more button was", () => {
-  assert.match(html, /body\.popover-mode\.minimal-mode #moreMenuBtn \{\s*display: none !important;\s*\}/);
-  assert.match(html, /body\.popover-mode\.minimal-mode \.more-menu-panel\[hidden\] \{\s*display: inline-flex !important;\s*\}/);
-  assert.match(html, /function moreMenuDirectExpand\(\) \{\n  return minimalMode && document\.body\.classList\.contains\("popover-mode"\);\n\}/);
-  assert.match(html, /if \(moreMenuDirectExpand\(\)\) \{\n    moreMenuPanelEl\.hidden = false;/);
-  assert.match(html, /body\.minimal-mode:not\(\.popover-mode\) \.more-menu-wrap \{\s*display: none;\s*\}/);
+test("minimal mode keeps a direct expand button outside the hidden more menu", () => {
+  assert.match(html, /body\.minimal-mode \.more-menu-wrap \{\s*display: none;\s*\}/);
+  const row = html.slice(html.indexOf('<div class="day-actions">'), html.indexOf('id="moreMenuWrap"'));
+  assert.match(row, /class="pop-only" id="expandBtn"[^>]*aria-label="打开完整窗口"/);
+  assert.match(html, /getElementById\("expandBtn"\)\.addEventListener\("click"[^]*?postNative\("openWindow"\)/);
   assert.doesNotMatch(html, /id="patrolBtn"/);
   assert.match(html, /petCombo === 15 && typeof summonBunnyPatrol === "function"/);
 });

@@ -40,15 +40,14 @@ function scannerAccents(source) {
 
 function kit() {
   const proj = { innerHTML: "" };
-  const models = { innerHTML: "" };
   const tape = { innerHTML: "" };
   const ctx = vm.createContext({
     document: {
-      getElementById: id => ({ projList: proj, modelList: models, tapeBody: tape }[id] || null),
+      getElementById: id => ({ projList: proj, tapeBody: tape }[id] || null),
     },
     shouldAnimateCharts: false,
     isPopover: true,
-    state: { modelSort: "tokens" },
+    state: { tool: "all" },
     lastSeenCallTs: 0,
     esc: value => String(value).replace(/[&<>"']/g, ch => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -66,14 +65,12 @@ function kit() {
     slice("const TOOL_COLORS = {", "const TOOL_LABELS = {")
     + slice("const TOOL_LABELS = {", "function fmtNum(")
     + slice("const GROK_HARNESS_MARK", "function fmtCycleParts(")
-    + slice("function renderModelList(", "function renderHistogram(")
     + "let lastSeenCallTs = 0;\n"
     + slice("function renderTape(", "function projectToolMark(")
     + slice("function projectToolMark(", "// Event bindings"),
     ctx,
   );
   ctx.proj = proj;
-  ctx.models = models;
   ctx.tape = tape;
   ctx.el = proj;
   return ctx;
@@ -124,22 +121,16 @@ test("reviewed tool accents stay in sync and near-black tools keep a light dark-
   assert.match(html, /\[data-theme="dark"\][\s\S]*--devin-accent:\s*#f3f3f3/);
   assert.match(html, /function usageBrandSwatch[\s\S]*opencode", "cline", "devin"[\s\S]*#e0dedc/);
   const card = html.slice(html.indexOf("  .agent-item.agent-usage {\n    --card-face:"), html.indexOf("  .agent-item.agent-usage:hover"));
-  assert.match(card, /border:\s*1px solid color-mix\(in srgb, var\(--tool-ink\) 18%, var\(--border\)\)/);
+  assert.match(card, /border:\s*1px solid color-mix\(in srgb, var\(--tool-ink\) 17%, var\(--border\)\)/);
   assert.match(card, /background:\s*var\(--card-face\)/);
   assert.match(card, /--card-face:\s*var\(--surface\)/);
   assert.match(card, /\[data-theme="dark"\] \.agent-item\.agent-usage[\s\S]*border-color:\s*color-mix\(in srgb, var\(--tool-ink\) 22%, var\(--border\)\)/);
-  assert.match(card, /body\.popover-mode #agentCardPop \.agent-item\.agent-usage[\s\S]*--card-face:\s*var\(--surface\)/);
+  assert.match(html, /\.agent-list \{[^}]*gap:\s*10px/);
   assert.doesNotMatch(card, /radial-gradient|linear-gradient/);
   assert.doesNotMatch(card, /tone-good|tone-cost|quota-batt/);
-  const pillStart = html.indexOf("  .agent-usage .agent-share-pill {\n    font-size: 9.5px;");
-  const pill = html.slice(pillStart, html.indexOf("  .agent-usage .quota-badge {", pillStart));
-  assert.match(pill, /background:\s*color-mix\(in srgb, #fff 82%, var\(--tool-ink\)\)/);
-  assert.match(pill, /border-color:\s*color-mix\(in srgb, var\(--tool-ink\) 30%, transparent\)/);
-  assert.match(pill, /color:\s*color-mix\(in srgb, var\(--tool-ink\) 82%, #1a1a1a\)\s*!important/);
-  assert.match(pill, /\[data-theme="dark"\] \.agent-usage \.agent-share-pill[\s\S]*background:\s*color-mix\(in srgb, #1c1c22 28%, #f3f1ec\)/);
-  assert.match(pill, /border-color:\s*color-mix\(in srgb, var\(--tool-ink\) 40%, transparent\)/);
-  assert.match(pill, /color:\s*color-mix\(in srgb, var\(--tool-ink\) 55%, #111\)\s*!important/);
-  assert.doesNotMatch(pill, /var\(--tool-ink\) 11%, transparent/);
+  const share = html.match(/\.agent-usage \.agent-share-pill \{[^}]+\}/)[0];
+  assert.match(share, /background:none;\s*border:0;\s*color:var\(--sub\)/);
+  assert.doesNotMatch(html, /\[data-theme="dark"\] \.agent-usage \.agent-share-pill/);
 });
 
 test("workspace ranking rows use colored 13px harness icons instead of text tags", () => {
@@ -185,23 +176,8 @@ test("workspace ranking rows use colored 13px harness icons instead of text tags
   assert.match(unknown[0], /<circle cx="12" cy="12" r="3.25"\/>/);
 });
 
-test("model ranking and live tape use the same colored harness icons", () => {
+test("live tape and project rows use the same colored harness icons", () => {
   const ctx = kit();
-  ctx.renderModelList({
-    models: [{
-      model: "gemini-4-neon",
-      tools: ["antigravity", "opencode", "qoder"],
-      tokens: 159.23e6,
-      requests: 665,
-      cache_hit: 95,
-      cost: 58,
-      out: 1,
-      tps: 80,
-      ttft_p50: 2,
-      ttft_p95: 4,
-      perf_samples: 10,
-    }],
-  });
   ctx.renderTape({
     recent_calls: [{
       time: "12-13 18:30:44",
@@ -227,27 +203,7 @@ test("model ranking and live tape use the same colored harness icons", () => {
       tps: null,
     }],
   });
-  const modelHtml = ctx.models.innerHTML;
   const tapeHtml = ctx.tape.innerHTML;
-  assert.match(modelHtml, /gemini-4-neon/);
-  assert.match(modelHtml, /159\.23M/);
-  assert.match(modelHtml, /665 次 · 缓存 95% · \$58\.00/);
-  assert.match(modelHtml, /class="model-tools"/);
-  assert.doesNotMatch(modelHtml, /class="tag"/);
-  assert.equal(modelHtml.includes(">AGY<"), false);
-  assert.equal(modelHtml.includes(">OPENCODE<"), false);
-  assert.equal(modelHtml.includes(">QODER<"), false);
-  for (const id of ["antigravity", "opencode", "qoder"]) {
-    const chip = modelHtml.match(new RegExp(`<span class="proj-tool"[^>]*data-tool="${id}"[\\s\\S]*?<\\/span>`));
-    assert.ok(chip, id);
-    const name = labels[id];
-    assert.match(chip[0], new RegExp(`title="${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`));
-    assert.match(chip[0], new RegExp(`aria-label="${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`));
-    assert.equal(chip[0].includes(ctx.harnessIcon(id, false, 13)), true, id);
-    const color = shownColor(id);
-    assert.match(chip[0], new RegExp(`style="color:${color.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`));
-  }
-
   assert.match(tapeHtml, /class="tape-tool"/);
   assert.match(tapeHtml, /18:30:44/);
   assert.match(tapeHtml, /gpt-6\.3-astra/);
@@ -273,7 +229,7 @@ test("model ranking and live tape use the same colored harness icons", () => {
   assert.match(html, /function blankPeekMarkup\(\)/);
   assert.equal(html.split("function projectToolMark(").length, 2);
   assert.match(html, /\(p\.tools \|\| \[\]\)\.map\(projectToolMark\)/);
-  assert.match(html, /m\.tools\.map\(projectToolMark\)/);
+  assert.doesNotMatch(html, /renderModelList|modelSortTabs|模型排行/);
   assert.match(html, /class="tape-tool">\$\{projectToolMark\(c\.tool\)\}/);
   assert.doesNotMatch(html, /class="tag"/);
 });
