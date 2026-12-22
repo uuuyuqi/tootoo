@@ -13188,7 +13188,7 @@ function renderGrokBotAgent(g, q) {
       <div class="agent-stats" title="本地消息记录">
         ${val("提问",count(g?.user_messages))}
         ${val("回复",count(g?.bot_replies))}
-        ${val("回复中位",latency)}
+        ${val("中位",latency,"回复耗时中位数")}
         ${val("最近",last ? esc(last.slice(-5)) : "—",last ? "最近活跃："+last : "暂无最近活跃时间")}
       </div>
     </button>
@@ -13238,7 +13238,7 @@ function renderDroidCredits(t) {
   })() : "";
   return `<div class="quota-row droid-credit-row">
     <div class="quota-head">
-      <span class="quota-lbl" title="纯本地读取 ~/.factory/sessions，不读凭证">Factory 积分 · 已耗 ${esc(formatCredits(credits))}</span>
+      <span class="quota-lbl" title="Factory 积分 · 纯本地读取 ~/.factory/sessions，不读凭证">积分 · 已耗 ${esc(formatCredits(credits))}</span>
       ${edit}
     </div>
     ${budget}
