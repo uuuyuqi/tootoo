@@ -7,8 +7,9 @@ const assert = require('node:assert/strict');
 const html = readFileSync(join(__dirname, '../ui/index.html'), 'utf8');
 
 test('total usage shows one cache hit rate alongside input and output', () => {
-  const card = html.match(/<div class="card" data-kpi="tokens"[\s\S]+?(?=<div class="card" data-kpi="cost")/)[0];
-  assert.match(card, /class="hero-sub token-summary">\s*<span id="kpiInOut">[^<]+<\/span>\s*<span id="kpiCache">[^<]+<\/span>\s*<\/div>/);
+  const card = html.match(/<div class="hero-tokens card" data-kpi="tokens"[\s\S]+?(?=<div class="hero-cost card" data-kpi="cost")/)[0];
+  assert.match(card, /id="kpiInOut"/);
+  assert.match(html, /id="kpiCache"/);
   assert.doesNotMatch(card, /cachePill/);
   const elements = new Map();
   const document = { getElementById(id) {
@@ -21,7 +22,7 @@ test('total usage shows one cache hit rate alongside input and output', () => {
   const kpi = {tokens: 446960000, in: 24290000, out: 1170000, cr: 420210000, cache_hit: 94.5, requests: 2286, sessions: 88};
   draw({kpi});
   assert.equal(elements.get('kpiInOut').textContent, '输入24.29M · 输出1.17M');
-  assert.equal(elements.get('kpiCache').textContent, '命中率94.5%');
+  assert.equal(elements.get('kpiCache').textContent, '缓存命中 94.5%');
   assert.equal(elements.get('kpiCache').title, '缓存命中 420.21M Token');
   assert.equal(elements.get('kpiReqs').textContent, '2,286');
   assert.equal(elements.get('kpiSessions').textContent, '88');
@@ -34,7 +35,7 @@ test('total usage shows one cache hit rate alongside input and output', () => {
   draw({kpi: {...kpi, tokens: 0, cr: 0, in: 0, out: 0, cache_hit: 0}});
   assert.equal(stack.innerHTML, '');
   assert.equal(stack.title, '暂无 Token 用量构成');
-  assert.equal(elements.get('kpiCache').textContent, '命中率0%');
+  assert.equal(elements.get('kpiCache').textContent, '缓存命中 0%');
 });
 
 test('output speed card drops only the speed-blade hover hint', () => {
@@ -48,20 +49,23 @@ test('output speed card drops only the speed-blade hover hint', () => {
   assert.match(egg, /fx-speedline/);
 });
 
-test('the cost card uses its lower space for two real stats; other cards keep their charts', () => {
-  const grid = html.match(/<section class="hero-grid">[\s\S]+?<\/section>/)[0];
-  assert.equal((grid.match(/class="hero-sub\b/g) || []).length, 4);
-  assert.doesNotMatch(grid, /class="hero-sub"\s+style=/);
-  const [numeric, performance] = grid.split('<div class="card" data-kpi="tps"');
-  const [usage, cost] = numeric.split('data-kpi="cost"');
-  assert.match(usage, /class="stack-bar" id="tokenStack"/);
-  assert.doesNotMatch(cost, /stack-bar|gauge-track|costSpark/);
-  assert.match(cost, /cost-summary[^]*kpiReqs[^]*请求次数[^]*kpiSessions[^]*会话数/);
-  assert.match(html, /\.hero-grid \.cost-summary\s*\{\s*grid-row: 3 \/ 5;/);
-  assert.match(performance, /id="tpsGauge"/);
-  assert.match(performance, /id="ttftStack"/);
-  assert.match(html, /\.hero-grid \.card-head \{ grid-row: 1; \}/);
-  assert.match(html, /\.hero-grid \.hero-val \{\s+grid-row: 2;/);
-  assert.match(html, /\.hero-grid :is\(\.stack-bar, \.gauge-track\) \{ grid-row: 3; \}/);
-  assert.match(html, /\.hero-grid \.hero-sub \{ grid-row: 4; \}/);
+test('the unified overview keeps tokens, cost, cache, trend and speed together', () => {
+  const grid = html.match(/<section class="overview-hero hero-grid">[\s\S]+?<\/section>/)[0];
+  assert.match(grid, /id="kpiTokens"/);
+  assert.match(grid, /id="kpiCost"/);
+  assert.match(grid, /id="tokenStack"/);
+  assert.match(grid, /id="kpiCache"/);
+  assert.match(grid, /id="kpiReqs"/);
+  assert.match(grid, /id="kpiSessions"/);
+  assert.match(grid, /id="dailySvg"/);
+  assert.match(grid, /id="chartModeTabs"/);
+  assert.match(grid, /id="kpiTps"/);
+  assert.match(grid, /id="kpiTtft"/);
+  assert.match(grid, /id="tpsGauge"/);
+  assert.match(grid, /id="ttftStack"/);
+  assert.doesNotMatch(html, /aria-label="模型排行"/);
+  assert.match(html, /data-tab="projects"/);
+  assert.match(html, /data-tab="rhythm"/);
+  assert.match(html, /data-pop-panel="projects"/);
+  assert.doesNotMatch(html, /节律\/项目/);
 });

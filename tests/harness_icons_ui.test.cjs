@@ -234,14 +234,19 @@ test("tool cards carry a Variant A oversized harness watermark on a solid surfac
   assert.match(cardCss, /overflow:\s*hidden/);
   assert.match(cardCss, /background:\s*var\(--card-face\)/);
   assert.match(cardCss, /--card-face:\s*var\(--surface\)/);
-  assert.match(cardCss, /border:\s*1px solid color-mix\(in srgb, var\(--tool-ink\) 18%, var\(--border\)\)/);
+  assert.match(cardCss, /border:\s*1px solid color-mix\(in srgb, var\(--tool-ink\) 17%, var\(--border\)\)/);
   assert.match(cardCss, /\[data-theme="dark"\] \.agent-item\.agent-usage[\s\S]*border-color:\s*color-mix\(in srgb, var\(--tool-ink\) 22%, var\(--border\)\)/);
   assert.doesNotMatch(cardCss, /radial-gradient|linear-gradient|mask-image|fade/);
 
   const markCss = html.slice(html.indexOf("  .agent-usage-watermark {"), html.indexOf("  .agent-item.agent-usage:hover"));
   assert.match(markCss, /\.agent-usage-watermark \{[\s\S]*position:\s*absolute/);
-  assert.match(markCss, /top:\s*-40px/);
-  assert.match(markCss, /right:\s*-64px/);
+  assert.match(markCss, /top:\s*var\(--wm-top,\s*-54px\)/);
+  assert.match(markCss, /right:\s*var\(--wm-right,\s*-82px\)/);
+  assert.match(html, /\.agent-item\[data-tool="codex"\] \{ --wm-top:\s*-54px; --wm-right:\s*-87px; \}/);
+  assert.match(html, /\.agent-item\[data-tool="claude"\][\s\S]*--wm-top:\s*-60px; --wm-right:\s*-80px;/);
+  assert.match(html, /\.agent-item\[data-tool="antigravity"\][\s\S]*--wm-top:\s*-61px; --wm-right:\s*-78px;/);
+  assert.match(html, /\.agent-item\[data-tool="opencode"\] \{ --wm-top:\s*-49px; --wm-right:\s*-82px; \}/);
+  assert.match(html, /\.agent-item\[data-tool="grokbot"\][\s\S]*--wm-top:\s*-73px; --wm-right:\s*-43px;/);
   assert.match(markCss, /width:\s*var\(--tool-watermark-size\)/);
   assert.match(markCss, /height:\s*var\(--tool-watermark-size\)/);
   assert.match(cardCss, /--tool-watermark-size:\s*256px/);
