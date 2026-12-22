@@ -154,3 +154,41 @@ test("desktop wide window hides the banner and merges tabs into one workbench ba
   assert.match(html, /brand\.after\(tabs\)/);
   assert.match(html, /body\.desktop-workspace #agentList\{display:flex;flex-wrap:wrap\}/);
 });
+
+test("range switcher, tool filter and telemetry stay nested inside .day-controls and .shell", () => {
+  const VOID = new Set(["area","base","br","col","embed","hr","img","input","link","meta","source","track","wbr"]);
+  const body = html.slice(html.indexOf("<body"));
+  const stack = [];
+  const parents = {};
+  const re = /<(\/?)([a-zA-Z][\w-]*)([^>]*?)(\/?)>/g;
+  let m;
+  while ((m = re.exec(body))) {
+    const [, close, rawTag, attrs, selfClose] = m;
+    const tag = rawTag.toLowerCase();
+    if (tag === "script" || tag === "style") {
+      if (!close) {
+        const end = body.indexOf("</" + tag, re.lastIndex);
+        if (end >= 0) re.lastIndex = end;
+      }
+      continue;
+    }
+    if (VOID.has(tag) || selfClose) continue;
+    if (close) {
+      for (let i = stack.length - 1; i >= 0; i--) if (stack[i].tag === tag) { stack.length = i; break; }
+      continue;
+    }
+    const id = /\sid="([^"]+)"/.exec(attrs);
+    const cls = /\sclass="([^"]+)"/.exec(attrs);
+    const keys = [];
+    if (id) keys.push("#" + id[1]);
+    if (cls) for (const c of cls[1].split(/\s+/)) keys.push("." + c);
+    for (const k of keys) if (!(k in parents)) parents[k] = stack.flatMap(e => e.keys);
+    stack.push({ tag, keys });
+  }
+  for (const k of ["#rangeSeg", "#toolFilter", ".day-actions"]) {
+    assert.ok(parents[k] && parents[k].includes(".day-controls"), `${k} must stay inside .day-controls`);
+  }
+  for (const k of [".day-controls", "#deskToolStrip", "#telemetryDeck", "#popTabs"]) {
+    assert.ok(parents[k] && parents[k].includes(".shell"), `${k} must stay inside .shell`);
+  }
+});
