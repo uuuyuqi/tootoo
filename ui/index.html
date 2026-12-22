@@ -7832,7 +7832,7 @@
   }
   [data-theme="dark"] .shell { --bar:#45a996; --meter:#59cbb0; --sky:#1c2c42; }
   .shell > * { flex:none; min-width:0; }
-  :where(.mountain-banner,.day-controls,#popTabs,#chartModeTabs,.seg) button:not(.more-menu-item) {
+  :where(.mountain-banner,.day-controls,#popTabs,.seg) button:not(.more-menu-item) {
     appearance:none; border:0; padding:0; background:none; color:inherit; font:inherit; cursor:pointer;
   }
   .shell :is(button,summary):focus-visible { outline:2px solid var(--green); outline-offset:2px; }
@@ -7840,7 +7840,7 @@
   :is(.identity,.panel) small { font-size:11px; color:var(--sub); }
   .shell summary { display:flex; align-items:center; cursor:pointer; list-style:none; }
   .shell summary::-webkit-details-marker { display:none; }
-  .shell summary:hover, #popTabs button:hover, #chartModeTabs button:hover { color:var(--green); }
+  .shell summary:hover, #popTabs button:hover { color:var(--green); }
 
   .mountain-banner {
     height:108px; position:relative; margin:0 -16px; overflow:hidden;
@@ -7911,7 +7911,7 @@
   }
   #rangeSeg > button:hover, .seg > button:hover { color:var(--teal); }
   #rangeSeg > [data-range="all"]:hover::after { content:"⌄"; position:absolute; right:4px; font-size:9px; }
-  .day-actions, .metric-label, .caption, .heading, #chartModeTabs { display:flex; align-items:center; }
+  .day-actions, .metric-label, .caption, .heading { display:flex; align-items:center; }
   .day-actions{gap:16px;color:var(--sub);padding-right:3px}
   #toolFilter summary{gap:6px;font-weight:550;color:var(--ink)}
   #filterLabel { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:min(23vw,160px); }
@@ -7936,7 +7936,7 @@
   body.popover-mode .filter-info > :nth-child(2), body:not(.popover-mode) .filter-info > :first-child { display:none; }
   body.usage-detail-view #toolFilter { display:none; }
 
-  /* Totals, composition, trend and performance share one surface. */
+  /* Totals, composition and performance share one surface. */
   .panel{background:var(--face);box-shadow:0 0 0 1px var(--line);border-radius:14px}
   #telemetryDeck{padding:13px 15px 11px}
   .two{display:grid;grid-template-columns:1.15fr 1fr}
@@ -7963,21 +7963,13 @@
   .ledger b{color:var(--ink);margin-left:4px}
   .heading{gap:8px}
   .panel h2{font-size:14px;line-height:20px;font-weight:660;letter-spacing:-.2px}
-  .plot .heading{margin:12px 0 6px}
-  .panel .plot h2{font-size:12px;font-weight:580}
-  #peakHourPill{font-size:11px;color:var(--green);display:flex;align-items:center;gap:3px}
-  #chartModeTabs{gap:12px;margin-left:auto;color:var(--muted);font-size:11px}
-  #chartModeTabs button{cursor:pointer;position:relative;line-height:20px}
-  #chartModeTabs button.active { color:var(--green); font-weight:650; }
   .plot-area { position:relative; width:100%; height:72px; }
   .trend{width:100%;height:72px;overflow:visible;font:10.5px -apple-system,system-ui,sans-serif;fill:var(--muted)}
   .trend .gridline{stroke:var(--line);stroke-dasharray:2 3}
   .trend .bar{fill:var(--bar)}
   .trend .high,.trend g:hover .bar{fill:var(--green)}
   .trend .future{fill:var(--well)}
-  .trend .point{fill:var(--face);stroke:var(--green);stroke-width:1.5}
-  .trend .curve{fill:none;stroke:var(--bar);stroke-width:2;stroke-linejoin:round}
-  .perf{border-top:1px solid var(--line);padding-top:10px;margin-top:9px}
+  .perf{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
   .rate{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--sub)}
   .panel .rate strong{font-weight:620;font-size:17px;line-height:21px;color:var(--ink);letter-spacing:-.5px}
   .rate svg{color:var(--green)}
@@ -8439,21 +8431,6 @@
         <span>首字<b>中位数</b></span>
       </div>
     </details>
-    <div class="plot">
-      <div class="heading">
-        <h2 id="dailyChartKicker">分时趋势</h2>
-        <span id="peakHourPill"></span>
-        <div id="chartModeTabs" role="group" aria-label="趋势指标">
-          <button data-mode="tokens" class="active" aria-pressed="true">用量</button>
-          <button data-mode="tps" aria-pressed="false">速度</button>
-          <button data-mode="cost" aria-pressed="false">费用</button>
-        </div>
-      </div>
-      <div class="plot-area">
-        <svg class="trend" id="dailySvg" viewBox="0 0 398 72" height="72" role="img" aria-label="用量趋势"></svg>
-        <div class="tooltip" id="dailyTip"></div>
-      </div>
-    </div>
     <div class="two perf">
       <div data-kpi="tps">
         <div class="rate"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19a10 10 0 1 1 16 0H4ZM12 14l5-6"/><circle cx="12" cy="14" r="1"/></svg>输出速度 <strong id="kpiTps">—</strong> tok/s</div>
@@ -9536,7 +9513,6 @@ window.__onMenuBarFields = (fields, qbar) => {
 const state = {
   range: "today",
   tool: "all",
-  chartMode: "tokens",
   data: null,
   es: null,
 };
@@ -11808,7 +11784,6 @@ function renderAll(d) {
 
   renderToolChips(d);
   renderHero(d);
-  renderDailyChart(d);
   renderHistogram(d);
   renderHours(d);
   renderAgents(d);
@@ -12230,85 +12205,60 @@ function renderHero(d) {
   document.getElementById("kpiSessions").textContent = k.sessions.toLocaleString("en-US");
 }
 
-function renderDailyChart(d) {
-  const hourly = ["today", "yesterday"].includes(d.range) && d.hourly?.length === 24;
-  document.getElementById("dailyChartKicker").textContent = hourly ? "分时趋势" : "每日趋势";
-  const peak = drawTrend("daily", hourly ? d.hourly : d.daily || [], state.chartMode, hourly, d.range);
-  const metric = {tokens:"用量", tps:"速度", cost:"费用"}[state.chartMode];
-  document.getElementById("peakHourPill").textContent = peak ? `${peak} ${metric}高峰` : "";
-}
-
 // Draw in CSS pixels. Only the horizontal spacing changes when the window resizes.
-function drawTrend(id, rows, mode, hourly, range) {
-  const svg = document.getElementById(id + "Svg");
-  const tip = document.getElementById(id + "Tip");
+function drawHourBars(rows, range) {
+  const svg = document.getElementById("hourSvg");
+  const tip = document.getElementById("hourTip");
   const width = svg.clientWidth || 398;
   svg.setAttribute("viewBox", `0 0 ${width} 72`);
-  svg.setAttribute("aria-label", (hourly ? "分时" : "每日") + {tokens:"用量", tps:"输出速度", cost:"费用"}[mode]);
+  svg.setAttribute("aria-label", "分时用量");
   tip.classList.remove("show");
   if (!rows.length) {
     svg.innerHTML = '<text x="50%" y="36" text-anchor="middle">当前范围暂无数据</text>';
     return "";
   }
 
-  const values = rows.map(row => row[mode] ?? 0);
+  const values = rows.map(row => row.tokens ?? 0);
   const max = Math.max(...values);
   const peak = max > 0 ? values.indexOf(max) : -1;
   const unit = max > 0 ? 10 ** Math.floor(Math.log10(max)) : 1;
   const ceiling = max > 0 ? Math.ceil(max / unit) * unit : 1;
   const tick = v => {
     if (!v) return "0";
-    if (mode === "cost") return "$" + Number(v.toPrecision(3));
-    if (mode === "tps") return Number(v.toPrecision(3)) + "/s";
     return v < 1000 ? String(Number(v.toPrecision(3))) : fmtNum(v).replace(/\.?0+([KMB])$/, "$1");
   };
   const labels = [0, ceiling/2, ceiling].map(tick);
   const left = Math.max(28, ...labels.map(t => t.length * 6 + 4));
   const step = (width - left - 0.4) / rows.length;
   const barWidth = Math.min(34, step * 10.2 / 15.4);
-  const stride = hourly ? 4 : Math.ceil(48 / step);
-  const label = row => hourly ? String(row.hour).padStart(2, "0") : row.day.slice(5);
+  const label = row => String(row.hour).padStart(2, "0");
   const parts = labels.map((t, i) => {
     const y = 52 - i * 23;
     return `<path class="gridline" d="M${left} ${y}H${width-1}"/><text x="${left-5}" y="${y+3.5}" text-anchor="end">${t}</text>`;
   });
-  const points = [];
-  let curve = "";
-  let connected = false;
+  const bars = [];
   rows.forEach((row, i) => {
     const x = left + step * i + 0.3;
     const cx = (x + step/2).toFixed(1);
     const v = values[i];
     const h = Math.max(2, v / ceiling * 46);
     const y = (52 - h).toFixed(1);
-    const last = rows.length - 1;
-    const showTick = i === last || (i % stride === 0 && (hourly || (last-i)*step >= 38));
-    if (showTick) {
-      const tx = hourly ? cx : Math.min(width-14, Number(cx));
-      points.push(`<text x="${tx}" y="68" text-anchor="middle">${esc(label(row))}</text>`);
+    if (i % 4 === 0 || i === rows.length - 1) {
+      bars.push(`<text x="${cx}" y="68" text-anchor="middle">${esc(label(row))}</text>`);
     }
-    points.push("<g>");
-    if (mode === "tps" && row.tps != null) {
-      const cy = (52 - v / ceiling * 46).toFixed(1);
-      curve += `${connected ? "L" : "M"}${cx} ${cy}`;
-      points.push(`<circle class="point" cx="${cx}" cy="${cy}" r="${Math.min(2.6,step/3)}"/>`);
-      connected = true;
-    } else {
-      connected = false;
-      const tone = !v ? " future" : i === peak ? " high" : "";
-      points.push(`<rect class="bar${tone}" x="${(Number(cx)-barWidth/2).toFixed(2)}" y="${y}" width="${barWidth.toFixed(2)}" height="${h.toFixed(1)}" rx="${Math.min(2.7,h/2)}"/>`);
-    }
-    points.push(`<rect class="hit" data-idx="${i}" x="${x}" y="4" width="${step}" height="50" fill="transparent"/></g>`);
+    bars.push("<g>");
+    const tone = !v ? " future" : i === peak ? " high" : "";
+    bars.push(`<rect class="bar${tone}" x="${(Number(cx)-barWidth/2).toFixed(2)}" y="${y}" width="${barWidth.toFixed(2)}" height="${h.toFixed(1)}" rx="${Math.min(2.7,h/2)}"/>`);
+    bars.push(`<rect class="hit" data-idx="${i}" x="${x}" y="4" width="${step}" height="50" fill="transparent"/></g>`);
   });
-  if (curve) parts.push(`<path class="curve" d="${curve}"/>`);
-  svg.innerHTML = parts.join("") + points.join("");
+  svg.innerHTML = parts.join("") + bars.join("");
   svg.querySelectorAll(".hit").forEach(el => {
     el.addEventListener("mouseenter", e => {
       const row = rows[Number(el.dataset.idx)];
       const rect = svg.getBoundingClientRect();
       const box = el.getBoundingClientRect();
-      const time = hourly ? label(row) + ":00" : row.day;
-      const future = hourly && range === "today" && row.hour > new Date().getHours();
+      const time = label(row) + ":00";
+      const future = range === "today" && row.hour > new Date().getHours();
       tip.innerHTML = `<strong>${esc(time)}</strong><br>` + (future ? "尚未到达" :
         `用量 ${fmtNum(row.tokens)} · 请求 ${row.requests} 次 · 费用 ${fmtCost(row.cost)}<br>速度 ${row.tps != null ? row.tps + " tok/s" : "—"} · 首字 ${row.ttft_p50 != null ? row.ttft_p50 + "s" : "—"}`);
       const half = tip.offsetWidth / 2;
@@ -12318,20 +12268,15 @@ function drawTrend(id, rows, mode, hourly, range) {
     });
     el.addEventListener("mouseleave", () => tip.classList.remove("show"));
   });
-  return peak < 0 ? "" : label(rows[peak]) + (hourly ? ":00" : "");
+  return peak < 0 ? "" : label(rows[peak]) + ":00";
 }
 
 // Recompute the plot width after a resize or returning from tool details.
 if (typeof ResizeObserver !== "undefined") {
-  const plots = new ResizeObserver(entries => {
-    if (!state.data) return;
-    for (const {target, contentRect} of entries) {
-      if (!contentRect.width) continue;
-      if (target.id === "dailySvg") renderDailyChart(state.data);
-      else renderHours(state.data);
-    }
+  const hourObserver = new ResizeObserver(([entry]) => {
+    if (state.data && entry.contentRect.width) renderHours(state.data);
   });
-  document.querySelectorAll(".plot-area .trend").forEach(svg => plots.observe(svg));
+  hourObserver.observe(document.getElementById("hourSvg"));
 }
 
 function renderHistogram(d) {
@@ -12378,7 +12323,7 @@ function renderHours(d) {
   const strip = document.getElementById("periodStrip");
   const hrs = d.hourly || [];
   const total = hrs.reduce((s, h) => s + h.tokens, 0);
-  const peak = drawTrend("hour", hrs, "tokens", true, d.range);
+  const peak = drawHourBars(hrs, d.range);
   document.getElementById("hourActivePill").textContent = peak ? "本地时间 · 高峰 " + peak : "暂无数据";
   if (!total) {
     strip.innerHTML = "";
@@ -15152,20 +15097,6 @@ rangeSegEl.querySelectorAll("button").forEach(btn => {
     }
     fetchTelemetry(false);
     connectStream();
-  });
-});
-
-document.getElementById("chartModeTabs").querySelectorAll("button").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll("#chartModeTabs button").forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
-    document.querySelectorAll("#chartModeTabs button").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
-    state.chartMode = btn.dataset.mode;
-    if (state.data) {
-      shouldAnimateCharts = true;
-      renderDailyChart(state.data);
-      shouldAnimateCharts = false;
-    }
   });
 });
 
