@@ -1783,6 +1783,7 @@
     100% { transform: translateY(0) scale(1); color: inherit; }
   }
 
+  .kpi-delta-float.compact { font-size: 9px; }
   .kpi-delta-float {
     position: fixed;
     pointer-events: none;
@@ -1795,10 +1796,10 @@
     animation: kpiDeltaRise 1.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
   @keyframes kpiDeltaRise {
-    0%   { opacity: 0; transform: translate(-50%, 4px) scale(0.82); }
-    18%  { opacity: 1; transform: translate(-50%, -6px) scale(1.06); }
-    72%  { opacity: 0.95; transform: translate(-50%, -18px) scale(1); }
-    100% { opacity: 0; transform: translate(-50%, -28px) scale(0.95); }
+    0%   { opacity: 0; transform: translate(-50%, 3px) scale(0.82); }
+    18%  { opacity: 1; transform: translate(-50%, -1px) scale(1.04); }
+    72%  { opacity: 0.95; transform: translate(-50%, -4px) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -8px) scale(0.95); }
   }
 
   /* Button micro-physics */
@@ -8013,58 +8014,66 @@
     border-radius:999px; overflow:hidden; background:var(--well);
   }
   details.extra > summary #tokenStack i { min-width:4px; border-radius:999px; }
-  /* 中控大盘 v2：4 个平等指标单元（Popover 2×2，宽屏 1×4） */
+  /* 中控大盘：单行 4 列一长条（Popover 与宽屏统一） */
   #telemetryDeck{padding:0;overflow:hidden}
-  .hero4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hero4{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1.12fr) minmax(0,.96fr) minmax(0,.9fr)}
   .hero-cell{
     min-width:0;position:relative;display:grid;
-    grid-template-rows:16px 30px 5px 16px;row-gap:6px;align-content:start;
-    padding:11px 14px 11px;
+    grid-template-rows:13px 20px 4px 13px;row-gap:4px;align-content:start;
+    padding:8px 7px 7px 9px;
   }
-  .hero-cell:nth-child(2n){border-left:1px solid var(--line)}
-  .hero-cell:nth-child(n+3){border-top:1px solid var(--line)}
-  .hero-cell .metric-label{font-size:11.5px;line-height:16px;color:var(--sub);font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hero-cell + .hero-cell{border-left:1px solid var(--line)}
+  .hero-cell .metric-label{font-size:9.5px;line-height:13px;color:var(--sub);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .hero-cell .num,.hero-cell .hero-val{
-    font-size:26px;line-height:30px;font-weight:700;letter-spacing:-.9px;color:var(--ink);
+    font-size:16px;line-height:20px;font-weight:740;letter-spacing:-.5px;color:var(--ink);
     white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums;
   }
-  .hero-cell .num em{font-style:normal;font-size:.62em;margin-left:1px;letter-spacing:-.2px;font-weight:600}
+  .hero-cell .num em{font-style:normal;font-size:.66em;margin-left:1px;letter-spacing:-.1px;font-weight:640}
   .hero-cell .cost em{font-style:normal;margin:0 1px 0 0;color:var(--sub);font-size:.8em;font-weight:560}
-  .hero-cell .hero-val strong{font-weight:700}
-  .hero-cell .hero-val .unit{font-size:11px;font-weight:520;color:var(--sub);margin-left:3px;letter-spacing:0}
+  .hero-cell .hero-val strong{font-weight:740}
+  .hero-cell .hero-val .unit{font-size:8.5px;font-weight:520;color:var(--sub);margin-left:2px;letter-spacing:0}
   .hero-cell > #tokenStack,.hero-cell > .gauge-track,.hero-cell > .hero-ttft-stack{
-    display:flex;width:100%;height:5px;gap:1.5px;border-radius:3px;overflow:hidden;background:var(--well);align-self:center;
+    display:flex;width:100%;height:4px;gap:1px;border-radius:3px;overflow:hidden;background:var(--well);align-self:center;
   }
-  .hero-cell > #tokenStack i{min-width:3px;transition:width .35s ease}
+  .hero-cell > #tokenStack i{min-width:2px;transition:width .35s ease}
   .hero-cell > .gauge-track{display:block;position:relative}
   .hero-cell > .gauge-track .gauge-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,#f0a24a,var(--accent,#e0623a));transition:width .35s ease}
   .hero-cell > .hero-ttft-stack > div{transition:width .35s ease}
-  .hero-foot{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px;line-height:16px;color:var(--sub);white-space:nowrap;min-width:0}
-  .hero-foot.hit > span{color:var(--green);font-weight:600}
+  .hero-foot{display:flex;align-items:center;justify-content:flex-start;gap:3px;font-size:9px;line-height:13px;color:var(--sub);white-space:nowrap;min-width:0;overflow:hidden}
+  .hero-foot > span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hero-foot.hit > span{color:var(--green);font-weight:620}
   .hero-foot.hit b{font-weight:680;font-variant-numeric:tabular-nums}
-  .hero-cell[data-kpi="tps"] .hero-foot{color:var(--sub)}
-  .hero-cell[data-kpi="tps"] .hero-foot b, .hero-cell[data-kpi="ttft"] .hero-foot b{color:var(--ink)}
   .hero-more{
-    flex:none;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-right:-3px;
-    padding:0;border:0;border-radius:5px;background:none;color:var(--muted);cursor:pointer;transition:color .15s,background .15s;
+    margin-left:auto;
+    flex:none;display:inline-flex;align-items:center;justify-content:center;width:11px;height:13px;margin-right:-2px;
+    padding:0;border:0;border-radius:4px;background:none;color:var(--muted);cursor:pointer;transition:color .15s,background .15s;
   }
+  .hero-more svg{width:9px;height:9px}
   .hero-more:hover{color:var(--green);background:color-mix(in srgb, var(--green) 10%, transparent)}
   .hero-more svg{transition:transform .15s ease}
   .hero-more[aria-expanded="true"]{color:var(--green)}
   .hero-more[aria-expanded="true"] svg{transform:rotate(90deg)}
   .hero-slot.cost-facts{grid-row:3 / 5;display:grid;grid-template-columns:auto auto;justify-content:start;align-content:end;column-gap:0;align-self:stretch}
-  .cost-fact{display:flex;flex-direction:column;justify-content:flex-end;gap:0;min-width:0;padding-right:12px}
-  .cost-fact + .cost-fact{padding-left:12px;padding-right:0;border-left:1px solid var(--line)}
-  .cost-fact strong{font-size:13px;line-height:16px;font-weight:680;color:var(--ink);font-variant-numeric:tabular-nums}
-  .cost-fact span{font-size:10px;line-height:13px;color:var(--muted);white-space:nowrap}
-  #heroLedger{border-top:1px solid var(--line);margin:0;padding:10px 14px 11px;grid-template-columns:repeat(3,1fr)}
+  .cost-fact{display:flex;flex-direction:column;justify-content:flex-end;gap:0;min-width:0;padding-right:5px}
+  .cost-fact + .cost-fact{padding-left:5px;padding-right:0;border-left:1px solid var(--line)}
+  .cost-fact strong{font-size:10px;line-height:12px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .cost-fact span{font-size:8px;line-height:10px;color:var(--muted);white-space:nowrap}
+  #heroLedger{border-top:1px solid var(--line);margin:0;padding:9px 12px 10px;grid-template-columns:repeat(3,1fr)}
   #heroLedger[hidden],#telemetryDeck #kpiInOut[hidden]{display:none !important}
   @media (min-width:660px){
     body:not(.popover-mode) .hero4{grid-template-columns:repeat(4,minmax(0,1fr))}
-    body:not(.popover-mode) .hero-cell:nth-child(n+3){border-top:0}
-    body:not(.popover-mode) .hero-cell + .hero-cell{border-left:1px solid var(--line)}
-    body:not(.popover-mode) .hero-cell{padding:13px 16px 13px;grid-template-rows:17px 34px 5px 17px}
-    body:not(.popover-mode) .hero-cell .num,body:not(.popover-mode) .hero-cell .hero-val{font-size:28px;line-height:34px}
+    body:not(.popover-mode) .hero-cell{padding:13px 16px 13px;grid-template-rows:17px 34px 5px 17px;row-gap:7px}
+    body:not(.popover-mode) .hero-cell .metric-label{font-size:11.5px;line-height:17px}
+    body:not(.popover-mode) .hero-cell .num,body:not(.popover-mode) .hero-cell .hero-val{font-size:28px;line-height:34px;letter-spacing:-.9px}
+    body:not(.popover-mode) .hero-cell .hero-val .unit{font-size:11px;margin-left:3px}
+    body:not(.popover-mode) .hero-cell > #tokenStack,body:not(.popover-mode) .hero-cell > .gauge-track,body:not(.popover-mode) .hero-cell > .hero-ttft-stack{height:5px;gap:1.5px}
+    body:not(.popover-mode) .hero-foot{font-size:11px;line-height:17px}
+    body:not(.popover-mode) .hero-more{width:16px;height:16px}
+    body:not(.popover-mode) .hero-more svg{width:11px;height:11px}
+    body:not(.popover-mode) .cost-fact{padding-right:12px}
+    body:not(.popover-mode) .cost-fact + .cost-fact{padding-left:12px}
+    body:not(.popover-mode) .cost-fact strong{font-size:13px;line-height:16px}
+    body:not(.popover-mode) .cost-fact span{font-size:10px;line-height:13px}
   }
   .ledger{display:grid;grid-template-columns:repeat(3,1fr);font-size:11px;color:var(--sub);gap:6px;padding:10px 0 2px}
   .ledger b{color:var(--ink);margin-left:4px}
@@ -8628,7 +8637,7 @@
   <section class="telemetry-deck panel" id="telemetryDeck" aria-label="用量概览">
     <div class="hero4">
       <div class="hero-cell" data-kpi="tokens" title="双击触发算力洪流并同步最新用量">
-        <div class="metric-label">总用量 · Token</div>
+        <div class="metric-label">总用量</div>
         <div class="num" id="kpiTokens">—</div>
         <div class="caption" id="kpiInOut" hidden>输入 —<i></i>输出 —</div>
         <span id="tokenStack" role="img" aria-label="暂无 Token 用量构成"></span>
@@ -11725,6 +11734,16 @@ brandLogoEl.addEventListener("click", triggerLogoWave);
 
 // Live token arrival micro-celebration (+XXK floating badge + feed orb to bunny)
 let prevLiveTodayTokens = null;
+function measureMetricTextRight(el, rect) {
+  try {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const rr = range.getBoundingClientRect();
+    if (rr && rr.width > 0) return rr.right;
+  } catch (_) {}
+  return rect.left + Math.min(rect.width, 96);
+}
+
 function triggerLiveTokenFeed(delta) {
   // Never leak background dashboard token floaters/orbs over an open modal!
   if (document.querySelector(".evo-backdrop.open")) return;
@@ -11738,9 +11757,35 @@ function triggerLiveTokenFeed(delta) {
     const tag = document.createElement("div");
     tag.className = "kpi-delta-float";
     tag.textContent = `+${fmtNum(delta)}`;
-    tag.style.left = (kr.left + Math.min(kr.width, 96)) + "px";
-    tag.style.top = (kr.top + 2) + "px";
+    const textRight = measureMetricTextRight(kpiEl, kr);
+    const cell = kpiEl.closest(".hero-cell") || kpiEl.parentElement;
+    const cr = cell ? cell.getBoundingClientRect() : kr;
     document.body.appendChild(tag);
+    const tagW = Math.ceil(tag.offsetWidth) || 44; // offsetWidth 不受入场缩放动画影响
+    const rightLimit = cr.right - 5;
+    if (textRight + 4 + tagW <= rightLimit) {
+      // 数字右侧有空位：与数字同一行，贴在数字右边
+      tag.style.left = (textRight + 4 + tagW / 2) + "px";
+      tag.style.top = (kr.top + kr.height / 2 - 7) + "px";
+    } else {
+      // 窄列放不下：改放在「总用量」标题右侧的空白处，仍限制在本格内
+      const label = cell ? cell.querySelector(".metric-label") : null;
+      const lr = label ? label.getBoundingClientRect() : null;
+      let labelRight = lr ? lr.left : kr.left;
+      if (label) {
+        try { const rg = document.createRange(); rg.selectNodeContents(label); const t = rg.getBoundingClientRect(); if (t.width > 0) labelRight = t.right; } catch (_) {}
+      }
+      let left = labelRight + 3 + tagW / 2;
+      if (left + tagW / 2 > rightLimit) {
+        tag.classList.add("compact");
+        const w2 = Math.ceil(tag.offsetWidth) || tagW;
+        left = Math.min(left, rightLimit - w2 / 2);
+        left = Math.max(left, labelRight + 3 + w2 / 2);
+      }
+      tag.style.left = left + "px";
+      tag.style.top = ((lr ? lr.top + lr.height / 2 : kr.top - 8) - 7) + "px";
+      tag.classList.add("on-label-row");
+    }
     setTimeout(() => tag.remove(), 1300);
   }
 
@@ -12419,7 +12464,7 @@ function renderHero(d) {
   animateMetric("kpiTps", k.tps, v => v.toFixed(1));
   document.getElementById("kpiPerfSamples").textContent = k.perf_samples?.toLocaleString("en-US") ?? "—";
   document.getElementById("fastestPill").textContent = k.fastest_model?.tps != null
-    ? `峰值 ${k.fastest_model.tps.toFixed(1)} tok/s`
+    ? `峰值 ${k.fastest_model.tps.toFixed(1)}/s`
     : "暂无样本";
   document.getElementById("fastestPill").title = k.fastest_model?.model || "";
   const tpsGauge = document.getElementById("tpsGauge");
