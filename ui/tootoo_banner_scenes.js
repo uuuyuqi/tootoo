@@ -2271,7 +2271,7 @@
   WALLPAPER_ART["street"] = { num: 1, render: (function () {
     /* ============================================================================
      * TooToo 小家像素壁纸 · #01 露宿马路边（400x96 网格）
-     * 主角：铺在人行道路沿边的旧报纸小窝（叠铺的旧报纸 + 斜靠石墩的三角形报纸小棚）
+     * 主角：露天平铺在人行道路沿边的旧报纸铺盖（多层错落叠铺的报纸 + 压角红砖与石子）
      * ========================================================================== */
     "use strict";
 
@@ -2799,152 +2799,212 @@
       }
     }
 
+
+    // ---------------------------------------------------------------- flat newspaper bedding (露天铺在地上的报纸)
+    function span(y, y0, y1, a0, a1, b0, b1) { const t = y1 === y0 ? 0 : (y - y0) / (y1 - y0); return [Math.round(a0 + (b0 - a0) * t), Math.round(a1 + (b1 - a1) * t)]; }
+
+    // A sheet lying flat, drawn in the same soft style as the original front spread:
+    // light far edge, soft body, slightly darker near edge with page thickness and a contact shadow.
+    // s = [y0, l0, r0, y1, l1, r1]; o: tone, fold, mast, head, photo, colW, curlTL, curlTR, curlBL, curlBR
+    function flatPaper(g, C, s, o = {}) {
+      const [y0, l0, r0, y1, l1, r1] = s;
+      const tone = o.tone || C.paper;
+      const h = y1 - y0 + 1;
+      const rows = [];
+      for (let y = y0; y <= y1; y++) rows.push(span(y, y0, y1, l0, r0, l1, r1));
+      // body
+      for (let i = 0; i < rows.length; i++) {
+        const y = y0 + i, [xl, xr] = rows[i];
+        HL(g, xl, xr, y, i === 0 ? C.paperHi : tone);
+      }
+      // soft side shading: lit left edge, shaded right edge
+      for (let i = 1; i < rows.length; i++) { P(g, rows[i][0], y0 + i, mix(tone, C.paperHi, 0.4)); P(g, rows[i][1], y0 + i, C.paperMid); }
+      // near edge: page thickness
+      { const [xl, xr] = rows[rows.length - 1]; HL(g, xl, xr, y1, C.paperMid); if (h >= 5) HL(g, xl + 1, xr - 1, y1, mix(C.paperMid, C.paperLo, 0.5)); }
+      // contact shadow
+      if (o.shadow !== false) {
+        const [xl, xr] = rows[rows.length - 1];
+        HL(g, xl + 1, xr + 1, y1 + 1, C.shadow);
+        for (let i = 1; i < rows.length; i++) if (o.rshadow !== false) P(g, rows[i][1] + 1, y0 + i + (i === rows.length - 1 ? 0 : 0), mix(C.shadow, G(g, rows[i][1] + 1, y0 + i) || C.shadow, 0.35));
+      }
+      const foldAt = (i) => { const [xl, xr] = rows[i]; return Math.round(xl + (xr - xl) * o.fold); };
+
+      // ---- print
+      let bodyTop;
+      if (o.head && h >= 9) {
+        // masthead plate with pixel letters on the left page, headline bars on the right page
+        const y = y0 + 1;
+        const i = 1, [xl] = rows[i];
+        const plateR = o.fold !== undefined ? foldAt(i) - 2 : rows[i][1] - 2;
+        R(g, xl + 2, y, plateR - xl - 1, 2, C.ink);
+        text(g, o.head, xl + 3, y, C.paperHi, 1);
+        if (o.fold !== undefined) {
+          const fx = foldAt(1), b = rows[1][1];
+          HL(g, fx + 3, b - 3, y0 + 1, C.ink); HL(g, fx + 3, b - 3 - Math.round((b - fx) * 0.25), y0 + 2, C.ink2);
+        }
+        bodyTop = y0 + 4;
+      } else if (o.mast) {
+        const y = y0 + 1, i = 1, [xl, xr] = rows[i];
+        if (o.fold !== undefined) { const fx = foldAt(i); HL(g, xl + 2, fx - 2, y, C.ink); HL(g, fx + 2, xr - 2, y, C.ink2); }
+        else HL(g, xl + 2, xr - 2, y, C.ink);
+        if (h >= 5) { const j = 2; const [a, b] = rows[j]; HL(g, a + 2, b - 2, y0 + j, C.ink3); }
+        bodyTop = y0 + 3;
+      } else bodyTop = y0 + 1;
+      const bot = y1 - 1;
+      const colW = o.colW || 4;
+      let photoBottom = -1, photoR = -1, photoL = -1;
+      for (let y = bodyTop; y <= bot; y++) {
+        const i = y - y0, [xl, xr] = rows[i];
+        const L = xl + 2, Rt = xr - 2;
+        const fx = o.fold !== undefined ? foldAt(i) : null;
+        let pA = -1, pB = -1;
+        if (o.photo) {
+          const pw = o.fold !== undefined ? 8 : 6;
+          if (y <= bot - 1 || bot - bodyTop < 3) { pA = L; pB = Math.min(L + pw, Rt); photoBottom = y; photoR = pB; photoL = L; }
+        }
+        for (let x = L; x <= Rt; x++) {
+          if (fx !== null && (x === fx || x === fx + 1)) continue;
+          if (x >= pA && x <= pB) {
+            const k = y - bodyTop;
+            P(g, x, y, (k === 0 && x === pA + 1) || (k === 0 && x === pA + 2) || (k === 2 && x >= pB - 2 && x <= pB - 1) ? C.photoHi : C.photo);
+            continue;
+          }
+          const rel = fx !== null && x > fx ? x - fx - 2 : x - L;
+          if (rel % (colW + 1) === colW) continue;
+          if ((x * 7 + y * 5) % 11 === 0) continue;
+          P(g, x, y, (x * 5 + y * 3) % 4 === 0 ? C.ink3 : C.ink2);
+        }
+      }
+      if (o.photo && photoBottom >= 0 && photoBottom + 1 <= y1 - 1) HL(g, photoL, photoR, photoBottom + 1, C.ink3);
+      // centre fold crease
+      if (o.fold !== undefined) {
+        for (let i = 0; i < rows.length; i++) { const fx = foldAt(i); P(g, fx, y0 + i, C.paperLo); P(g, fx + 1, y0 + i, C.paperHi); }
+      }
+      // wind-lifted corners
+      const [tl, tr] = rows[0], [bl, br] = rows[rows.length - 1];
+      if (o.curlTR) { P(g, tr, y0, C.paperMid); P(g, tr - 1, y0 - 1, C.paperHi); P(g, tr, y0 - 1, C.paperHi); P(g, tr - 2, y0 - 1, C.paper); P(g, tr + 1, y0, C.paperLo); }
+      if (o.curlTL) { P(g, tl, y0, C.paperMid); P(g, tl, y0 - 1, C.paperHi); P(g, tl + 1, y0 - 1, C.paperHi); P(g, tl + 2, y0 - 1, C.paper); }
+      if (o.curlBR) { P(g, br, y1, C.paperHi); P(g, br - 1, y1, C.paperMid); P(g, br + 1, y1 - 1, C.paperHi); }
+      if (o.curlBL) { P(g, bl, y1, C.paperHi); P(g, bl + 1, y1, C.paperMid); P(g, bl - 1, y1 - 1, C.paperHi); }
+    }
+
+    // folded newspaper lying flat: half-folded section with stacked page edges
+    function foldedPaper(g, C, x, y, w, h, o = {}) {
+      R(g, x + 1, y + h, w + 1, 1, mix(C.shadow, C.paperLo, 0.25)); VL(g, x + w, y + 1, y + h - 1, mix(C.shadow, C.paperLo, 0.25));
+      R(g, x, y, w, h, C.paperHi);
+      HL(g, x, x + w - 1, y, mix(C.paperHi, "#ffffff", 0.0));
+      HL(g, x, x + w - 1, y + h - 1, C.paperMid);
+      if (h >= 4) HL(g, x + 1, x + w - 2, y + h - 2, C.paperLo);
+      VL(g, x + w - 1, y, y + h - 1, C.paperLo);
+      VL(g, x, y, y + h - 1, C.paperMid); VL(g, x + 1, y + 1, y + h - 2, C.paper);
+      R(g, x + 3, y + 1, Math.min(11, w - 10), 1, C.ink);
+      if (h >= 4) for (let xx = x + 3; xx < x + w - 2; xx++) { if (xx >= x + w - 8) P(g, xx, y + 2, (xx === x + w - 7) ? C.photoHi : C.photo); else if ((xx - x) % 5 !== 0) P(g, xx, y + 2, (xx + y) % 3 ? C.ink2 : C.ink3); }
+      if (o.curl) { P(g, x + w - 1, y, C.paperMid); P(g, x + w - 1, y - 1, C.paperHi); P(g, x + w - 2, y - 1, C.paper); }
+    }
+
+    function redBrick(g, n, C, x, y) {
+      const b = n ? "#7a3c31" : "#b04a36", bh = n ? "#9a5444" : "#d06a4e", bl = n ? "#52261f" : "#7e3226", bd = n ? "#3e1c18" : "#5e241c";
+      R(g, x + 1, y + 4, 11, 1, C.shadow); VL(g, x + 11, y + 1, y + 3, C.shadow);
+      R(g, x, y, 11, 4, b);
+      HL(g, x, x + 10, y, bh); P(g, x, y + 1, bh);
+      HL(g, x, x + 10, y + 3, bl); VL(g, x + 10, y + 1, y + 3, bl);
+      R(g, x + 2, y + 1, 2, 1, bd); R(g, x + 6, y + 1, 2, 1, bd);
+      P(g, x + 9, y, mix(bh, "#ffffff", n ? 0.1 : 0.3)); P(g, x, y + 3, mix(bl, C.walk, 0.4)); P(g, x + 5, y + 2, mix(b, bh, 0.4));
+    }
+
+    function pebble(g, n, C, x, y) {
+      const s = n ? "#5a5e66" : "#9a958a", sh = n ? "#7a7f88" : "#c2bdb1", sl = n ? "#3a3e46" : "#6e6a60";
+      R(g, x + 1, y + 3, 6, 1, C.shadow);
+      R(g, x + 1, y, 4, 1, sh); R(g, x, y + 1, 6, 1, s); R(g, x, y + 2, 6, 1, sl);
+      P(g, x + 1, y + 1, sh); P(g, x + 5, y + 1, sl);
+    }
+
+    function paperCup(g, n, C, x, base) {
+      // empty paper cup lying on its side, mouth toward the left
+      const cup = n ? "#bdb39a" : "#f1ebdc", cupHi = n ? "#d8cfb6" : "#fffaf0", cupLo = n ? "#867d68" : "#cfc6b0";
+      const band = n ? "#7a3a30" : "#c4563f", inside = n ? "#4a4336" : "#b9ae96";
+      R(g, x + 1, base + 1, 9, 1, C.shadow);
+      R(g, x + 1, base - 4, 8, 5, cup);
+      HL(g, x + 1, x + 8, base - 4, cupHi);
+      HL(g, x + 2, x + 8, base, cupLo);
+      R(g, x + 8, base - 3, 1, 3, cupLo);
+      VL(g, x + 5, base - 4, base, band); P(g, x + 5, base - 4, mix(band, "#ffffff", 0.25));
+      VL(g, x, base - 3, base - 1, cupHi); P(g, x + 1, base - 4, cupHi); P(g, x + 1, base, cupLo);
+      VL(g, x + 1, base - 3, base - 1, inside); P(g, x + 2, base - 2, mix(inside, cupLo, 0.5));
+    }
+
+    function paperBall(g, C, x, y) {
+      R(g, x + 1, y + 4, 5, 1, C.shadow);
+      R(g, x + 1, y, 3, 1, C.paperHi); R(g, x, y + 1, 5, 2, C.paper); R(g, x + 1, y + 3, 3, 1, C.paperMid);
+      P(g, x + 1, y + 1, C.paperHi); P(g, x + 3, y + 1, C.paperMid); P(g, x + 2, y + 2, C.paperLo); P(g, x + 4, y + 2, C.paperMid); P(g, x, y + 2, C.paperMid);
+    }
+
     function drawNest(g, front, n, C) {
-      // ================= low stone bollard 路沿石墩 (x 330..338), behind the tent's right foot =================
+      // ================= low stone bollard 路沿石墩 (x 330..338) =================
       const bx0 = 330, bx1 = 338;
       R(g, bx0, 60, bx1 - bx0 + 1, 16, C.stone);
-      // rounded cap
       R(g, bx0 + 1, 57, bx1 - bx0 - 1, 1, C.stoneHi); R(g, bx0, 58, bx1 - bx0 + 1, 2, C.stone);
       HL(g, bx0 + 1, bx1 - 2, 57, C.stoneHi); HL(g, bx0, bx1 - 1, 58, C.stoneHi); P(g, bx0, 59, C.stoneHi);
       VL(g, bx0, 59, 75, C.stoneHi); VL(g, bx0 + 1, 60, 73, mix(C.stone, C.stoneHi, 0.5));
       VL(g, bx1, 59, 75, C.stoneLo); VL(g, bx1 - 1, 60, 74, mix(C.stone, C.stoneLo, 0.5));
       P(g, bx1, 58, C.stoneLo);
-      // iron band
       R(g, bx0, 63, bx1 - bx0 + 1, 1, C.stoneDk); P(g, bx0, 63, mix(C.stoneDk, C.stoneHi, 0.4));
-      // base plinth
       R(g, bx0 - 1, 73, bx1 - bx0 + 3, 3, C.stoneLo); HL(g, bx0 - 1, bx1 + 1, 73, C.stone);
       P(g, bx0 + 4, 67, C.stoneLo); P(g, bx0 + 6, 70, C.stoneLo); P(g, bx0 + 3, 70, C.stoneHi);
       R(g, bx0 - 2, 76, bx1 - bx0 + 5, 1, C.shadow);
 
-      // ================= A-frame newspaper tent, front view, ridge resting against the bollard =================
-      R(g, 280, 76, 62, 1, C.shadow);
-      const AP = [311, 52];
-      // left roof plane
-      poly(g, [AP, [283, 75], [296, 75]], C.paper);
-      // right roof plane
-      poly(g, [AP, [326, 75], [339, 75]], C.paperMid);
-      // shading bands
-      for (let y = 53; y <= 75; y++) {
-        const t = (y - 52) / 23;
-        const ll = Math.round(311 - 28 * t), lr = Math.round(311 - 15 * t);
-        const rl = Math.round(311 + 15 * t), rr = Math.round(311 + 28 * t);
-        P(g, ll, y, C.paperHi); P(g, ll + 1, y, C.paperHi);
-        if (y > 71) { HL(g, ll + 2, lr, y, C.paperMid); }
-        P(g, rr, y, C.paperLo); P(g, rr - 1, y, C.paperLo);
-        if (y < 57) { HL(g, rl, rr - 2, y, C.paper); }
-      }
-      // ridge highlight
-      R(g, 309, 51, 5, 1, C.paperHi); R(g, 310, 52, 3, 1, C.paperHi);
-      // curled ridge tip lifting in the breeze
-      P(g, 308, 50, C.paperHi); P(g, 307, 49, C.paper); P(g, 306, 49, C.paperHi); P(g, 307, 50, C.paperMid);
-      // overlapping sheet seam on the right roof
-      for (let y = 58; y <= 72; y += 1) { const t = (y - 52) / 23; if (y % 7 === 2) P(g, Math.round(311 + 21 * t), y, C.paperLo); }
-      // ---- left roof print: masthead + columns following the slope
-      for (let y = 58; y <= 73; y++) {
-        const t = (y - 52) / 23;
-        const ll = Math.round(311 - 28 * t), lr = Math.round(311 - 15 * t);
-        const k = y - 58;
-        if (k <= 1) { HL(g, ll + 2, lr - 1, y, C.ink); continue; }
-        if (k === 2) { HL(g, ll + 2, lr - 1, y, C.ink3); continue; }
-        if ((k - 3) % 2 === 1) continue;
-        for (let xx = ll + 2; xx <= lr - 1; xx++) {
-          if ((xx - ll) % 4 === 0) continue;
-          P(g, xx, y, (xx * 5 + y * 3) % 4 === 0 ? C.ink3 : C.ink2);
-        }
-      }
-      // small photo on left roof lower
-      { const y = 66, t = (y - 52) / 23; const ll = Math.round(311 - 28 * t); R(g, ll + 3, y, 5, 4, C.photo); P(g, ll + 4, y, C.photoHi); P(g, ll + 6, y + 3, C.photoHi); }
-      // ---- right roof print
-      for (let y = 58; y <= 73; y++) {
-        const t = (y - 52) / 23;
-        const rl = Math.round(311 + 15 * t), rr = Math.round(311 + 28 * t);
-        const k = y - 58;
-        if (k <= 1) { HL(g, rl + 1, rr - 2, y, C.ink2); continue; }
-        if ((k - 2) % 2 === 1) continue;
-        for (let xx = rl + 1; xx <= rr - 2; xx++) {
-          if ((xx - rl) % 4 == 3) continue;
-          P(g, xx, y, (xx * 3 + y) % 4 === 0 ? C.ink3 : C.ink2);
-        }
-      }
-      // ---- front gable triangle: paper face with big masthead, and the dark arched entrance
-      poly(g, [[311, 53], [297, 75], [325, 75]], C.paperHi);
-      // gable shading at edges
-      for (let y = 54; y <= 75; y++) { const t = (y - 52) / 23; P(g, Math.round(311 - 14 * t) + 0, y, C.paperMid); P(g, Math.round(311 + 14 * t), y, C.paperMid); }
-      HL(g, 297, 325, 75, C.paperLo);
-      text(g, "TODAY", 302, 58, C.ink);
-      HL(g, 301, 321, 63, C.ink2);
-      // entrance: arched doorway
-      const doorIn = n ? "#2b2419" : "#5b4d3a";
-      const doorIn2 = n ? "#3d3222" : "#6f604a";
-      for (let y = 65; y <= 74; y++) {
-        let hw = 5;
-        if (y === 65) hw = 2; else if (y === 66) hw = 4;
-        HL(g, 311 - hw, 311 + hw, y, doorIn);
-        if (y >= 67) HL(g, 311 - hw + 1, 311 + hw - 1, y, doorIn2);
-      }
-      // bedding inside the entrance
-      R(g, 306, 73, 11, 2, n ? "#8f7f5e" : "#d6c9a6");
-      R(g, 307, 73, 4, 1, n ? "#a8976f" : "#e8dcbc");
-      if (n) { R(g, 312, 72, 3, 2, "#d9a452"); P(g, 313, 71, "#f0c36a"); }
-      // doorway paper frame fold
-      for (let y = 65; y <= 74; y++) { let hw = y === 65 ? 2 : y === 66 ? 4 : 5; P(g, 311 - hw - 1, y, C.paperMid); P(g, 311 + hw + 1, y, C.paperMid); }
-      HL(g, 308, 314, 64, C.paperMid);
-      // little columns beside the door on gable
-      for (let y = 66; y <= 72; y += 2) { R(g, 299, y, 4, 1, C.ink3); R(g, 319, y, 4, 1, C.ink3); }
-      // eave curl at left foot
-      P(g, 282, 74, C.paperHi); P(g, 281, 73, C.paper); P(g, 282, 73, C.paperMid);
+      // ================= newspapers laid flat on the pavement, open air (back to front) =================
+      // back-left: a yellowed sheet lying further back, peeking out behind the spread
+      flatPaper(g, C, [64, 244, 282, 70, 242, 283], { tone: C.paper, fold: 0.5, mast: true, colW: 3, curlTL: true, curlTR: true });
 
-      // ================= open broadsheet spread on the pavement in front =================
-      // trapezoid in slight perspective: far edge y=70 (x 238..300), near edge y=79 (x 234..304)
-      const fy0 = 70, fy1 = 79;
+      // ---- main open broadsheet spread lying flat in front (same drawing as the original front spread, lifted onto the pavement)
+      const fy0 = 66, fy1 = 75;
       for (let y = fy0; y <= fy1; y++) {
         const t = (y - fy0) / (fy1 - fy0);
         const xl = Math.round(238 - 4 * t), xr = Math.round(300 + 4 * t);
         HL(g, xl, xr, y, y === fy0 ? C.paperHi : C.paper);
       }
-      // near edge thickness
-      HL(g, 233, 305, fy1, C.paperMid); HL(g, 233, 305, fy1 + 1 > 95 ? 95 : fy1, C.paperLo);
-      R(g, 234, 80, 72, 1, C.shadow);
-      // centre fold
-      for (let y = fy0; y <= fy1; y++) { const t = (y - fy0) / (fy1 - fy0); const fx = Math.round(269 + 0 * t); VL(g, fx, y, y, C.paperLo); P(g, fx + 1, y, C.paperHi); }
+      HL(g, 233, 305, fy1, C.paperMid);
+      R(g, 234, 76, 72, 1, C.shadow);
+      for (let y = fy0; y <= fy1; y++) { VL(g, 269, y, y, C.paperLo); P(g, 270, y, C.paperHi); }
       // left page masthead
-      R(g, 240, 71, 26, 2, C.ink);
-      text(g, "NEWS", 241, 71, C.paperHi, 1);
+      R(g, 240, 67, 26, 2, C.ink);
+      text(g, "NEWS", 241, 67, C.paperHi, 1);
       // left page photo
-      R(g, 240, 74, 9, 4, C.photo); R(g, 241, 74, 3, 1, C.photoHi); P(g, 243, 77, C.photoHi); P(g, 246, 76, C.photoHi);
-      R(g, 239, 78, 10, 1, C.ink3);
+      R(g, 240, 70, 9, 4, C.photo); R(g, 241, 70, 3, 1, C.photoHi); P(g, 243, 73, C.photoHi); P(g, 246, 72, C.photoHi);
+      R(g, 239, 74, 10, 1, C.ink3);
       // left page columns
-      for (const cx of [251, 256, 261]) for (let y = 74; y <= 78; y++) for (let k = 0; k < 4; k++) if (!(y === 76 && k === 3)) P(g, cx + k, y, (cx + k + y) % 3 === 0 ? C.ink3 : C.ink2);
+      for (const cx of [251, 256, 261]) for (let y = 70; y <= 74; y++) for (let k = 0; k < 4; k++) if (!(y === 72 && k === 3)) P(g, cx + k, y, (cx + k + y) % 3 === 0 ? C.ink3 : C.ink2);
       // right page headline
-      R(g, 272, 71, 20, 1, C.ink); R(g, 294, 71, 7, 1, C.ink2);
-      R(g, 272, 72, 12, 1, C.ink2);
-      for (const cx of [272, 278, 284, 290, 296]) for (let y = 74; y <= 78; y++) for (let k = 0; k < 4; k++) { if (cx + k > 302) continue; if (y === 76 && k === 0) continue; P(g, cx + k, y, (cx + k * 2 + y) % 3 === 0 ? C.ink3 : C.ink2); }
-      // curled corners
-      P(g, 238, 70, C.paperMid); R(g, 236, 69, 3, 1, C.paperHi); P(g, 237, 70, C.paperLo);
-      P(g, 300, 70, C.paperMid); R(g, 300, 69, 3, 1, C.paperHi); P(g, 301, 70, C.paperLo);
-      P(g, 233, 79, C.paperHi); P(g, 234, 78, C.paperMid);
-      P(g, 305, 79, C.paperHi); P(g, 304, 78, C.paperMid);
+      R(g, 272, 67, 20, 1, C.ink); R(g, 294, 67, 7, 1, C.ink2);
+      R(g, 272, 68, 12, 1, C.ink2);
+      for (const cx of [272, 278, 284, 290, 296]) for (let y = 70; y <= 74; y++) for (let k = 0; k < 4; k++) { if (cx + k > 302) continue; if (y === 72 && k === 0) continue; P(g, cx + k, y, (cx + k * 2 + y) % 3 === 0 ? C.ink3 : C.ink2); }
+      // curled corners lifted by the breeze
+      P(g, 238, 66, C.paperMid); R(g, 236, 65, 3, 1, C.paperHi); P(g, 237, 66, C.paperLo);
+      P(g, 300, 66, C.paperMid); R(g, 300, 65, 3, 1, C.paperHi); P(g, 301, 66, C.paperLo);
+      P(g, 233, 75, C.paperHi); P(g, 234, 74, C.paperMid);
+      P(g, 305, 75, C.paperHi); P(g, 304, 74, C.paperMid);
 
-      // ================= folded newspaper on top of the spread =================
-      R(g, 246, 69, 30, 1, mix(C.paperLo, C.shadow, 0.3));
-      R(g, 245, 65, 30, 4, C.paperHi);
-      HL(g, 245, 274, 68, C.paperMid);
-      VL(g, 274, 65, 68, C.paperLo); P(g, 273, 66, C.paperLo);
-      R(g, 247, 66, 11, 1, C.ink);
-      for (let xx = 247; xx < 258; xx++) P(g, xx, 67, xx % 3 ? C.ink2 : C.ink3);
-      R(g, 260, 66, 5, 2, C.photo); P(g, 261, 66, C.photoHi);
-      for (let xx = 267; xx < 273; xx++) { P(g, xx, 66, C.ink2); P(g, xx, 67, xx % 2 ? C.ink3 : C.ink2); }
+      // ================= folded newspaper lying on the spread =================
+      R(g, 246, 72, 24, 1, mix(C.paperLo, C.shadow, 0.3));
+      R(g, 245, 69, 24, 3, C.paperHi);
+      HL(g, 245, 268, 71, C.paperMid);
+      VL(g, 268, 69, 71, C.paperLo);
+      R(g, 247, 70, 9, 1, C.ink);
+      for (let xx = 258; xx < 266; xx++) P(g, xx, 70, xx % 3 ? C.ink2 : C.ink3);
 
-      // ================= loose pages fluttering in the breeze =================
-      // page lifting up to the right of bollard
-      poly(g, [[338, 74], [348, 73], [351, 69], [350, 68], [346, 71], [338, 72]], C.paper);
-      P(g, 350, 68, C.paperHi); P(g, 351, 69, C.paperMid); P(g, 349, 69, C.paperHi);
-      R(g, 340, 73, 5, 1, C.ink2); P(g, 346, 72, C.ink3);
-      R(g, 339, 75, 10, 1, C.shadow);
-      // small scrap further right, tumbling
-      poly(g, [[356, 72], [361, 71], [362, 68], [360, 69], [356, 71]], C.paperMid);
-      P(g, 361, 68, C.paperHi); P(g, 358, 72, C.ink3);
+      // right: a loose sheet sliding out toward the bollard, overlapping the spread's right edge
+      flatPaper(g, C, [66, 306, 332, 74, 305, 334], { tone: C.paperHi, mast: true, colW: 3, curlTR: true });
+      // loose page blown flat toward the bollard
+      flatPaper(g, C, [71, 336, 350, 75, 335, 352], { tone: C.paper, colW: 3, curlTR: true });
 
+      // ================= wind weights: weathered red brick on the right sheet, pebble on the spread's left corner =================
+      redBrick(g, n, C, 323, 71);
+      pebble(g, n, C, 234, 72);
+
+      // ================= street litter: empty paper cup and a crumpled paper ball =================
+      paperCup(g, n, C, 354, 75);
+      paperBall(g, C, 286, 64);
       // ================= carrot backpack =================
       const cx = 226;
       // body tapered like a carrot
