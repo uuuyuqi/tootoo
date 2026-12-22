@@ -7846,11 +7846,28 @@
     height:108px; position:relative; margin:0 -16px; overflow:hidden;
     background:var(--sky); border-radius:21px 21px 0 0;
   }
+  /* 桌面宽屏：场景 SVG 只占右侧 460px，左侧空白由横幅背景补齐同一套天空与底部地形，避免地形在中途断开 */
+  .mountain-banner {
+    background-color:var(--sky);
+    background-image:
+      var(--banner-band-day, linear-gradient(transparent, transparent)),
+      linear-gradient(var(--banner-sky-day, var(--sky)), var(--banner-sky-day, var(--sky)));
+    background-size:100% var(--banner-band-h-day, 0px), 100% 100%;
+    background-position:left bottom, left top;
+    background-repeat:no-repeat;
+  }
+  [data-theme="dark"] .mountain-banner {
+    background-image:
+      var(--banner-band-night, linear-gradient(transparent, transparent)),
+      linear-gradient(var(--banner-sky-night, var(--sky)), var(--banner-sky-night, var(--sky)));
+    background-size:100% var(--banner-band-h-night, 0px), 100% 100%;
+  }
   .mountain-banner::before {
     content:""; position:absolute; inset:auto 0 0; height:4px;
     border-top:2px solid #61a07a; background:#b7d989;
   }
   [data-theme="dark"] .mountain-banner::before { border-color:#28605c; background:#6ca397; }
+  .mountain-banner.has-scene::before { display:none; }
   .landscape { position:absolute; right:0; width:460px; height:108px; }
   .scenery { width:100%; height:100%; }
   .night-sky, [data-theme="dark"] .day-sky { display:none; }
@@ -7959,6 +7976,43 @@
   .extra summary{font-size:11px;color:var(--sub);gap:8px}
   #tokenStack{gap:2px;height:5px;flex:1}
   .extra summary b{color:var(--green)}
+  /* Hero 中部：Token 构成 / 缓存命中 交互条 */
+  details.extra { margin-top:11px; }
+  details.extra > summary {
+    display:flex; flex-direction:column; align-items:stretch; gap:7px;
+    padding:8px 11px 9px; border-radius:10px; cursor:pointer;
+    background:rgba(15, 23, 42, 0.03);
+    box-shadow:inset 0 0 0 1px var(--line), inset 0 1px 2px rgba(15, 23, 42, 0.025);
+    transition:background .15s ease, box-shadow .15s ease;
+  }
+  [data-theme="dark"] details.extra > summary {
+    background:rgba(255, 255, 255, 0.035);
+    box-shadow:inset 0 0 0 1px var(--line), inset 0 1px 2px rgba(0, 0, 0, 0.18);
+  }
+  details.extra > summary:hover { background:rgba(15, 23, 42, 0.055); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--green) 32%, var(--line)); }
+  [data-theme="dark"] details.extra > summary:hover { background:rgba(255, 255, 255, 0.06); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--green) 36%, var(--line)); }
+  details.extra > summary:focus-visible { outline:2px solid var(--green); outline-offset:2px; }
+  .mix-head { display:flex; align-items:center; gap:10px; min-width:0; height:18px; font-size:11px; line-height:18px; color:var(--sub); }
+  .mix-cache { flex:none; white-space:nowrap; }
+  .mix-cache b { color:var(--green); font-weight:680; font-variant-numeric:tabular-nums; margin-left:2px; }
+  .mix-legend { display:flex; align-items:center; gap:9px; min-width:0; overflow:hidden; white-space:nowrap; color:var(--muted); }
+  .mix-legend span { display:inline-flex; align-items:center; gap:4px; flex:none; }
+  .mix-legend i { width:6px; height:6px; border-radius:50%; flex:none; }
+  .mix-more {
+    margin-left:auto; flex:none; display:inline-flex; align-items:center; gap:1px;
+    height:18px; padding:0 5px 0 8px; border-radius:999px;
+    background:rgba(15, 23, 42, 0.045); color:var(--sub); font-weight:550;
+    transition:background .15s ease, color .15s ease;
+  }
+  [data-theme="dark"] .mix-more { background:rgba(255, 255, 255, 0.06); }
+  details.extra > summary:hover .mix-more { color:var(--green); background:color-mix(in srgb, var(--green) 12%, transparent); }
+  details.extra > summary > .mix-head .mix-more svg { margin-left:0; transition:transform .15s ease; }
+  details.extra[open] > summary .mix-more svg { transform:rotate(90deg); }
+  details.extra > summary #tokenStack {
+    display:flex; width:100%; height:6px; gap:2px; flex:none;
+    border-radius:999px; overflow:hidden; background:var(--well);
+  }
+  details.extra > summary #tokenStack i { min-width:4px; border-radius:999px; }
   .ledger{display:grid;grid-template-columns:repeat(3,1fr);font-size:11px;color:var(--sub);gap:6px;padding:10px 0 2px}
   .ledger b{color:var(--ink);margin-left:4px}
   .heading{gap:8px}
@@ -8463,8 +8517,12 @@
     </div>
     <details class="extra">
       <summary title="展开 Token 构成与性能采样">
+        <span class="mix-head">
+          <span class="mix-cache">缓存命中 <b id="kpiCache">—</b></span>
+          <span class="mix-legend" id="tokenLegend" aria-hidden="true"></span>
+          <span class="mix-more">构成<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>
+        </span>
         <span id="tokenStack" role="img" aria-label="暂无 Token 用量构成"></span>
-        缓存命中 <b id="kpiCache">—</b><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
       </summary>
       <div class="ledger">
         <span>缓存读取<b id="cacheRead">—</b></span>
@@ -12205,13 +12263,19 @@ function renderHero(d) {
   const tokenParts = [
     [k.cr, "缓存命中", "var(--meter)"],
     [k.in, "输入", "var(--blue)"],
-    [k.out, "输出", "var(--purple)"],
+    [k.out, "输出", "var(--amber)"],
     [k.reason, "推理", "var(--gold)"],
     [k.cw, "缓存写入", "var(--muted)"],
   ].filter(([value]) => Number.isFinite(value) && value > 0);
   tokenStack.innerHTML = k.tokens > 0 ? tokenParts
     .map(([value, label, color]) => `<i style="width:${(value / k.tokens * 100).toFixed(2)}%;background:${color}" title="${label} ${fmtNum(value)}"></i>`)
     .join("") : "";
+  const legend = document.getElementById("tokenLegend");
+  if (legend) {
+    legend.innerHTML = k.tokens > 0 ? tokenParts
+      .map(([, label, color]) => '<span><i style="background:' + color + '"></i>' + (label === "缓存命中" ? "缓存" : label) + '</span>')
+      .join("") : "";
+  }
   const tokenMix = k.tokens > 0 && tokenParts.length
     ? tokenParts.map(([value, label]) => `${label} ${fmtNum(value)}`).join(" · ")
     : "暂无 Token 用量构成";
@@ -14296,6 +14360,123 @@ function renderBannerScene(force = false) {
   host.innerHTML = api.render(id);
   const svg = document.getElementById("bannerScenery");
   if (svg) svg.dataset.house = api.has(id) ? id : "street";
+  syncBannerGroundBand(host);
+}
+
+// 宽屏下场景左侧的横幅空白：读取当前场景左边缘 x=0..3 的天空色与底部地形色，写到横幅背景变量上
+function bannerColumnColors(group, skipClass) {
+  const grid = Array.from({ length: 54 }, () => new Array(4).fill(null));
+  const svgNS = "http://www.w3.org/2000/svg";
+  // 扫描线填充：支持 M/L/H/V/Z（含相对写法）组成的像素画路径
+  const fillPath = (d, fill) => {
+    const tok = d.match(/[MmLlHhVvZz]|-?\d*\.?\d+/g) || [];
+    const polys = [];
+    let cur = null, cx = 0, cy = 0, sx = 0, sy = 0, cmd = "", k = 0;
+    const num = () => +tok[k++];
+    while (k < tok.length) {
+      if (/[A-Za-z]/.test(tok[k])) cmd = tok[k++];
+      const rel = cmd === cmd.toLowerCase();
+      const c = cmd.toUpperCase();
+      if (c === "Z") { cx = sx; cy = sy; if (cur) cur.closed = true; cmd = ""; continue; }
+      if (c === "M") {
+        const x = num(), y = num();
+        cx = rel ? cx + x : x; cy = rel ? cy + y : y; sx = cx; sy = cy;
+        cur = { pts: [[cx, cy]] }; polys.push(cur);
+        cmd = rel ? "l" : "L";
+        continue;
+      }
+      if (c === "L") { const x = num(), y = num(); cx = rel ? cx + x : x; cy = rel ? cy + y : y; }
+      else if (c === "H") { const x = num(); cx = rel ? cx + x : x; }
+      else if (c === "V") { const y = num(); cy = rel ? cy + y : y; }
+      else { k++; continue; }
+      if (cur) cur.pts.push([cx, cy]);
+    }
+    const edges = [];
+    for (const poly of polys) {
+      const pts = poly.pts;
+      for (let n = 0; n < pts.length - 1; n++) edges.push([pts[n], pts[n + 1]]);
+      if (pts.length > 2) edges.push([pts[pts.length - 1], pts[0]]);
+    }
+    for (let y = 0; y < 54; y++) {
+      const yc = y + 0.5, xs = [];
+      for (const [[x0, y0], [x1, y1]] of edges) {
+        if ((y0 <= yc && y1 > yc) || (y1 <= yc && y0 > yc)) xs.push(x0 + (yc - y0) * (x1 - x0) / (y1 - y0));
+      }
+      if (xs.length < 2) continue;
+      xs.sort((a, b) => a - b);
+      for (let n = 0; n + 1 < xs.length; n += 2)
+        for (let x = 0; x < 4; x++) if (x + 0.5 > xs[n] && x + 0.5 < xs[n + 1]) grid[y][x] = fill;
+    }
+  };
+  for (const path of group.querySelectorAll("path")) {
+    if (skipClass && path.closest("." + skipClass)) continue;
+    const d = path.getAttribute("d") || "";
+    let fill = path.getAttribute("fill") || "";
+    if (!fill || fill === "none") continue;
+    // 用计算值解析 var(--scene-N) 这类随昼夜变化的颜色
+    fill = getComputedStyle(path).fill || fill;
+    fillPath(d, fill);
+  }
+  const pick = (rows) => {
+    const count = new Map();
+    for (const y of rows) for (const c of grid[y]) if (c) count.set(c, (count.get(c) || 0) + 1);
+    let best = null, n = 0;
+    for (const [c, k] of count) if (k > n) { best = c; n = k; }
+    return best;
+  };
+  const sky = pick([0, 1, 2, 3]);
+  const rowColor = (y) => pick([y]);
+  // 从底边往上找左侧连续的地形行（天空之城等浮空场景底部仍是天空，返回空）
+  let top = 54;
+  for (let y = 53; y >= 40; y--) {
+    const c = rowColor(y);
+    if (!c || c === sky) break;
+    top = y;
+  }
+  if (53 - top + 1 < 2) return { sky, bands: [] };
+  const bands = [];
+  for (let y = top; y <= 53; y++) {
+    const c = rowColor(y);
+    const last = bands[bands.length - 1];
+    if (last && last.color === c) last.h += 1;
+    else bands.push({ color: c, h: 1 });
+  }
+  return { sky, bands };
+}
+function syncBannerGroundBand(host) {
+  const banner = host.closest(".mountain-banner");
+  if (!banner) return;
+  const resolve = (c) => {
+    const m = /^var\((--[\w-]+)\s*,\s*([^)]+)\)$/.exec(c || "");
+    return m ? `var(${m[1]}, ${m[2].trim()})` : c;
+  };
+  let any = false;
+  for (const mode of ["day", "night"]) {
+    // 新小家：昼夜各一组；莫干山原木屋：昼夜天空组 + 共用的地形路径
+    let group = host.querySelector(`.${mode}-scene`);
+    let skip = null;
+    if (!group && host.querySelector(`.${mode}-sky`)) { group = host; skip = mode === "day" ? "night-sky" : "day-sky"; }
+    if (!group) continue;
+    const cols = bannerColumnColors(group, skip);
+    if (cols.sky) banner.style.setProperty(`--banner-sky-${mode}`, resolve(cols.sky));
+    // 只有左边缘底部确实有地形（地面 / 水面 / 道路 / 雪地）时才延伸；浮空与太空场景保持天空
+    if (cols.bands.length) {
+      let off = 0;
+      const stops = [];
+      for (const b of cols.bands) {
+        const c = resolve(b.color);
+        stops.push(`${c} ${off * 2}px`, `${c} ${(off + b.h) * 2}px`);
+        off += b.h;
+      }
+      banner.style.setProperty(`--banner-band-${mode}`, `linear-gradient(to bottom, ${stops.join(", ")})`);
+      banner.style.setProperty(`--banner-band-h-${mode}`, `${off * 2}px`);
+    } else {
+      banner.style.removeProperty(`--banner-band-${mode}`);
+      banner.style.removeProperty(`--banner-band-h-${mode}`);
+    }
+    any = true;
+  }
+  banner.classList.toggle("has-scene", any);
 }
 
 // ---- 总览 · 模型排行 ----

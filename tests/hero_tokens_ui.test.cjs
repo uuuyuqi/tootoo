@@ -51,7 +51,7 @@ test('the day and night banner follows today’s tier, bonus XP and equipped ava
 
 test('total usage shows one cache hit rate alongside input and output', () => {
   const card = html.match(/<section [^>]*id="telemetryDeck"[^]*?<\/section>/)[0];
-  assert.match(card, /id="kpiInOut"[^]*?<details class="extra">[^]*?id="tokenStack"[^]*?缓存命中 <b id="kpiCache"/);
+  assert.match(card, /id="kpiInOut"[^]*?<details class="extra">[^]*?缓存命中 <b id="kpiCache"[^]*?id="tokenStack"/);
   assert.equal(card.match(/缓存命中/g).length, 1);
   assert.doesNotMatch(card, /命中率|cachePill/);
   const elements = new Map();

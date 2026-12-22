@@ -1,7 +1,8 @@
 /* ============================================================================
  * TooToo 顶部像素头图：按当前装备的小家切换昼夜场景（230x54 像素网格，每格 2px）
  * ----------------------------------------------------------------------------
- * 左侧 x=0..76 始终是干净的天空，保证 TooToo 标题与等级条在昼夜下都清晰。
+ * 左侧 x=0..76 的上半部保持干净的天空，保证 TooToo 标题与等级条在昼夜下都清晰；
+ * 但地面 / 水面 / 道路 / 雪地等底部地形必须从 x=0 连续延伸到 x=230，不能在 x=76 处断开。
  * 右侧 x=76..230 展示每套小家的建筑轮廓、材质、窗光与周边环境。
  * moganshan_cabin（莫干山原木屋）保留原始「山间一日」木屋场景。
  * 新增小家到 ui/tootoo_catalog.js 时，必须在本文件同步补上昼夜场景（单测强制）。
@@ -50,12 +51,12 @@
   }
   function outline(g, c) {
     const src = g.slice();
-    for (let y = 0; y < H; y++) for (let x = 76; x < W; x++) {
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       if (src[y * W + x] !== null) continue;
       let hit = false;
       for (const d of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const nx = x + d[0], ny = y + d[1];
-        if (nx < 76 || nx >= W || ny < 0 || ny >= H) continue;
+        if (nx < 0 || nx >= W || ny < 0 || ny >= H) continue;
         if (src[ny * W + nx] !== null) { hit = true; break; }
       }
       if (hit) g[y * W + x] = c;
@@ -64,7 +65,7 @@
   function serialize(g, sky) {
     const by = new Map();
     for (let y = 0; y < H; y++) {
-      let x = 76;
+      let x = 0;
       while (x < W) {
         const c = g[y * W + x];
         if (c === null || c === sky) { x++; continue; }
@@ -92,12 +93,15 @@
     warmDay:   { bg: "#e3f1ee", cloud: "#f8ffff", sun: "#ffc65b", glow: "#fff0b8" },
     warmNight: { bg: "#1d2940", star: "#fff0aa", dim: "#608a9c", moon: "#fff0aa" },
   };
+  // 左侧 x=0..76 只放少量暗淡星点，避免干扰标题与等级条
+  const LEFT_STARS = [[9,4],[27,9],[44,3],[61,12],[17,17],[52,20],[70,6]];
   const STARS = [[80,4],[86,12],[91,2],[97,8],[103,16],[108,5],[114,11],[121,3],[127,14],[133,7],[139,2],[145,10],[150,5],[156,15],[162,3],[168,9],[174,2],[181,6],[187,13],[193,3],[199,8],[205,2],[212,11],[218,4],[224,8],[227,15],[83,20],[101,22],[119,21],[137,19],[171,20],[209,19],[225,21],[95,26],[160,25],[200,26]];
   const SPARK = [[88,6],[112,9],[140,5],[176,11],[206,6],[222,12]];
 
   function skyDay(s, o = {}) {
     let out = `<path fill="${s.bg}" d="M0 0h230v54h-230Z"/>`;
     if (!o.nocloud) out += `<path fill="${s.cloud}" d="M84 9h4V7h3V6h6v1h3v2h3v2H84ZM150 5h3V4h5v1h3v2h-11ZM206 12h4v-2h5v2h4v2h-13Z"/>`;
+    if (!o.nocloud) out += `<path fill="${s.cloud}" opacity=".8" d="M14 12h3v-1h4v1h3v1H14Z"/>`;
     if (s.star) for (const [x, y] of STARS.slice(0, 14)) out += `<path fill="${s.star}" d="M${x} ${y}h1v1h-1Z"/>`;
     if (o.sun !== false) out += `<path fill="${s.glow}" d="M100 3h6v1h1v2h1v5h-1v2h-1v1h-6v-1h-1v-2h-1V6h1V4h1Z"/><path fill="${s.sun}" d="M101 5h4v1h1v5h-1v1h-4v-1h-1V6h1Z"/>`;
     return out;
@@ -105,13 +109,14 @@
   function skyNight(s, o = {}) {
     let out = `<path fill="${s.bg}" d="M0 0h230v54h-230Z"/>`;
     STARS.forEach(([x, y], i) => { out += `<path fill="${i % 3 === 1 ? s.dim : s.star}" d="M${x} ${y}h1v1h-1Z"/>`; });
+    LEFT_STARS.forEach(([x, y]) => { out += `<path fill="${s.dim}" d="M${x} ${y}h1v1h-1Z"/>`; });
     SPARK.forEach(([x, y]) => { out += `<path fill="${s.star}" d="M${x - 1} ${y}h3v1h-3ZM${x} ${y - 1}h1v3h-1Z"/>`; });
     if (o.moon !== false && s.moon) out += `<path fill="${s.moon}" d="M101 4h4v1h-2v1h-1v4h1v1h2v1h-4v-1h-1v-1h-1V6h1V5h1Z"/>`;
     return out;
   }
 
   // ---- shared props ----------------------------------------------------------
-  function ground(g, top, body, edge) { R(g, 76, GY, W - 76, 1, top); R(g, 76, GY + 1, W - 76, H - GY - 1, body); if (edge) for (let x = 78; x < W; x += 7) P(g, x + (x % 3), GY + 3, edge); }
+  function ground(g, top, body, edge) { R(g, 0, GY, W, 1, top); R(g, 0, GY + 1, W, H - GY - 1, body); if (edge) for (let x = 1; x < W; x += 7) P(g, x + (x % 3), GY + 3, edge); }
   function grassTufts(g, c, xs) { for (const x of xs) { P(g, x, GY - 1, c); P(g, x + 1, GY - 2, c); P(g, x + 2, GY - 1, c); } }
   function pine(g, x, base, h, leaf, dark, trunk) {
     for (let j = 0; j < h; j++) { const hw = Math.floor(j * 0.45) + (j > 2 ? 0 : 0); const w = Math.min(hw, 6); HL(g, x - w, x + w, base - h + j, j % 3 === 2 ? dark : leaf); }
@@ -146,7 +151,7 @@
         : { road: "#8f98a3", roadTop: "#b9c0c8", line: "#f4f1e6", lamp: "#3f3a36", lit: "#ffe39a", glow: null,
         paper: "#f2efe4", paper2: "#d6d1c2", box: "#a8744a", box2: "#c48f5e", cup: "#fbfaf5", steam: "#ffffff", bin: "#5f8a78", sign: "#4f8fc0" };
       ground(g, p.roadTop, p.road, null);
-      for (let x = 80; x < W; x += 9) HL(g, x, x + 4, 50, p.line);
+      for (let x = 8; x < W; x += 9) HL(g, x, x + 4, 50, p.line);
       lamp(g, 90, p.lamp, p.lit, p.glow);
       if (n) { R(g, 85, 21, 11, 1, p.glow); }
       // newspapers spread on the road
@@ -255,7 +260,7 @@
         : { water: "#7fc6d8", water2: "#a6dcea", rock: "#8a969c", rock2: "#aab4b8", moss: "#5f9a55", moss2: "#7fbb66",
         hole: "#2a2e30", fly: "#f4f08a", reed: "#6f9a55" };
       ground(g, p.water2, p.water, null);
-      for (let x = 80; x < W; x += 11) HL(g, x, x + 4, 50, p.water2);
+      for (let x = 3; x < W; x += 11) HL(g, x, x + 4, 50, p.water2);
       const rocks = [[160, 38, 10], [176, 33, 12], [194, 38, 10], [168, 24, 8], [186, 23, 8], [177, 15, 6], [150, 42, 5], [206, 42, 5]];
       for (const [x, y, r] of rocks) { CIRC(g, x, y, r, p.rock); CIRC(g, x - 2, y - 2, Math.max(1, r - 4), p.rock2); ELL(g, x, y - r + 1, r - 2, 2, p.moss); }
       R(g, 171, 36, 13, 10, p.hole); CIRC(g, 177, 36, 6, p.hole);
@@ -436,7 +441,7 @@
         : { water: "#86cad8", water2: "#aee0ea", stalk: "#5f9e55", leaf: "#7fbb66", wood: "#9a6840", wood2: "#b8804e",
         roof: "#4f7466", roof2: "#648c7a", wall: "#f2ead4", lit: "#bfe0ea", dark: "#4a3418", lantern: "#e85a44", stone: "#a8b0b4" };
       ground(g, p.water2, p.water, null);
-      for (let x = 80; x < W; x += 12) HL(g, x, x + 5, 50, p.water2);
+      for (let x = 8; x < W; x += 12) HL(g, x, x + 5, 50, p.water2);
       for (const [x, t] of [[112, 4], [120, 10], [128, 6], [214, 5], [222, 12]]) bamboo(g, x, t, p.stalk, p.leaf, p.wood);
       // pavilion deck on stilts
       R(g, 146, 40, 60, 3, p.wood); for (const x of [150, 170, 190, 202]) VL(g, x, 43, 48, p.wood);
@@ -524,7 +529,7 @@
         : { water: "#86cad8", water2: "#aee0ea", wall: "#efe6d2", wall2: "#d2c6ae", roof: "#a8503e", roof2: "#c4644c",
         wood: "#7a5436", sail: "#fbf6e6", lit: "#bfe0ea", dark: "#4a3418", reed: "#6f9a55", hill: "#8fc27a" };
       ground(g, p.water2, p.water, null);
-      for (let x = 80; x < W; x += 12) HL(g, x, x + 5, 50, p.water2);
+      for (let x = 8; x < W; x += 12) HL(g, x, x + 5, 50, p.water2);
       ELL(g, 170, 47, 44, 3, p.hill);
       // mill house
       R(g, 146, 30, 30, 16, p.wall); for (let y = 33; y < 46; y += 4) HL(g, 146, 175, y, p.wall2);
@@ -621,7 +626,7 @@
         : { water: "#86cad8", water2: "#aee0ea", wall: "#d8bc94", wall2: "#bfa27c", slat: "#9a7a54", glass: "#bfe2ee", lit: "#d8f0f8",
         reed: "#b8b46a", reedTop: "#e0d8a0", cedar: "#3f7a55", trunk: "#6a4a32", egret: "#ffffff", roof: "#7a6650" };
       ground(g, p.water2, p.water, null);
-      for (let x = 80; x < W; x += 12) HL(g, x, x + 5, 50, p.water2);
+      for (let x = 8; x < W; x += 12) HL(g, x, x + 5, 50, p.water2);
       pine(g, 120, GY - 2, 30, p.cedar, p.cedar, p.trunk);
       pine(g, 216, GY - 2, 26, p.cedar, p.cedar, p.trunk);
       // low modern residence with big wetland bay window
@@ -648,7 +653,7 @@
         : { water: "#86cad8", water2: "#aee0ea", wall: "#f4efe2", wall2: "#dcd4c2", wood: "#7a5436", roof: "#4a5258", roof2: "#5e6870",
         glass: "#bfe2ee", lit: "#d8f0f8", lotus: "#5f9e55", bloom: "#f29ab4", willow: "#7fbb66", koi: "#f08a4a", pavilion: "#9a6840" };
       ground(g, p.water2, p.water, null);
-      for (let x = 80; x < W; x += 12) HL(g, x, x + 5, 50, p.water2);
+      for (let x = 8; x < W; x += 12) HL(g, x, x + 5, 50, p.water2);
       // willow on left
       VL(g, 118, 24, 46, p.wood); for (let x = 110; x <= 126; x += 2) { VL(g, x, 18 + Math.abs(x - 118), 30 + (x % 3) * 3, p.willow); }
       ELL(g, 118, 18, 9, 4, p.willow);
@@ -819,6 +824,7 @@
       R(g, 140, 40, 70, 3, p.isl); for (let y = 43; y <= 52; y++) { const hw = Math.round(34 - (y - 43) * 3.4); if (hw > 0) HL(g, 175 - hw, 175 + hw, y, y < 46 ? p.isl2 : p.rock); }
       // clouds
       for (const [x, y] of [[112, 44], [214, 46], [124, 50]]) { ELL(g, x, y, 8, 3, p.cloud); ELL(g, x + 4, y - 2, 5, 3, p.cloud); }
+      for (const [x, y, r] of [[10, 49, 9], [36, 46, 6], [62, 50, 8]]) { ELL(g, x, y, r, 3, p.cloud); ELL(g, x + 3, y - 2, Math.max(3, r - 3), 2, p.cloud); }
       // rainbow bridge left
       p.rainbow.forEach((c, i) => { for (let x = 104; x <= 142; x++) { const y = 38 - Math.round(Math.sin((x - 104) / 38 * Math.PI) * 12) + i; P(g, x, y, c); } });
       // castle
@@ -862,6 +868,8 @@
         bloom: "#c05a7a", water: "#3a7a9a", bfly: "#e8c860" }
         : { stone: "#e0c48a", stone2: "#c4a468", gold: "#e8b840", gold2: "#ffe08a", leaf: "#5f9e55", leaf2: "#7fbb66",
         bloom: "#f07a9a", water: "#8fd0e4", bfly: "#ffe08a" };
+      // low ground strip running the full width beneath the terraces
+      R(g, 0, GY, W, 1, p.leaf); R(g, 0, GY + 1, W, H - GY - 1, p.stone2);
       // terraces
       const tiers = [[124, 206, 40], [132, 200, 33], [140, 194, 26], [148, 188, 19]];
       tiers.forEach(([x0, x1, y], i) => {
@@ -976,7 +984,7 @@
       const p = n ? { ring: "#a89878", ring2: "#c8b890", ring3: "#7a6e58", st: "#c8ccd8", st2: "#8e94a8", gold: "#d8b050", lit: "#9ae0ff", ice: "#bfe8ff" }
         : { ring: "#d8c8a0", ring2: "#efe2be", ring3: "#b8a880", st: "#fbfbfd", st2: "#d0d4e0", gold: "#e8c060", lit: "#8ad0f0", ice: "#e8f8ff" };
       // saturn rings sweeping diagonally
-      for (let k = 0; k < 4; k++) for (let x = 84; x < W; x++) { const y = 40 - Math.round((x - 84) * 0.2) + k * 2; P(g, x, y, k === 1 ? p.ring2 : k === 3 ? p.ring3 : p.ring); }
+      for (let k = 0; k < 4; k++) for (let x = 0; x < W; x++) { const y = 40 - Math.round((x - 84) * 0.2) + k * 2; P(g, x, y, k === 1 ? p.ring2 : k === 3 ? p.ring3 : p.ring); }
       // station ring habitat
       RING(g, 176, 26, 16, p.st, 3); RING(g, 176, 26, 17, p.st2, 1);
       CIRC(g, 176, 26, 6, p.st); RING(g, 176, 26, 6, p.gold, 1);
@@ -1039,8 +1047,22 @@
         for (let y = 24; y < 36; y++) for (let x = 173; x <= 179; x++) put(x, y, p.c3);
       };
       drawPalace(false);
-      // mirrored reflection (fainter)
-      for (let y = 4; y <= 22; y++) { const hw = Math.round(28 - Math.abs(y - 12)); for (let x = 176 - hw; x <= 176 + hw; x += 2) if (g[(54 - y) * W + x] === null) P(g, x, 54 - y + 0, (x + y) % 4 ? p.base : p.c1); }
+      // mirrored reflection: the palace base and lower walls flipped across the mirror line y=39, fading downward
+      {
+        const src = g.slice();
+        const keep = [40, 41, 42, 44, 46];
+        for (const y of keep) {
+          const sy = 79 - y;
+          for (let x = 136; x <= 216; x++) {
+            const c = src[sy * W + x];
+            if (c === null || c === p.gate || g[y * W + x] !== null) continue;
+            if (y >= 47 && (x >> 1) % 2 === 1) continue;
+            if (y >= 50 && x % 2 === 1) continue;
+            P(g, x, y, y < 47 ? c : p.base);
+          }
+        }
+        HL(g, 140, 212, 39, p.c3);
+      }
       // prism light beams
       p.prism.forEach((c, i) => LN(g, 176, 14, 118 + i * 0, 22 + i * 3, c));
       p.prism.forEach((c, i) => LN(g, 176, 14, 226, 20 + i * 3, c));
@@ -1114,7 +1136,7 @@
       for (let k = 0; k < 3; k++) for (let a = 0; a < 540; a += 5) {
         const r = a * Math.PI / 180, rad = 4 + a / 540 * 40;
         const x = 176 + Math.round(Math.cos(r + k * 2.1) * rad), y = 24 + Math.round(Math.sin(r + k * 2.1) * rad * 0.45);
-        if (x > 78) P(g, x, y, p.neb[k]);
+        if (x < 76 && (x + y + k) % 3 !== 0) continue; P(g, x, y, p.neb[k]);
       }
       CIRC(g, 176, 24, 4, p.core);
       // jade celestial pavilion
@@ -1163,6 +1185,7 @@
         dragon: "#ffd860", jade: "#6ad8b8" };
       // clouds
       for (const [x, y] of [[112, 46], [214, 48], [126, 50]]) { ELL(g, x, y, 9, 3, p.cloud); ELL(g, x + 5, y - 2, 5, 2, p.cloud); }
+      for (const [x, y, r] of [[8, 50, 9], [34, 47, 6], [60, 51, 8]]) { ELL(g, x, y, r, 3, p.cloud); ELL(g, x + 4, y - 2, Math.max(3, r - 4), 2, p.cloud); }
       // white marble terrace
       R(g, 128, 42, 96, 4, p.plat); HL(g, 126, 225, 42, p.gold2);
       for (let x = 130; x < 224; x += 6) VL(g, x, 43, 45, p.cloud);
@@ -1214,10 +1237,10 @@
     let out = night ? skyNight(s, {}) : skyDay(s, { sun: kind !== "space" || true });
     if (kind === "aurora" && night) {
       const cols = ["#3ad8a0", "#5ae0c8", "#8a7ae8", "#4ab8e0"];
-      cols.forEach((c, i) => { let d = ""; for (let x = 78; x < W; x += 1) { const y = 4 + i * 2 + Math.round(Math.sin((x + i * 9) / 14) * 3); d += "M" + x + " " + y + "h1v2h-1Z"; } out += '<path fill="' + c + '" opacity=".75" d="' + d + '"/>'; });
+      cols.forEach((c, i) => { let d = ""; for (let x = 0; x < W; x += 1) { const y = 4 + i * 2 + Math.round(Math.sin((x + i * 9) / 14) * 3); d += "M" + x + " " + y + "h1v2h-1Z"; } out += '<path fill="' + c + '" opacity=".75" d="' + d + '"/>'; });
     }
     if (kind === "aurora" && !night) {
-      let d = ""; for (let x = 120; x < W; x++) { const y = 3 + Math.round(Math.sin(x / 14) * 2); d += "M" + x + " " + y + "h1v1h-1Z"; } out += '<path fill="#bfeede" d="' + d + '"/>';
+      let d = ""; for (let x = 0; x < W; x++) { const y = 3 + Math.round(Math.sin(x / 14) * 2); d += "M" + x + " " + y + "h1v1h-1Z"; } out += '<path fill="#bfeede" d="' + d + '"/>';
     }
     if (kind === "space" || kind === "mars") {
       out = out.replace(/<path fill="#[0-9a-f]{6}" d="M101 5h4v1h1v5h-1v1h-4v-1h-1V6h1Z"\/>/, "");
