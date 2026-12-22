@@ -7853,6 +7853,11 @@
     appearance:none; border:0; padding:0; background:none; color:inherit; font:inherit; cursor:pointer;
   }
   .shell :is(button,summary):focus-visible { outline:2px solid var(--green); outline-offset:2px; }
+  /* 鼠标点击 / 弹窗打开时不显示焦点框；仅键盘导航显示克制的圆角焦点环 */
+  .shell :is(button,summary,[tabindex]):focus:not(:focus-visible) { outline:none; box-shadow:none; }
+  #toolFilter > summary { border-radius:8px; }
+  #toolFilter > summary:focus:not(:focus-visible) { outline:none !important; box-shadow:none !important; }
+  #toolFilter > summary:focus-visible { outline:2px solid color-mix(in srgb, var(--green) 70%, transparent); outline-offset:1px; border-radius:8px; }
   :is(.mountain-banner,.day-controls,.panel,#popTabs,.agent-item) svg { display:block; flex:none; }
   :is(.identity,.panel) small { font-size:11px; color:var(--sub); }
   .shell summary { display:flex; align-items:center; cursor:pointer; list-style:none; }
@@ -12069,6 +12074,12 @@ function disconnectStream() {
 
 window.__onPopoverOpen = () => {
   popoverVisible = true;
+  // 菜单栏弹窗由鼠标点开：清掉上次留在「全部工具」等控件上的焦点，避免出现绿框
+  try {
+    const ae = document.activeElement;
+    if (ae && ae !== document.body && typeof ae.blur === "function" && !ae.matches("input,textarea,[contenteditable]")) ae.blur();
+    if (toolFilter && toolFilter.open) toolFilter.open = false;
+  } catch (_) {}
   document.body?.classList.toggle("gacha-page-hidden", document.hidden);
   scheduleAgyQuotaLoadingRetry();
   resumePopoverArcade();
@@ -16057,6 +16068,11 @@ function showHistory(open) {
 document.addEventListener("click", event => {
   if (!rangeSegEl.contains(event.target)) showHistory(false);
   if (!toolFilter.contains(event.target) || event.target.closest("#topQuota")) toolFilter.open = false;
+  // 鼠标点过「全部工具」后不把焦点留在 summary 上（键盘操作除外）
+  if (event.detail > 0 && toolFilter.contains(event.target)) {
+    const fs = toolFilter.querySelector("summary");
+    if (fs && document.activeElement === fs) fs.blur();
+  }
 });
 document.addEventListener("keydown", event => {
   if (event.key !== "Escape") return;
