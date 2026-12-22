@@ -98,8 +98,24 @@
   const STARS = [[80,4],[86,12],[91,2],[97,8],[103,16],[108,5],[114,11],[121,3],[127,14],[133,7],[139,2],[145,10],[150,5],[156,15],[162,3],[168,9],[174,2],[181,6],[187,13],[193,3],[199,8],[205,2],[212,11],[218,4],[224,8],[227,15],[83,20],[101,22],[119,21],[137,19],[171,20],[209,19],[225,21],[95,26],[160,25],[200,26]];
   const SPARK = [[88,6],[112,9],[140,5],[176,11],[206,6],[222,12]];
 
+  // 多段大气渐变天空 + 日月柔光晕（id 按底色区分，重复定义内容一致，多个 SVG 同页也安全）
+  function skyGradientDefs(s, night) {
+    const id = "ttsky" + (night ? "N" : "D") + s.bg.slice(1);
+    const top = shade(s.bg, night ? -0.28 : -0.07);
+    const mid = s.bg;
+    const hor = shade(s.bg, night ? 0.07 : 0.2);
+    const glow = night ? (s.moon || "#fff0aa") : (s.glow || "#fff0b8");
+    return '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1">'
+      + '<stop offset="0" stop-color="' + top + '"/><stop offset=".55" stop-color="' + mid + '"/><stop offset="1" stop-color="' + hor + '"/></linearGradient>'
+      + '<radialGradient id="' + id + 'g" cx=".5" cy=".5" r=".5">'
+      + '<stop offset="0" stop-color="' + glow + '" stop-opacity="' + (night ? ".34" : ".75") + '"/>'
+      + '<stop offset=".45" stop-color="' + glow + '" stop-opacity="' + (night ? ".14" : ".32") + '"/>'
+      + '<stop offset="1" stop-color="' + glow + '" stop-opacity="0"/></radialGradient></defs>'
+      + '<rect width="230" height="54" fill="url(#' + id + ')"/>'
+      + '<circle cx="111" cy="11" r="' + (night ? "13" : "15") + '" fill="url(#' + id + 'g)"/>';
+  }
   function skyDay(s, o = {}) {
-    let out = '<path fill="' + s.bg + '" d="M0 0h230v54h-230Z"/>';
+    let out = skyGradientDefs(s, false);
     if (!o.nocloud) {
       out += '<path fill="' + s.cloud + '" d="M72 20h5v-2h3v-2h7v-3h3v-2h7v2h3v3h3v2h5v2H72ZM141 11h5V9h3V7h7v2h3v1h5v2h-23ZM198 14h7v-3h5V8h7v2h3v2h8v4h-30Z"/>';
       out += '<path fill="' + s.cloud + '" opacity=".78" d="M66 22h15v1h-15ZM126 7h9v1h-9ZM115 16h13v1h-13ZM12 13h5v-1h6v1h4v1H12Z"/>';
@@ -112,7 +128,7 @@
     return out;
   }
   function skyNight(s, o = {}) {
-    let out = '<path fill="' + s.bg + '" d="M0 0h230v54h-230Z"/>';
+    let out = skyGradientDefs(s, true);
     STARS.forEach(([x, y], i) => { out += '<path fill="' + (i % 3 === 1 ? s.dim : s.star) + '" d="M' + x + ' ' + y + 'h1v1h-1Z"/>'; });
     LEFT_STARS.forEach(([x, y]) => { out += '<path fill="' + s.dim + '" d="M' + x + ' ' + y + 'h1v1h-1Z"/>'; });
     SPARK.forEach(([x, y]) => { out += '<path fill="' + s.star + '" d="M' + (x - 1) + ' ' + y + 'h3v1h-3ZM' + x + ' ' + (y - 1) + 'h1v3h-1Z"/>'; });
@@ -191,7 +207,6 @@
       // bin + sign
       R(g, 216, 38, 8, 8, p.bin); HL(g, 215, 224, 37, p.bin);
       VL(g, 124, 32, GY, p.lamp); R(g, 118, 27, 13, 5, p.sign);
-      outline(g, n ? "#0c1220" : "#5c6b78");
     },
   };
 
@@ -222,7 +237,6 @@
       R(g, 182, 41, 5, 5, p.cup); P(g, 187, 42, p.cup); P(g, 187, 44, p.cup);
       P(g, 183, 39, p.steam); P(g, 185, 37, p.steam);
       if (n) R(g, 166, 36, 18, 1, null);
-      outline(g, n ? "#0c1220" : "#4f5d55");
     },
   };
 
@@ -248,7 +262,6 @@
       for (const [x, s] of [[140, 1], [210, 1], [218, 0]]) {
         R(g, x, 42 - s, 2, 4 + s, p.mush2); ELL(g, x, 41 - s, 3 + s, 2 + s, p.mush); P(g, x - 1, 40 - s, p.mush2); P(g, x + 1, 41 - s, p.mush2);
       }
-      outline(g, n ? "#0c1220" : "#4f5d55");
     },
   };
 
@@ -271,7 +284,6 @@
       HL(g, 126, 146, 38, p.fence); HL(g, 126, 146, 42, p.fence);
       for (const x of [214, 222]) VL(g, x, 38, 46, p.fence);
       HL(g, 212, 226, 40, p.fence);
-      outline(g, n ? "#0c1220" : "#6b6238");
     },
   };
 
@@ -289,7 +301,6 @@
       R(g, 171, 36, 13, 10, p.hole); CIRC(g, 177, 36, 6, p.hole);
       if (n) { for (const [x, y] of [[140, 30], [146, 24], [210, 28], [216, 34], [136, 38], [204, 20]]) { P(g, x, y, p.fly); P(g, x + 1, y, p.fly); } }
       for (const x of [124, 128, 132]) { VL(g, x, 36 + (x % 3), 48, p.reed); P(g, x, 35 + (x % 3), p.moss2); }
-      outline(g, n ? "#0c1220" : "#4f6068");
     },
   };
 
@@ -314,7 +325,6 @@
       for (const [x, y, r] of [[166, 15, 2], [180, 12, 2], [190, 18, 2], [160, 21, 2], [196, 23, 1], [174, 21, 1]]) CIRC(g, x, y, r, p.dot);
       // small mushroom
       R(g, 140, 42, 2, 4, p.stem); ELL(g, 141, 41, 4, 2, p.small);
-      outline(g, n ? "#0c1220" : "#465a48");
     },
   };
 
@@ -340,7 +350,6 @@
       R(g, 175, 20, 3, 3, p.knot); VL(g, 176, 23, 27, p.knot);
       // tea pot
       R(g, 204, 41, 6, 5, p.pot); P(g, 210, 42, p.pot); P(g, 207, 40, p.pot);
-      outline(g, n ? "#0c1220" : "#55603f");
     },
   };
 
@@ -365,7 +374,6 @@
       R(g, 152, 28, 7, 5, p.marker); P(g, 154, 30, p.box);
       archDoor(g, 186, 32, 12, 14, p.edge, n ? p.lit : p.door);
       window_(g, 196, 35, 8, 6, p.edge, n ? p.lit : "#bfe0ea");
-      outline(g, n ? "#0c1220" : "#5e5648");
     },
   };
 
@@ -391,7 +399,6 @@
       // pegboard + barrel
       R(g, 124, 28, 16, 12, p.peg); for (let y = 30; y < 39; y += 3) for (let x = 126; x < 139; x += 3) P(g, x, y, p.g2);
       R(g, 216, 38, 8, 8, p.barrel);
-      outline(g, n ? "#0c1220" : "#564c40");
     },
   };
 
@@ -419,7 +426,6 @@
       for (let x = 150; x <= 208; x++) { const y = 20 + Math.round(Math.sin((x - 150) / 58 * Math.PI) * 4) - Math.round((x - 150) / 20); if (x % 5 === 0) P(g, x, y + 1, p.bulb); else P(g, x, y, p.rope); }
       // campfire
       R(g, 132, 44, 6, 2, p.pole); P(g, 134, 42, p.fire); P(g, 135, 41, p.fire); P(g, 134, 43, "#ffd36b");
-      outline(g, n ? "#0c1220" : "#4e5a44");
     },
   };
 
@@ -451,7 +457,6 @@
       for (const x of [158, 194]) { CIRC(g, x, 42, 5, p.tire); CIRC(g, x, 42, 2, p.hub); }
       // roof rack + surfboard
       HL(g, 150, 186, 16, p.chrome); R(g, 152, 13, 32, 3, p.white); P(g, 184, 14, "#e0684a");
-      outline(g, n ? "#0c1220" : "#4c5650");
     },
   };
 
@@ -481,7 +486,6 @@
       // lanterns
       for (const x of [160, 192]) { VL(g, x, 24, 25, p.wood); R(g, x - 1, 26, 3, 4, n ? "#ff9a5a" : p.lantern); }
       for (const [x, y] of [[140, 44], [210, 45]]) CIRC(g, x, y, 2, p.stone);
-      outline(g, n ? "#0c1220" : "#4a5a50");
     },
   };
 
@@ -513,7 +517,6 @@
       // glowing mushrooms
       for (const [x, c] of [[140, p.mush], [214, p.mush]]) { R(g, x, 43, 1, 3, p.bark2); ELL(g, x, 42, 3, 2, c); }
       if (n) { P(g, 136, 36, p.mush); P(g, 218, 34, p.mush); P(g, 146, 30, "#ffe08a"); }
-      outline(g, n ? "#0c1220" : "#3f5440");
     },
   };
 
@@ -540,7 +543,6 @@
         VL(g, x, y + 2, GY, p.stem); P(g, x + 1, y + 4, p.leaf);
         flower(g, x, y, p.petal, p.core); P(g, x - 2, y, p.petal); P(g, x + 2, y, p.petal);
       }
-      outline(g, n ? "#0c1220" : "#4a5a50");
     },
   };
 
@@ -573,7 +575,6 @@
       }
       CIRC(g, cx, cy, 1, p.wood);
       for (const x of [134, 138]) VL(g, x, 38, 47, p.reed);
-      outline(g, n ? "#0c1220" : "#4a5a50");
     },
   };
 
@@ -610,7 +611,6 @@
       // lotus light show (Grand Lotus)
       for (let k = -3; k <= 3; k++) { LN(g, 128, 45, 128 + k * 3, 38 + Math.abs(k), n ? p.lotus : p.lotus); }
       ELL(g, 128, 45, 8, 1, p.lotus2);
-      outline(g, n ? "#080a14" : "#566472");
     },
   };
 
@@ -637,7 +637,6 @@
       archDoor(g, 167, 37, 9, 9, p.wall2, n ? p.lit : p.door);
       // string lights across balcony
       for (let x = 144; x <= 164; x++) { const y = 20 + Math.round(Math.sin((x - 144) / 20 * Math.PI) * 2); P(g, x, x % 3 === 0 ? y + 1 : y, x % 3 === 0 ? p.bulb : p.balc); }
-      outline(g, n ? "#0c1220" : "#56564c");
     },
   };
 
@@ -663,7 +662,6 @@
       for (const [x, h] of [[130, 10], [134, 13], [138, 9], [208, 11], [224, 12], [227, 8]]) { VL(g, x, GY - h, GY + 2, p.reed); ELL(g, x, GY - h - 1, 1, 2, p.reedTop); }
       // egrets
       for (const [x, y] of [[150, 12], [166, 8], [196, 13]]) { P(g, x, y, p.egret); P(g, x - 1, y - 1, p.egret); P(g, x + 1, y - 1, p.egret); P(g, x + 2, y, p.egret); }
-      outline(g, n ? "#0c1220" : "#4a5a50");
     },
   };
 
@@ -693,7 +691,6 @@
       for (const [x, y] of [[130, 46], [138, 48], [134, 44]]) ELL(g, x, y, 3, 1, p.lotus);
       flower(g, 134, 43, p.bloom, "#ffe08a");
       P(g, 206, 48, p.koi); P(g, 207, 48, p.koi); P(g, 214, 50, p.koi);
-      outline(g, n ? "#0c1220" : "#4a5a50");
     },
   };
 
@@ -716,7 +713,6 @@
       // infinity pool on terrace
       R(g, 206, 41, 22, 4, p.pool); HL(g, 206, 227, 41, p.pool2); P(g, 212, 43, p.pool2);
       R(g, 204, 38, 24, 3, p.slab2);
-      outline(g, n ? "#080a14" : "#4a4c56");
     },
   };
 
@@ -741,7 +737,6 @@
       // roses
       for (const [x, y] of [[112, 42], [136, 44], [216, 42], [222, 44]]) { VL(g, x, y + 1, GY, p.leaf); flower(g, x, y, p.rose, "#ffe08a"); }
       HL(g, 214, 226, 45, p.hedge);
-      outline(g, n ? "#0c1220" : "#52564e");
     },
   };
 
@@ -770,7 +765,6 @@
       for (const [dx, dy] of [[0, -3], [0, 3], [-3, 0], [3, 0]]) R(g, 220 + dx - 1, 40 + dy - 1, 2, 2, p.roof2);
       R(g, 218, 38, 5, 5, n ? "#1f4258" : "#a9d8e4");
       ELL(g, 140, 48, 4, 1, p.lotus);
-      outline(g, n ? "#0c1220" : "#4e5048");
     },
   };
 
@@ -801,7 +795,6 @@
       for (const [x, y] of [[160, 34], [186, 34], [172, 22]]) { P(g, x, y, p.rune); P(g, x, y + 2, p.rune); P(g, x + 1, y + 1, p.rune); }
       // dragon silhouette
       LN(g, 116, 14, 124, 12, p.dragon); LN(g, 124, 12, 130, 15, p.dragon); P(g, 121, 9, p.dragon); P(g, 126, 9, p.dragon); P(g, 114, 15, p.dragon);
-      outline(g, n ? "#06040a" : "#2a2024");
     },
   };
 
@@ -832,7 +825,6 @@
       // whale
       ELL(g, 112, 16, 8, 3, p.whale); LN(g, 104, 16, 101, 13, p.whale); LN(g, 104, 16, 101, 19, p.whale);
       for (const [x, y] of [[136, 22], [140, 16], [216, 14], [220, 20]]) RING(g, x, y, 1, p.bubble);
-      outline(g, n ? "#06121e" : "#4a6a7a");
     },
   };
 
@@ -859,7 +851,6 @@
       archDoor(g, 171, 31, 8, 9, p.wall2, n ? p.lit : "#5a4a3a");
       // airship
       ELL(g, 216, 12, 9, 4, p.wall2); R(g, 214, 17, 5, 2, p.ship); VL(g, 216, 15, 17, p.ship);
-      outline(g, n ? "#0c1220" : "#5a6a7a");
     },
   };
 
@@ -880,7 +871,6 @@
       archDoor(g, 172, 32, 8, 14, p.ice2, n ? p.lit : p.ice3);
       // sparkle
       P(g, 170, 14, p.ice3); P(g, 184, 26, p.ice3); P(g, 150, 30, p.ice3);
-      outline(g, n ? "#0a1428" : "#6a90aa");
     },
   };
 
@@ -910,7 +900,6 @@
       VL(g, 168, 20, 46, p.water); VL(g, 169, 20, 46, p.water);
       archDoor(g, 164, 38, 9, 8, p.stone2, n ? "#ffd98a" : "#5a4428");
       for (const [x, y] of [[116, 24], [214, 20], [210, 30]]) { P(g, x, y, p.bfly); P(g, x + 1, y - 1, p.bfly); P(g, x - 1, y - 1, p.bfly); }
-      outline(g, n ? "#0c1220" : "#5a5038");
     },
   };
 
@@ -942,7 +931,6 @@
       VL(g, 130, 32, 46, p.mod2); R(g, 131, 32, 6, 4, p.flag);
       // rover
       R(g, 118, 42, 8, 2, p.rover); P(g, 119, 45, "#202028"); P(g, 125, 45, "#202028"); VL(g, 124, 39, 42, p.mod2);
-      outline(g, n ? "#05060e" : "#6a6a7a");
     },
   };
 
@@ -969,7 +957,6 @@
       // ufo escort
       ELL(g, 208, 16, 8, 2, p.ufo); ELL(g, 208, 14, 4, 2, p.ufo2); P(g, 204, 18, p.flame2); P(g, 212, 18, p.flame2);
       if (n) for (let y = 4; y < 30; y += 6) P(g, 124 - (y % 3), y, "#9ab0e0");
-      outline(g, n ? "#05060e" : "#6a6a7a");
     },
   };
 
@@ -997,7 +984,6 @@
       for (const x of [144, 150, 186, 192]) { VL(g, x, 42, 45, p.green); P(g, x, 41, p.plant); P(g, x, 40, p.lamp); }
       // helicopter
       R(g, 206, 40, 6, 3, p.heli); HL(g, 203, 215, 39, p.heli); VL(g, 209, 39, 40, p.heli); P(g, 212, 41, p.heli);
-      outline(g, n ? "#120806" : "#6a3a2a");
     },
   };
 
@@ -1020,7 +1006,6 @@
       for (const [x, y] of [[124, 18], [214, 12], [220, 30], [130, 34]]) { P(g, x, y, p.ice); P(g, x + 1, y, p.ice); P(g, x, y + 1, p.ice); }
       // tractor beam
       LN(g, 190, 30, 214, 34, n ? "#7affd0" : "#a0f0e0");
-      outline(g, n ? "#05060e" : "#6a6a7a");
     },
   };
 
@@ -1048,7 +1033,6 @@
       // photon sail ship
       TRI(g, 124, 30, 8, 5, p.sail); R(g, 123, 38, 3, 2, p.gold);
       LN(g, 130, 34, 150, 30, p.sail);
-      outline(g, n ? "#05060e" : "#7a6a4a");
     },
   };
 
@@ -1091,7 +1075,6 @@
       p.prism.forEach((c, i) => LN(g, 176, 14, 226, 20 + i * 3, c));
       // star gates
       RING(g, 122, 38, 6, p.gate, 1); RING(g, 224, 40, 5, p.gate, 1);
-      outline(g, n ? "#08061a" : "#5a5490");
     },
   };
 
@@ -1118,7 +1101,6 @@
       R(g, 166, 24, 20, 6, p.hull2); R(g, 170, 26, 12, 2, n ? p.lit : "#bfefff");
       // fins
       LN(g, 136, 37, 130, 44, p.edge); LN(g, 206, 37, 212, 44, p.edge);
-      outline(g, n ? "#05040e" : "#4a4660");
     },
   };
 
@@ -1146,7 +1128,6 @@
       for (const [cx, cy, r] of [[128, 20, 5], [220, 18, 6]]) { RING(g, cx, cy, r, p.gear, 2); for (let a = 0; a < 8; a++) { const t = a * Math.PI / 4; P(g, cx + Math.round(Math.cos(t) * (r + 1)), cy + Math.round(Math.sin(t) * (r + 1)), p.gear); } CIRC(g, cx, cy, 1, p.gear); }
       // time rift
       for (let y = 6; y < 40; y++) P(g, 112 + Math.round(Math.sin(y / 3) * 2), y, p.rift);
-      outline(g, n ? "#08061a" : "#4e4438");
     },
   };
 
@@ -1174,7 +1155,6 @@
       for (let x = 104; x <= 160; x++) { const y = 42 - Math.round(Math.sin((x - 104) / 56 * Math.PI) * 4); P(g, x, y, p.white); P(g, x, y + 1, p.white); if (x % 6 === 0) P(g, x, y - 2, p.white); }
       R(g, 156, 42, 40, 3, p.white);
       for (let x = 192; x <= 226; x++) { const y = 42 - Math.round(Math.sin((x - 192) / 34 * Math.PI) * 3); P(g, x, y, p.white); P(g, x, y + 1, p.white); }
-      outline(g, n ? "#05040e" : "#5a6a80");
     },
   };
 
@@ -1194,7 +1174,6 @@
       R(g, 170, 30, 12, 14, p.throne); R(g, 168, 34, 16, 10, p.throne); HL(g, 170, 181, 30, p.gold2); P(g, 176, 28, p.gold2);
       R(g, 172, 36, 8, 8, p.court);
       for (let y = 44; y < 50; y += 2) HL(g, 168, 184, y, p.gold);
-      outline(g, n ? "#05040e" : "#4a4050");
     },
   };
 
@@ -1230,7 +1209,6 @@
       for (let x = 104; x < 150; x++) { const y = 12 + Math.round(Math.sin(x / 5) * 4); P(g, x, y, p.dragon); P(g, x, y + 1, p.dragon); }
       P(g, 150, 11, p.dragon); P(g, 151, 10, p.jade);
       for (let x = 204; x < 228; x += 3) P(g, x, 8 + (x % 2), p.gold2);
-      outline(g, n ? "#05040e" : "#6a4a50");
     },
   };
 
@@ -1378,7 +1356,10 @@
     for (let dy = -r; dy <= r; dy++) {
       for (let dx = -r; dx <= r; dx++) {
         const d2 = dx * dx + dy * dy;
-        if (d2 <= r * r && ((dx + dy) & 1) === 0) {
+        // 内圈实心暖光、外圈稀疏光点，避免整片棋盘格
+        const inner = d2 <= (r * r) / 3;
+        const outer = !inner && d2 <= r * r && ((dx * 3 + dy * 5) % 4 === 0);
+        if (inner || outer) {
           const nx = cx + dx, ny = cy + dy;
           if (nx >= 0 && nx < W && ny >= 0 && ny < H && g[ny * W + nx] === null) g[ny * W + nx] = c;
         }
@@ -2176,6 +2157,113 @@
     },
   };
 
+
+  // ---- 2x 高密重采样：Scale2x 平滑斜边 + 彩色光影层次（无黑描边） -------------
+  const SW = W * 2, SH = H * 2;
+  function hex2rgb(c) {
+    if (!c || c[0] !== "#") return null;
+    if (c.length === 4) return [parseInt(c[1] + c[1], 16), parseInt(c[2] + c[2], 16), parseInt(c[3] + c[3], 16)];
+    return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+  }
+  const shadeCache = new Map();
+  function shade(c, amt) {
+    // amt > 0 提亮（向暖白），amt < 0 压暗（向冷蓝黑）
+    const key = c + "|" + amt;
+    if (shadeCache.has(key)) return shadeCache.get(key);
+    const rgb = hex2rgb(c);
+    if (!rgb) { shadeCache.set(key, c); return c; }
+    const tgt = amt > 0 ? [255, 250, 236] : [18, 26, 46];
+    const k = Math.abs(amt);
+    const out = "#" + rgb.map((v, i) => Math.round(v + (tgt[i] - v) * k).toString(16).padStart(2, "0")).join("");
+    shadeCache.set(key, out);
+    return out;
+  }
+  function lum(c) { const r = hex2rgb(c); return r ? (r[0] * 0.299 + r[1] * 0.587 + r[2] * 0.114) : 0; }
+  function scale2x(src) {
+    const d = new Array(SW * SH);
+    const at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? null : src[y * W + x];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const E = src[y * W + x];
+      const B = at(x, y - 1), Dd = at(x - 1, y), F = at(x + 1, y), Hh = at(x, y + 1);
+      let e0 = E, e1 = E, e2 = E, e3 = E;
+      if (B !== Hh && Dd !== F) {
+        e0 = (Dd === B) ? Dd : E;
+        e1 = (B === F) ? F : E;
+        e2 = (Dd === Hh) ? Dd : E;
+        e3 = (Hh === F) ? F : E;
+      }
+      const X = x * 2, Y = y * 2;
+      d[Y * SW + X] = e0; d[Y * SW + X + 1] = e1;
+      d[(Y + 1) * SW + X] = e2; d[(Y + 1) * SW + X + 1] = e3;
+    }
+    return d;
+  }
+  function materialHi(d, night) {
+    // 在 2x 网格上给成片的同色区域加上细密材质：横向砖/瓦/木板缝 + 竖向错缝，强度克制
+    const src = d.slice();
+    const at = (x, y) => (x < 0 || y < 0 || x >= SW || y >= SH) ? null : src[y * SW + x];
+    for (let y = 2; y < GY * 2; y++) for (let x = 0; x < SW; x++) {
+      const c = src[y * SW + x];
+      if (c === null) continue;
+      // 只处理内部像素（四周同色），避免破坏边缘光影
+      if (at(x - 1, y) !== c || at(x + 1, y) !== c || at(x, y - 1) !== c || at(x, y + 1) !== c) continue;
+      const row = y % 4 === 0;
+      const seam = ((x + (Math.floor(y / 4) % 2) * 3) % 6) === 0 && y % 4 !== 0;
+      if (row) d[y * SW + x] = shade(c, -0.09);
+      else if (y % 4 === 1) d[y * SW + x] = shade(c, 0.04);
+    }
+  }
+  function relightHi(d, night, soft) {
+    const src = d.slice();
+    const at = (x, y) => (x < 0 || y < 0 || x >= SW || y >= SH) ? undefined : src[y * SW + x];
+    for (let y = 0; y < SH; y++) for (let x = 0; x < SW; x++) {
+      const c = src[y * SW + x];
+      if (c === null || c === undefined) continue;
+      const up = at(x, y - 1), dn = at(x, y + 1), lf = at(x - 1, y), rt = at(x + 1, y);
+      const diff = (o) => o !== undefined && o !== c;
+      const topEdge = y > 0 && (up === null || (diff(up) && lum(up) < lum(c) - 6));
+      const botEdge = y < SH - 1 && diff(dn) && (dn === null ? false : lum(dn) < lum(c) - 6);
+      const leftEdge = diff(lf) && (lf === null || lum(lf) < lum(c) - 6);
+      const rightEdge = diff(rt) && (rt === null || lum(rt) < lum(c) - 6);
+      let out = c;
+      if (topEdge) out = shade(c, night ? 0.16 : 0.22);
+      else if (leftEdge && !rightEdge) out = shade(c, night ? 0.08 : 0.12);
+      if (botEdge && !topEdge) out = shade(out, night ? -0.2 : -0.16);
+      else if (rightEdge && !leftEdge && !topEdge) out = shade(out, night ? -0.12 : -0.1);
+      // 地面接触投影：物体底部紧贴地面时，右侧地面压暗一格
+      d[y * SW + x] = out;
+    }
+    // 接触阴影
+    const src2 = d.slice();
+    for (let y = 1; y < SH; y++) for (let x = 0; x < SW - 1; x++) {
+      const c = src2[y * SW + x];
+      const above = src2[(y - 1) * SW + x];
+      if (c === null || above === null || above === undefined) continue;
+      // 找到物体底部：当前像素属于地面（与上方物体不同），且上方是物体
+      if (c !== above && y >= GY * 2 && y <= GY * 2 + 1) {
+        d[y * SW + x] = shade(c, -0.1);
+      }
+    }
+  }
+  function serializeHi(d) {
+    const by = new Map();
+    for (let y = 0; y < SH; y++) {
+      let x = 0;
+      while (x < SW) {
+        const c = d[y * SW + x];
+        if (c === null || c === undefined) { x++; continue; }
+        let x2 = x; while (x2 + 1 < SW && d[y * SW + x2 + 1] === c) x2++;
+        if (!by.has(c)) by.set(c, []);
+        const fx = (v) => (v % 2 === 0 ? String(v / 2) : (v / 2).toFixed(1));
+        by.get(c).push("M" + fx(x) + " " + fx(y) + "h" + fx(x2 - x + 1) + "v.5h-" + fx(x2 - x + 1) + "Z");
+        x = x2 + 1;
+      }
+    }
+    let out = "";
+    for (const [c, ds] of by) out += '<path fill="' + c + '" d="' + ds.join("") + '"/>';
+    return out;
+  }
+  function gMain0(g) { return g; }
   const cache = new Map();
   function renderScene(id, night) {
     const key = id + (night ? "|n" : "|d");
@@ -2189,7 +2277,12 @@
       if (layer && layer.back) layer.back(gBack, night);
       def.draw(gMain, night);
       if (layer && layer.front) layer.front(gFront, night);
-      out = skyMarkup(def.sky, night) + serialize(gBack, null) + serialize(gMain, null) + serialize(gFront, null);
+      const hBack = scale2x(gBack), hMain = scale2x(gMain), hFront = scale2x(gFront);
+      relightHi(hBack, night, true);
+      materialHi(hMain, night);
+      relightHi(hMain, night, false);
+      relightHi(hFront, night, true);
+      out = skyMarkup(def.sky, night) + serializeHi(hBack) + serializeHi(hMain) + serializeHi(hFront);
     }
     cache.set(key, out);
     return out;
