@@ -108,7 +108,7 @@ brew upgrade --cask tootoo
 
 ### 方式二：下载 GitHub Release 安装包
 
-1. 前往 [**Releases**](https://github.com/uuuyuqi/tootoo/releases) 下载最新版 `TooToo-v0.2.92-macos-universal.zip`。
+1. 前往 [**Releases**](https://github.com/uuuyuqi/tootoo/releases) 下载最新版 `TooToo-v0.3.0-macos-universal.zip`。
 2. 解压后将 `TooToo.app` 拖入 `/Applications`。
 3. 此安装包使用 ad-hoc 签名，未经过 Apple 公证。首次安装或手动替换时，macOS 仍可能提示无法验证开发者。
 
@@ -186,7 +186,7 @@ MiniMax Code 默认只读 `~/.minimax/v2/sqlite/runtime-state.sqlite` 的本地�
 
 ## 更新记录
 
-版本历史已移到 [CHANGELOG.md](CHANGELOG.md)（v0.2.92 至 v0.2.5，新的在前）。应用内更新方式见下一节。
+版本历史已移到 [CHANGELOG.md](CHANGELOG.md)（v0.3.0 至 v0.2.5，新的在前）。应用内更新方式见下一节。
 
 ### 软件更新（macOS）
 

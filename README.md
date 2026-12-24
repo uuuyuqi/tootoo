@@ -112,7 +112,7 @@ brew upgrade --cask tootoo
 
 ### GitHub Release
 
-1. Download `TooToo-v0.2.92-macos-universal.zip` from [**Releases**](https://github.com/uuuyuqi/tootoo/releases).
+1. Download `TooToo-v0.3.0-macos-universal.zip` from [**Releases**](https://github.com/uuuyuqi/tootoo/releases).
 2. Unzip and move `TooToo.app` to `/Applications`.
 3. The zip is ad-hoc signed and not notarized. On a first install or a manual replace, macOS can still say the developer cannot be verified.
 
