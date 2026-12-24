@@ -19,26 +19,15 @@ function colorOf(remain, shortWindow = false) {
   return toneName === "bad" ? "var(--bad)" : toneName === "warn" ? "var(--warn)" : shortWindow ? "var(--quota-short)" : "var(--teal)";
 }
 
-test("pinned battery stays in the original bar slot beside the countdown", () => {
-  const header = html.slice(html.indexOf('id="topQuota"'), html.indexOf('class="controls"'));
-  const top = header.slice(header.indexOf('class="tq-top"'), header.indexOf('class="tq-bot"'));
-  const bot = header.slice(header.indexOf('class="tq-bot"'));
-  assert.doesNotMatch(top, /id="tqRst"/);
-  assert.match(bot, /id="tqRst"/);
-  assert.match(html, /align-items: flex-end/);
-  assert.match(html, /\.top-quota \.quota-batt-meter \{ flex: none; width: 68px/);
-  assert.match(html, /body\.popover-mode \.top-quota \.quota-batt-meter \{ width: 58px/);
-  assert.match(html, /\.top-quota \.quota-batt-shell \{\s*flex: none;\s*width: 65px;\s*height: 4px/);
-  assert.match(html, /grid-template-columns: repeat\(11, 5px\)/);
-  assert.match(html, /body\.popover-mode \.top-quota \.quota-batt-shell \{ width: 55px; grid-template-columns: repeat\(8, 6px\)/);
-  assert.match(html, /\.top-quota \.quota-batt-shell \{\s*flex: none;\s*width: 65px;[\s\S]*?gap: 1px/);
-  assert.doesNotMatch(html, /max-width:\s*420px|min-width:\s*96px|flex-wrap: wrap; row-gap: 6px|gap: 0\.5px/);
+test("tool picker omits the redundant pinned topQuota bar", () => {
+  const header = html.match(/<details id="toolFilter">[^]*?<\/details>/)[0];
+  assert.doesNotMatch(header, /id="topQuota"/);
 });
 
 test("remaining quota uses one 10/40 boundary everywhere it is colored", () => {
   assert.match(tone, /remain <= 10 \? "bad" : remain <= 40 \? "warn" : "good"/);
   assert.match(top, /remPct <= 10 \? "var\(--bad\)" : remPct <= 40 \? "var\(--warn\)" : "var\(--teal\)"/);
-  assert.match(html, /quotaRemainColor\(remaining, shortWindow\)/);
+  assert.match(html, /quotaBattery\(remaining,12,"",true\)/);
   assert.match(html, /const col = quotaRemainColor\(remPct\)/);
   assert.doesNotMatch(html, /<= 15 \? "bad"|<= 35 \? "warn"|<= 15 \? "var\(--bad\)"|<= 30 \? "var\(--warn\)"/);
   assert.match(swift, /if pct <= 10 \{/);
@@ -97,20 +86,20 @@ test("pinned quota text and segmented meter follow the displayed remaining perce
   assert.match(nodes.tqMeter.innerHTML, /quota-batt-good/);
 });
 
-test("folded short windows stay indigo only while remaining is above 40", () => {
+test("folded windows use twelve borderless segments and the same remaining bands", () => {
   const ctx = vm.createContext({
     localStorage: { getItem: () => "1" },
     esc: value => String(value),
   });
   vm.runInContext(tone + "\n" + html.slice(html.indexOf("function renderQuotaDisclosure("), html.indexOf("function quotaDisclosureMinutes(")), ctx);
-  const folded = (remain, shortWindow) => ctx.renderQuotaDisclosure("kimi", "Kimi", "5h 剩", remain, "2h", "", shortWindow);
-  assert.match(folded(60, true), /background:var\(--quota-short\)/);
-  assert.match(folded(40.4, true), /background:var\(--quota-short\)/);
-  assert.match(folded(40, true), /background:var\(--warn\)/);
-  assert.match(folded(25, true), /background:var\(--warn\)/);
-  assert.match(folded(10, true), /background:var\(--bad\)/);
-  assert.match(folded(60, false), /background:var\(--teal\)/);
-  assert.match(folded(60, true), /aria-expanded="false"/);
+  for (const remain of [60, 40.4, 40, 25, 10]) {
+    const folded = ctx.renderQuotaDisclosure("kimi", "Kimi", "5h", remain, "2h", "");
+    assert.match(folded, new RegExp("quota-batt-" + toneOf(remain)));
+    assert.equal((folded.match(/<i\b/g) || []).length, 12);
+    assert.match(folded, /aria-expanded="false"/);
+    assert.match(folded, />2h 重置</);
+  }
+  assert.match(html, /\.quota-batt-shell \{[^}]*height:7px;[^}]*border:0;[^}]*background:none/);
 });
 
 test("local estimate bars and one-decimal Grok Bot batteries use the same bands", () => {
@@ -138,7 +127,7 @@ test("local estimate bars and one-decimal Grok Bot batteries use the same bands"
     return lists[0].innerHTML;
   };
   const healthy = draw(40);
-  assert.match(healthy, /background:var\(--quota-short\)/);
+  assert.match(healthy, /quota-batt-good/);
   assert.match(healthy, /background:var\(--teal\)/);
   assert.match(draw(60), /background:var\(--warn\)/);
   assert.doesNotMatch(draw(60), /background:var\(--quota-short\)|background:var\(--teal\)/);

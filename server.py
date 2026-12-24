@@ -18,6 +18,7 @@ import socketserver
 import sys
 import threading
 import time
+from datetime import datetime
 import urllib.request
 import uuid
 import webbrowser
@@ -59,18 +60,25 @@ DEV_DEBUG_ENABLED = _is_dev_debug_enabled()
 _WEATHER_LOCK = threading.Lock()
 _WEATHER_CACHE: dict | None = None
 _WEATHER_NEXT_TS = 0.0
-_WEATHER_TTL = 1200.0  # 20 min
+_WEATHER_TTL = 1800.0  # 30 min
 _WEATHER_RETRY_TTL = 180.0
 
+_THUNDER_CODES = {200, 386, 389, 392, 395}
 _SNOW_CODES = {
     179, 182, 185, 227, 230, 317, 320, 323, 326, 329, 332, 335, 338,
-    350, 362, 365, 368, 371, 374, 377, 392, 395,
+    350, 362, 365, 368, 371, 374, 377,
 }
 _RAIN_CODES = {
-    176, 200, 263, 266, 281, 284, 293, 296, 299, 302, 305, 308, 311, 314,
-    353, 356, 359, 386, 389,
+    176, 263, 266, 281, 284, 293, 296, 299, 302, 305, 308, 311, 314,
+    353, 356, 359,
 }
-_OVERCAST_CODES = {122, 143, 248, 260}
+_FOG_CODES = {143, 248, 260}
+_OVERCAST_CODES = {122}
+_WMO_THUNDER_CODES = {95, 96, 99}
+_WMO_SNOW_CODES = {71, 73, 75, 77, 85, 86}
+_WMO_RAIN_CODES = {51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82}
+_WMO_FOG_CODES = {45, 48}
+
 _WEATHER_META = {
     "sunny":    ("☀️", "晴天"),
     "cloudy":   ("⛅", "多云"),
@@ -78,14 +86,30 @@ _WEATHER_META = {
     "windy":    ("🍃", "刮风"),
     "rain":     ("🌧️", "下雨"),
     "snow":     ("❄️", "下雪"),
+    "thunder":  ("⛈️", "雷雨"),
+    "fog":      ("🌫️", "起雾"),
+}
+_KIND_TO_CONDITION = {
+    "sunny": "clear",
+    "windy": "clear",
+    "cloudy": "cloudy",
+    "overcast": "cloudy",
+    "rain": "rain",
+    "snow": "snow",
+    "thunder": "thunder",
+    "fog": "fog",
 }
 
 
 def _classify_wwo_weather(code: int, cloud_cover: int, wind_kmph: int, precip_mm: float) -> str:
+    if code in _THUNDER_CODES:
+        return "thunder"
     if code in _SNOW_CODES:
         return "snow"
     if code in _RAIN_CODES or precip_mm >= 0.3:
         return "rain"
+    if code in _FOG_CODES:
+        return "fog"
     if wind_kmph >= 24:
         return "windy"
     if code in _OVERCAST_CODES or cloud_cover >= 82:
@@ -95,13 +119,107 @@ def _classify_wwo_weather(code: int, cloud_cover: int, wind_kmph: int, precip_mm
     return "sunny"
 
 
+def _classify_wmo_weather(code: int, cloud_cover: int = 0, wind_kmph: int = 0, precip_mm: float = 0.0) -> str:
+    if code in _WMO_THUNDER_CODES:
+        return "thunder"
+    if code in _WMO_SNOW_CODES:
+        return "snow"
+    if code in _WMO_RAIN_CODES or precip_mm >= 0.3:
+        return "rain"
+    if code in _WMO_FOG_CODES:
+        return "fog"
+    if wind_kmph >= 24:
+        return "windy"
+    if code == 3 or cloud_cover >= 82:
+        return "overcast"
+    if code in (1, 2) or cloud_cover >= 28:
+        return "cloudy"
+    return "sunny"
+
+
+def _parse_iso_local(value) -> datetime | None:
+    try:
+        return datetime.fromisoformat(str(value))
+    except Exception:
+        return None
+
+
+def _parse_clock_12h(value, day) -> datetime | None:
+    try:
+        t = datetime.strptime(str(value).strip().upper(), "%I:%M %p")
+        return datetime.combine(day, t.time())
+    except Exception:
+        return None
+
+
+def _compute_is_day(payload: dict) -> bool | None:
+    """按当前本地时间与日出/日落重新推算昼夜（缓存命中时也保持实时）。"""
+    now = datetime.now()
+    sunrise = _parse_iso_local(payload.get("sunrise")) if payload.get("sunrise") else None
+    sunset = _parse_iso_local(payload.get("sunset")) if payload.get("sunset") else None
+    if sunrise and sunset and sunrise.date() == now.date():
+        return sunrise <= now < sunset
+    if sunrise and sunset and sunrise.tzinfo is None:
+        # 跨日缓存：只比较时刻
+        cur = now.hour * 60 + now.minute
+        sr = sunrise.hour * 60 + sunrise.minute
+        ss = sunset.hour * 60 + sunset.minute
+        return sr <= cur < ss
+    v = payload.get("is_day")
+    if isinstance(v, bool):
+        fetched = payload.get("updated_at")
+        if isinstance(fetched, (int, float)) and time.time() - fetched < 45 * 60:
+            return v
+    return None
+
+
+def _with_live_is_day(payload: dict) -> dict:
+    out = dict(payload)
+    out["is_day"] = _compute_is_day(payload)
+    return out
+
+
+def _weather_fallback() -> dict:
+    return {
+        "ok": False,
+        "kind": "sunny",
+        "condition": "clear",
+        "icon": "☀️",
+        "label": "晴天",
+        "temp_c": None,
+        "city": "",
+        "code": None,
+        "fetched_at": "",
+        "source": "fallback",
+        "is_day": None,
+    }
+
+
+def _normalize_weather_payload(data: dict) -> dict | None:
+    if not isinstance(data, dict):
+        return None
+    kind = data.get("kind")
+    if kind not in _WEATHER_META:
+        return None
+    icon, label = _WEATHER_META[kind]
+    out = dict(data)
+    out.setdefault("condition", _KIND_TO_CONDITION.get(kind, "clear"))
+    out.setdefault("icon", icon)
+    out.setdefault("label", label)
+    out.setdefault("temp_c", None)
+    out.setdefault("city", "")
+    out.setdefault("code", None)
+    out.setdefault("fetched_at", "")
+    out.setdefault("source", "cache")
+    return out
+
+
 def _load_disk_weather() -> dict | None:
     try:
         if os.path.exists(WEATHER_CACHE_FILE):
             with open(WEATHER_CACHE_FILE, "r", encoding="utf-8") as f:
                 data = json.load(f)
-            if isinstance(data, dict) and data.get("kind") in _WEATHER_META:
-                return data
+            return _normalize_weather_payload(data)
     except Exception:
         pass
     return None
@@ -118,6 +236,119 @@ def _save_disk_weather(payload: dict) -> None:
         pass
 
 
+def _http_get_json(url: str, timeout: float = 3.5, max_bytes: int = 262144) -> dict:
+    req = urllib.request.Request(
+        url,
+        headers={"User-Agent": "tootoo-weather/1.0", "Accept": "application/json"},
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        raw = resp.read(max_bytes).decode("utf-8", errors="ignore")
+    return json.loads(raw)
+
+
+def _locate_coords() -> tuple[float, float, str] | None:
+    try:
+        geo = _http_get_json("http://ip-api.com/json/?fields=status,city,lat,lon", timeout=3.0)
+        if geo.get("status") == "success" and geo.get("lat") is not None and geo.get("lon") is not None:
+            return float(geo["lat"]), float(geo["lon"]), str(geo.get("city") or "").strip()
+    except Exception:
+        pass
+    try:
+        geo = _http_get_json("https://ipinfo.io/json", timeout=3.0)
+        loc = str(geo.get("loc") or "").split(",")
+        if len(loc) == 2:
+            return float(loc[0]), float(loc[1]), str(geo.get("city") or "").strip()
+    except Exception:
+        pass
+    return None
+
+
+def _fetch_weather_open_meteo() -> dict | None:
+    coords = _locate_coords()
+    if not coords:
+        return None
+    lat, lon, city = coords
+    url = (
+        f"https://api.open-meteo.com/v1/forecast?latitude={lat:.4f}&longitude={lon:.4f}"
+        "&current=weather_code,temperature_2m,cloud_cover,wind_speed_10m,precipitation,is_day"
+        "&daily=sunrise,sunset&timezone=auto&forecast_days=1"
+    )
+    doc = _http_get_json(url, timeout=3.5)
+    cur = doc.get("current") or {}
+    if "weather_code" not in cur:
+        return None
+    code = int(cur.get("weather_code") or 0)
+    cloud = int(round(float(cur.get("cloud_cover") or 0)))
+    wind = int(round(float(cur.get("wind_speed_10m") or 0)))
+    precip = float(cur.get("precipitation") or 0.0)
+    temp_val = cur.get("temperature_2m")
+    temp_c = int(round(float(temp_val))) if temp_val is not None else None
+    kind = _classify_wmo_weather(code, cloud, wind, precip)
+    icon, label = _WEATHER_META[kind]
+    now_ts = int(time.time())
+    daily = doc.get("daily") or {}
+    sunrise = (daily.get("sunrise") or [None])[0]
+    sunset = (daily.get("sunset") or [None])[0]
+    is_day_raw = cur.get("is_day")
+    is_day = bool(int(is_day_raw)) if is_day_raw is not None else None
+    return {
+        "ok": True,
+        "kind": kind,
+        "condition": _KIND_TO_CONDITION[kind],
+        "icon": icon,
+        "label": label,
+        "temp_c": temp_c,
+        "wind_kmph": wind,
+        "cloud_cover": cloud,
+        "city": city,
+        "code": code,
+        "is_day": is_day,
+        "sunrise": sunrise,
+        "sunset": sunset,
+        "updated_at": now_ts,
+        "fetched_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now_ts)),
+        "source": "open-meteo",
+    }
+
+
+def _fetch_weather_wttr() -> dict | None:
+    doc = _http_get_json("https://wttr.in/?format=j1", timeout=4.0)
+    cc = (doc.get("current_condition") or [{}])[0]
+    na = (doc.get("nearest_area") or [{}])[0]
+    code = int(cc.get("weatherCode") or 113)
+    cloud = int(cc.get("cloudcover") or 0)
+    wind = int(cc.get("windspeedKmph") or 0)
+    precip = float(cc.get("precipMM") or 0.0)
+    temp_c = int(round(float(cc.get("temp_C") or 0)))
+    city_arr = na.get("areaName") or []
+    city = str((city_arr[0] or {}).get("value") or "").strip() if city_arr else ""
+    kind = _classify_wwo_weather(code, cloud, wind, precip)
+    icon, label = _WEATHER_META[kind]
+    now_ts = int(time.time())
+    astro = ((doc.get("weather") or [{}])[0].get("astronomy") or [{}])[0]
+    today = datetime.now().date()
+    sr_dt = _parse_clock_12h(astro.get("sunrise"), today) if astro.get("sunrise") else None
+    ss_dt = _parse_clock_12h(astro.get("sunset"), today) if astro.get("sunset") else None
+    return {
+        "sunrise": sr_dt.isoformat(timespec="minutes") if sr_dt else None,
+        "sunset": ss_dt.isoformat(timespec="minutes") if ss_dt else None,
+        "is_day": (sr_dt <= datetime.now() < ss_dt) if sr_dt and ss_dt else None,
+        "ok": True,
+        "kind": kind,
+        "condition": _KIND_TO_CONDITION[kind],
+        "icon": icon,
+        "label": label,
+        "temp_c": temp_c,
+        "wind_kmph": wind,
+        "cloud_cover": cloud,
+        "city": city,
+        "code": code,
+        "updated_at": now_ts,
+        "fetched_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now_ts)),
+        "source": "wttr.in",
+    }
+
+
 def fetch_local_weather(force: bool = False) -> dict:
     global _WEATHER_CACHE, _WEATHER_NEXT_TS
     now = time.monotonic()
@@ -125,54 +356,29 @@ def fetch_local_weather(force: bool = False) -> dict:
         if _WEATHER_CACHE is None:
             _WEATHER_CACHE = _load_disk_weather()
         if not force and _WEATHER_CACHE and now < _WEATHER_NEXT_TS:
-            return _WEATHER_CACHE
+            return _with_live_is_day(_WEATHER_CACHE)
         if not force and _WEATHER_CACHE is None and now < _WEATHER_NEXT_TS:
-            return {"ok": False, "kind": "sunny", "icon": "☀️", "label": "晴天", "temp_c": None, "city": ""}
+            return _weather_fallback()
 
     fetched: dict | None = None
-    try:
-        req = urllib.request.Request(
-            "https://wttr.in/?format=j1",
-            headers={"User-Agent": "tootoo-weather/1.0", "Accept": "application/json"},
-        )
-        with urllib.request.urlopen(req, timeout=4.5) as resp:
-            raw = resp.read(262144).decode("utf-8", errors="ignore")
-        doc = json.loads(raw)
-        cc = (doc.get("current_condition") or [{}])[0]
-        na = (doc.get("nearest_area") or [{}])[0]
-        code = int(cc.get("weatherCode") or 113)
-        cloud = int(cc.get("cloudcover") or 0)
-        wind = int(cc.get("windspeedKmph") or 0)
-        precip = float(cc.get("precipMM") or 0.0)
-        temp_c = int(round(float(cc.get("temp_C") or 0)))
-        city_arr = na.get("areaName") or []
-        city = str((city_arr[0] or {}).get("value") or "").strip() if city_arr else ""
-        kind = _classify_wwo_weather(code, cloud, wind, precip)
-        icon, label = _WEATHER_META[kind]
-        fetched = {
-            "ok": True,
-            "kind": kind,
-            "icon": icon,
-            "label": label,
-            "temp_c": temp_c,
-            "wind_kmph": wind,
-            "cloud_cover": cloud,
-            "city": city,
-            "updated_at": int(time.time()),
-        }
-    except Exception:
-        fetched = None
+    for fetcher in (_fetch_weather_open_meteo, _fetch_weather_wttr):
+        try:
+            fetched = fetcher()
+            if fetched:
+                break
+        except Exception:
+            fetched = None
 
     with _WEATHER_LOCK:
         if fetched:
             _WEATHER_CACHE = fetched
             _WEATHER_NEXT_TS = time.monotonic() + _WEATHER_TTL
             _save_disk_weather(fetched)
-            return fetched
+            return _with_live_is_day(fetched)
         _WEATHER_NEXT_TS = time.monotonic() + _WEATHER_RETRY_TTL
         if _WEATHER_CACHE:
-            return {**_WEATHER_CACHE, "cached": True}
-        return {"ok": False, "kind": "sunny", "icon": "☀️", "label": "晴天", "temp_c": None, "city": ""}
+            return {**_with_live_is_day(_WEATHER_CACHE), "cached": True}
+        return _weather_fallback()
 
 
 def fmt_num(n: int | float) -> str:
@@ -394,7 +600,7 @@ class TooTooHandler(BaseHTTPRequestHandler):
             try:
                 self._send_json(fetch_local_weather(force=force))
             except Exception as e:
-                self._send_json({"ok": False, "kind": "sunny", "icon": "☀️", "label": "晴天", "error": str(e)})
+                self._send_json({**_weather_fallback(), "error": str(e)})
             return
 
         if parsed.path == "/api/pricing/refresh":

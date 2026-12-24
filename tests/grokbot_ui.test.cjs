@@ -65,11 +65,12 @@ test('Grok Bot activity stays distinct from token and cost telemetry, including 
   const data={kpi:{tokens:0},tools:[],grokbot:{sessions:2,total_sessions:7,user_messages:5,bot_replies:4,reply_latency_p50:3.12,latency_samples:2,last_active_ts:now-60},quotas:{grokbot:quota()}};
   f.ctx.renderAgents(data);
   const card=()=>f.nodes.agentList.innerHTML;
-  assert.match(card(),/Grok Bot[\s\S]*>2<em[^>]*>个会话[\s\S]*提问<\/span><strong[^>]*>5[\s\S]*回复<\/span><strong[^>]*>4[\s\S]*回复中位<\/span><strong[^>]*>3.12s/);
+  assert.match(card(),/Grok Bot[\s\S]*>2<em[^>]*>个会话[\s\S]*提问<\/span><strong[^>]*>5[\s\S]*回复<\/span><strong[^>]*>4[\s\S]*中位<\/span><strong[^>]*>3.12s/);
   assert.match(card(),/class="quota-batt-label">周<\/span>/);
-  assert.match(card(),/已用 100\.0% · 本地缓存 · 读取 [^"]* · 不计总 Token[\s\S]*quota-batt-meter--empty[\s\S]*aria-label="周额度剩余 0%"[\s\S]*>2h<\/span>[\s\S]*拒绝发送/);
+  assert.match(card(),/已用 100\.0% · 本地缓存 · 读取 [^"]* · 不计总 Token[\s\S]*quota-batt-meter--empty[\s\S]*aria-label="周额度剩余 0%"[\s\S]*>2h 重置<\/span>[\s\S]*拒绝发送/);
   assert.match(card(),/class="agent-identity"><span class="agent-name">[\s\S]*?<span class="agent-name-text">Grok Bot<\/span><\/span><span class="quota-badge agent-plan"[^>]*>Grok Bot Plan · Premium<\/span>\s*<\/div>\s*<span class="agent-vol"/);
-  assert.match(card(),/data-agent="grokbot"[\s\S]*?class="mark" style="color:var\(--tool-ink\)"[\s\S]*?<svg width="13" height="13"[\s\S]*?M2\.250 12/);
+  assert.match(card(),/data-agent="grokbot"[\s\S]*?class="mark" style="color:var\(--tool-ink\)"[\s\S]*?<svg width="18" height="18"[\s\S]*?M2\.250 12/);
+  assert.match(card(),/class="bot-note">不计入总 Token/);
   assert.doesNotMatch(card(),/云端推理不落盘/);
   assert.doesNotMatch(card(),/stat-lbl">(?:费用|Token|模型)|暂无本地会话数据/);
   data.grokbot=null;

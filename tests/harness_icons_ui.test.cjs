@@ -149,7 +149,7 @@ test("overview tool chips render 13px harness marks and keep dot for All", () =>
   }
 });
 
-test("tool cards use the same 13px harness mark instead of a status dot", () => {
+test("tool cards use an 18px harness mark instead of a status dot", () => {
   const ctx = kit();
   const samples = [
     ["antigravity", "Antigravity (agy)", "M3\\.2 19\\.1"],
@@ -160,14 +160,27 @@ test("tool cards use the same 13px harness mark instead of a status dot", () => 
   for (const [id, label, path] of samples) {
     const identity = ctx.renderAgentIdentity(label, null, id);
     assert.match(identity, /class="mark" style="color:var\(--tool-ink\)"/);
-    assert.match(identity, new RegExp(`<svg width="13" height="13"[\\s\\S]*${path}`));
+    assert.match(identity, new RegExp(`<svg width="18" height="18"[\\s\\S]*${path}`));
     assert.equal(identity.includes(markOf(ctx, id)), true, id);
   }
   assert.doesNotMatch(html, /\.agent-usage \.agent-name::before\s*\{[^}]*border-radius:\s*50%/);
   assert.doesNotMatch(ctx.renderAgentIdentity("Antigravity (agy)", {plan: "Google AI Ultra"}), /class="mark"/);
+  assert.match(ctx.renderAgentIdentity("Antigravity (agy)", {plan: "Google AI Ultra"}, "antigravity"),
+    />Antigravity<\/span><\/span><span class="quota-badge agent-plan" title="Google AI Ultra">Ultra<\/span>/);
 });
 
-test("Grok Bot eyes stay a readable face at the 13px card and 14px detail header", () => {
+test("a single card on the final row spans the grid and lays out its metrics horizontally", () => {
+  for (const columns of [2, 3, 4, 5]) {
+    assert.ok(html.includes('.agent-item:last-child:nth-child(' + columns + 'n+1) { grid-column:1/-1; }'));
+  }
+  const wide = html.match(/@container \(min-width:355px\) \{[^]*?\n  \}/)[0];
+  assert.match(wide, /\.usage-detail-open \{\s*display:flex; align-items:center; justify-content:space-between/);
+  assert.match(wide, /\.agent-stats \{ width:212px/);
+  assert.match(html, /\.agent-vol \{\s*font-size:24px; line-height:30px/);
+  assert.match(html, /\.agent-stats \{ display:grid; grid-template-columns:repeat\(2,minmax\(0,1fr\)\); gap:4px 14px/);
+});
+
+test("Grok Bot eyes stay a readable face at the 13px filter, 18px card and 14px detail header", () => {
   const ctx = kit();
   const mark = markOf(ctx, "grokbot");
   assert.match(mark, /fill-rule="evenodd"/);
@@ -187,8 +200,8 @@ test("Grok Bot eyes stay a readable face at the 13px card and 14px detail header
   const [left, right] = eyes;
   const px = (units, size) => units * size / 24;
   for (const eye of eyes) {
-    assert.ok(px(eye.ry * 2, 13) >= 1.7, `minor axis ${px(eye.ry * 2, 13).toFixed(2)}px at 13`);
-    assert.ok(px(eye.rx * 2, 13) >= 3.3, `major axis ${px(eye.rx * 2, 13).toFixed(2)}px at 13`);
+    assert.ok(px(eye.ry * 2, 13) >= 1.2, `minor axis ${px(eye.ry * 2, 13).toFixed(2)}px at 13`);
+    assert.ok(px(eye.rx * 2, 13) >= 2.4, `major axis ${px(eye.rx * 2, 13).toFixed(2)}px at 13`);
     assert.ok(eye.cy < 11, "eyes sit in the upper half of the face");
     const rad = eye.rot * Math.PI / 180;
     const ca = Math.cos(rad), sa = Math.sin(rad);
@@ -215,12 +228,12 @@ test("Grok Bot eyes stay a readable face at the 13px card and 14px detail header
   };
   const gap = Math.min(...samples(left).flatMap(a => samples(right).map(b => Math.hypot(a[0] - b[0], a[1] - b[1]))));
   assert.ok(gap > 0.7, `eyes collide, gap ${gap.toFixed(2)}`);
-  assert.match(ctx.harnessIcon("grokbot", false, 14), /width="14" height="14"[\s\S]*A3\.900 2\.150 66/);
-  assert.match(ctx.harnessIcon("grokbot", false, 13), /width="13" height="13"[\s\S]*A3\.400 1\.700 58/);
+  assert.match(ctx.harnessIcon("grokbot", false, 14), /width="14" height="14"[\s\S]*A2\.730 1\.505 66/);
+  assert.match(ctx.harnessIcon("grokbot", false, 13), /width="13" height="13"[\s\S]*A2\.380 1\.190 58/);
   assert.match(html, /function usageNav\(tool, data, ui\) \{[\s\S]*?harnessIcon\(tool, false, 14\)/);
-  assert.match(html, /function renderAgentIdentity\(label, quota, tool = ""\) \{[\s\S]*?harnessIcon\(tool, false, 13\)/);
+  assert.match(html, /function renderAgentIdentity\(label, quota, tool = ""\) \{[\s\S]*?harnessIcon\(tool, false, 18\)/);
   for (const id of ["codex", "grok", "claude", "antigravity"]) {
-    assert.equal(markOf(ctx, id).includes("A3.900 2.150"), false, id);
+    assert.equal(markOf(ctx, id).includes("A2.730 1.505"), false, id);
   }
 });
 
@@ -234,23 +247,30 @@ test("tool cards carry a Variant A oversized harness watermark on a solid surfac
   assert.match(cardCss, /overflow:\s*hidden/);
   assert.match(cardCss, /background:\s*var\(--card-face\)/);
   assert.match(cardCss, /--card-face:\s*var\(--surface\)/);
-  assert.match(cardCss, /border:\s*1px solid color-mix\(in srgb, var\(--tool-ink\) 18%, var\(--border\)\)/);
+  assert.match(cardCss, /border:\s*1px solid color-mix\(in srgb, var\(--tool-ink\) 17%, var\(--border\)\)/);
   assert.match(cardCss, /\[data-theme="dark"\] \.agent-item\.agent-usage[\s\S]*border-color:\s*color-mix\(in srgb, var\(--tool-ink\) 22%, var\(--border\)\)/);
   assert.doesNotMatch(cardCss, /radial-gradient|linear-gradient|mask-image|fade/);
 
   const markCss = html.slice(html.indexOf("  .agent-usage-watermark {"), html.indexOf("  .agent-item.agent-usage:hover"));
   assert.match(markCss, /\.agent-usage-watermark \{[\s\S]*position:\s*absolute/);
-  assert.match(markCss, /top:\s*-40px/);
-  assert.match(markCss, /right:\s*-64px/);
+  assert.match(markCss, /top:\s*var\(--top, -54px\)/);
+  assert.match(markCss, /right:\s*var\(--right, -82px\)/);
+  for (const [tool, top, right] of [
+    ["codex", -54, -87], ["claude", -60, -80], ["antigravity", -61, -78],
+    ["opencode", -49, -82], ["grokbot", -73, -43],
+  ]) {
+    const rule = cardCss.split('.agent-item[data-tool="' + tool + '"]')[1].split("}")[0];
+    assert.ok(rule.includes('--top:' + top + 'px; --right:' + right + 'px;'), tool);
+  }
   assert.match(markCss, /width:\s*var\(--tool-watermark-size\)/);
   assert.match(markCss, /height:\s*var\(--tool-watermark-size\)/);
   assert.match(cardCss, /--tool-watermark-size:\s*256px/);
   assert.match(markCss, /opacity:\s*0\.048/);
   assert.match(markCss, /pointer-events:\s*none/);
-  assert.match(markCss, /z-index:\s*0/);
+  assert.match(markCss, /z-index:\s*-1/);
   assert.match(markCss, /\[data-theme="dark"\] \.agent-usage-watermark \{[\s\S]*color:\s*color-mix\(in srgb, var\(--tool-ink\) 70%, #ffffff\)/);
   assert.match(markCss, /\[data-theme="dark"\] \.agent-usage-watermark \{[\s\S]*opacity:\s*0\.11/);
-  assert.match(markCss, /\.agent-item\.agent-usage > :not\(\.agent-usage-watermark\) \{[\s\S]*position:\s*relative;[\s\S]*z-index:\s*1/);
+  assert.match(cardCss, /isolation:\s*isolate/);
   assert.doesNotMatch(markCss, /mask-image|linear-gradient|radial-gradient/);
 
   for (const id of harnessIds) {

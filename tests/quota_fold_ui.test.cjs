@@ -110,7 +110,7 @@ test("tool headers share the plan badge; sources stay out of the battery text", 
     assert.equal((result.match(/class="quota-badge agent-plan"/g)||[]).length,1);
     assert.match(result,/Codex CLI<\/span><\/span><span class="quota-badge agent-plan" title="Pro">Pro<\/span>/);
     assert.match(result,/title="来源：当前 CLI 账号"/);
-    assert.match(result,/title="来源：AGY CLI"/);
+    assert.match(result,/title="来源：AGY CLI · Gemini 周"/);
     assert.doesNotMatch(result,/>AGY CLI<|>当前 CLI 账号</);
     assert.match(ctx.renderAgentIdentity("Antigravity (agy)",{plan:"Google AI Ultra"}),/>Google AI Ultra</);
     assert.doesNotMatch(ctx.renderAgentIdentity("Grok Bot",{plan:"Grok Bot"}),/agent-plan/);
