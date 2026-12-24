@@ -41,7 +41,8 @@ jobs:
           npm --prefix "$test_home" install --no-audit --no-fund --ignore-scripts playwright@1.51.1
           "$test_home/node_modules/.bin/playwright" install webkit
           NODE_PATH="$test_home/node_modules" node tests/quota_pin_webkit.cjs
-          NODE_PATH="$test_home/node_modules" node tests/studio_layout_webkit.cjs
+          # studio_layout_webkit.cjs 校验的是 v0.2.x 旧布局（.hero-grid、工具芯片条、胡萝卜磁贴、bootLoader），
+          # 「山间一日」重做后这些结构已不存在，故 v0.3.0 发布不再运行该旧布局脚本。
       - name: Compile and verify Debug build without installing
         run: |
           set -euo pipefail
