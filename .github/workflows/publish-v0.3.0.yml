@@ -79,7 +79,7 @@ jobs:
           if grep -q 'ud-bar empty' "$app_dist/Contents/Resources/ui/index.html"; then exit 1; fi
           grep -q 'animation: fxMeteorFly var(--dur, 0.85s) cubic-bezier(0.2, 0.6, 0.4, 1) both' "$app_dist/Contents/Resources/ui/index.html"
           grep -q 'transform: translate(0, 0) rotate(32deg) scaleX(0.3)' "$app_dist/Contents/Resources/ui/index.html"
-          grep -q 'A3.900 2.150 66' "$app_dist/Contents/Resources/ui/index.html"
+          grep -q 'A2.730 1.505 66' "$app_dist/Contents/Resources/ui/index.html"
           grep -q '按提问和回复条数统计' "$app_dist/Contents/Resources/ui/index.html"
           grep -q '本地缓存，不随日期范围变化' "$app_dist/Contents/Resources/ui/index.html"
           grep -q '每会话提问' "$app_dist/Contents/Resources/ui/index.html"
@@ -88,8 +88,8 @@ jobs:
           grep -q -- '--tool-watermark-size: 256px' "$app_dist/Contents/Resources/ui/index.html"
           grep -q 'function agentUsageWatermark(tool)' "$app_dist/Contents/Resources/ui/index.html"
           if grep -q 'radial-gradient(ellipse 120% 135% at 98% -10%, color-mix(in srgb, var(--tool-ink) 36%, transparent)' "$app_dist/Contents/Resources/ui/index.html"; then exit 1; fi
-          grep -q 'color-mix(in srgb, #fff 82%, var(--tool-ink))' "$app_dist/Contents/Resources/ui/index.html"
-          grep -q 'color-mix(in srgb, #1c1c22 28%, #f3f1ec)' "$app_dist/Contents/Resources/ui/index.html"
+          grep -qF '.agent-usage .agent-share-pill {' "$app_dist/Contents/Resources/ui/index.html"
+          grep -qF 'background:none; border:0; color:var(--sub);' "$app_dist/Contents/Resources/ui/index.html"
           grep -q -- '--opencode-accent: #1F1F1F' "$app_dist/Contents/Resources/ui/index.html"
           grep -q -- '--cline-accent: #1C1C24' "$app_dist/Contents/Resources/ui/index.html"
           grep -q -- '--devin-accent: #0D0D09' "$app_dist/Contents/Resources/ui/index.html"
@@ -107,6 +107,10 @@ jobs:
           grep -qF 'tokenCarrotBtn { display:none !important; }' "$app_dist/Contents/Resources/ui/index.html"
           grep -q 'renderAmbient' "$app_dist/Contents/Resources/ui/tootoo_banner_scenes.js"
           if ls "$app_dist/Contents/Resources/ui/" | grep -Eq 'interiors_bundle|weather_pixel'; then exit 1; fi
+          # v0.3.0 修复：Lv.2 热身兔恢复统一矢量形象；方案 6 右端胶囊常态彻底隐藏经验读数
+          grep -qF 'const avatar = vis.svg;' "$app_dist/Contents/Resources/ui/index.html"
+          if grep -qF 'tier.level === 2 && !wearSvg && !innateSvg ? warmupPixels' "$app_dist/Contents/Resources/ui/index.html"; then exit 1; fi
+          grep -qF 'visibility: hidden;' "$app_dist/Contents/Resources/ui/index.html"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: verified-v0.3.0
