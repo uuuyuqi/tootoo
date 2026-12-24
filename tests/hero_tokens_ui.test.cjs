@@ -36,7 +36,9 @@ test('the day and night banner follows today’s tier, bonus XP and equipped ava
   });
   draw();
   assert.equal(nodes.bunnyMood.innerHTML, '<b>Lv.2</b> 热身兔');
-  assert.match(nodes.bunnySvg.innerHTML, /crispEdges[^]*?#ee5435/);
+  // Lv.2 热身兔与其他等级统一使用矢量形象，不再切换像素版 warmupPixels
+  assert.doesNotMatch(nodes.bunnySvg.innerHTML, /crispEdges/);
+  assert.match(nodes.bunnySvg.innerHTML, /rotate\(-11 13 15\)/);
   assert.equal(nodes.growthPercent.textContent, '73%');
   assert.equal(nodes.xpFill.style.width, '73%');
   wear = '<g id="hat"/>';

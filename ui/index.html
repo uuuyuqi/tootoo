@@ -8930,9 +8930,15 @@
     color: var(--ink-soft) !important;
     background: transparent !important;
     pointer-events: none;
+    /* 常态彻底隐藏详细经验读数：零宽 + 不可见，杜绝右端百分比胶囊里透出「19…」残影 */
+    width: 0;
+    min-width: 0;
+    flex: 0 0 0px;
+    visibility: hidden;
     transition:
       max-width 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-      opacity 0.16s ease;
+      opacity 0.16s ease,
+      visibility 0s linear 0.22s;
   }
   .mountain-banner .horizon-bridge #xpText strong,
   .mountain-banner.banner-day .horizon-bridge #xpText strong,
@@ -8976,9 +8982,16 @@
   /* Hover / Focus / 今日经验加成包展开态 */
   .mountain-banner .horizon-bridge:is(:hover, .is-hovered) #xpText,
   .mountain-banner .horizon-bridge #xpWrap:is(:hover, :focus-visible, .has-xp-boost) #xpText {
+    width: auto;
+    flex: 0 0 auto;
     max-width: 225px;
     opacity: 1;
+    visibility: visible;
     pointer-events: auto;
+    transition:
+      max-width 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.16s ease,
+      visibility 0s linear 0s;
   }
   .mountain-banner .horizon-bridge:is(:hover, .is-hovered) .hb-chev {
     color: var(--teal);
@@ -11266,7 +11279,7 @@ function renderBunnyState(tokens) {
   if (prevKey !== curKey || !svg.innerHTML) {
     const innateSvg = (typeof getActiveTierInnateSvg === "function") ? getActiveTierInnateSvg(tier.level, "av") : "";
     const wearSvg = (typeof getAvatarWearOverlaySvg === "function") ? getAvatarWearOverlaySvg("av") : "";
-    const avatar = tier.level === 2 && !wearSvg && !innateSvg ? warmupPixels : vis.svg;
+    const avatar = vis.svg;
     const fullSvg = avatar + innateSvg + wearSvg;
     svg.innerHTML = fullSvg;
     if (keepAway) {
