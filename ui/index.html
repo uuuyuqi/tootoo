@@ -7956,6 +7956,8 @@
     position:relative; background:var(--sky);
   }
   #bunnyMood::after { content:""; position:absolute; inset:-3px 0; }
+  /* 顶栏独立像素胡萝卜按钮：按用户要求去掉视觉显示（Logo 内已含胡萝卜）；元素与 JS 绑定保留，扭蛋/兑换入口仍在「···」菜单的算力扭蛋 */
+  #tokenCarrotBtn { display:none !important; }
   #tokenCarrotBtn { position:relative; }
   #tokenCarrotBadge {
     display:none; position:absolute; top:2px; left:22px; color:var(--green);
@@ -7969,6 +7971,98 @@
   #xpText { display:none; color:var(--sub); font-size:10.5px; white-space:nowrap; }
   #xpWrap.has-xp-boost #xpText, #xpWrap:is(:hover,:focus-visible) #xpText {
     margin-top:4px; display:flex; align-items:center; gap:4px;
+  }
+
+
+  /* ---- 等级 / 经验条可读性：紧贴文字与经验条的一枚轻磨砂小胶囊，昼夜各一套，不盖住标题与像素画主体 ---- */
+  .mountain-banner .identity { isolation:isolate; }
+  .mountain-banner .identity::before {
+    content:""; position:absolute; z-index:-1; pointer-events:none;
+    left:-7px; right:-7px; top:35px; bottom:-5px;
+    border-radius:9px;
+    background:rgba(255,255,255,.66);
+    -webkit-backdrop-filter:blur(5px) saturate(1.15); backdrop-filter:blur(5px) saturate(1.15);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.6), 0 1px 2px rgba(22,41,50,.10), 0 0 0 .5px rgba(22,41,50,.07);
+  }
+  .mountain-banner.banner-day .level, .mountain-banner.banner-day .level small, .mountain-banner.banner-day #bunnyMood { color:#2b4047; }
+  .mountain-banner.banner-day .level b { color:#0b7566; }
+  .mountain-banner.banner-day .growth-track { background:rgba(20,48,56,.17); box-shadow:inset 0 0 0 .5px rgba(20,48,56,.10); }
+  .mountain-banner.banner-day #xpFill { background:#149a84; }
+  .mountain-banner.banner-night .identity::before {
+    background:rgba(9,19,34,.56);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.12), 0 1px 2px rgba(0,0,0,.22);
+  }
+  .mountain-banner.banner-night .level, .mountain-banner.banner-night .level small, .mountain-banner.banner-night #bunnyMood { color:#e4eef2; }
+  .mountain-banner.banner-night .level b { color:#7fe8d0; }
+  .mountain-banner.banner-night .growth-track { background:rgba(255,255,255,.24); box-shadow:inset 0 0 0 .5px rgba(255,255,255,.10); }
+  .mountain-banner.banner-night #xpFill { background:#62d6ba; }
+  .mountain-banner .identity:has(.mood-stars)::before { bottom:-20px; }
+  /* 悬停 / 加成时展开的经验数值跟随胶囊底色，而不是跟随界面主题 */
+  .mountain-banner.banner-day #xpText { color:#3a5058; }
+  .mountain-banner.banner-day #xpText strong { color:#16323a; }
+  .mountain-banner.banner-night #xpText { color:#c9d8de; }
+  .mountain-banner.banner-night #xpText strong { color:#f1f7f9; }
+  body.minimal-mode .mountain-banner .identity::before { display:none !important; }
+
+  /* ---- 顶部像素头图的轻量环境动效（按场景类型：飞鸟 / 云 / 星光 / 萤火 / 气泡 / 火星 / 星尘 / 流星） ---- */
+  #bannerAmbient { pointer-events:none; }
+  #bannerAmbient .amb-cloud-a { animation:ambCloudDrift 64s ease-in-out infinite alternate; }
+  #bannerAmbient .amb-cloud-b { animation:ambCloudDrift 82s ease-in-out -30s infinite alternate-reverse; }
+  #bannerAmbient .amb-bird-fly { animation:ambBirdCross 34s linear infinite; }
+  #bannerAmbient .amb-bird-bob { animation:ambBirdBob 2.6s ease-in-out infinite; }
+  #bannerAmbient .amb-wing-up { animation:ambWingUp .56s steps(1, end) infinite; }
+  #bannerAmbient .amb-wing-dn { animation:ambWingDn .56s steps(1, end) infinite; }
+  #bannerAmbient .amb-tw { animation:ambTwinkle 4.2s ease-in-out infinite; }
+  #bannerAmbient .amb-fly { animation:ambFirefly 7s ease-in-out infinite; }
+  #bannerAmbient .amb-lamp { animation:ambLampGlow 5.5s ease-in-out infinite; }
+  #bannerAmbient .amb-bub { animation:ambBubble 9s linear infinite; }
+  #bannerAmbient .amb-ember { animation:ambEmber 6.5s ease-out infinite; }
+  #bannerAmbient .amb-heat { animation:ambHeat 6s ease-in-out infinite; }
+  #bannerAmbient .amb-meteor { animation:ambMeteor 17s linear infinite; }
+  #bannerAmbient .amb-ray { animation:ambRay 8s ease-in-out infinite; }
+  #bannerWeather:not(:empty) ~ #bannerAmbient .amb-bird,
+  .mountain-banner:has(#bannerWeather:not(:empty)) #bannerAmbient .amb-bird { display:none; }
+  @keyframes ambCloudDrift { from { transform:translateX(-3px); } to { transform:translateX(6px); } }
+  @keyframes ambBirdCross {
+    0% { transform:translateX(0); opacity:0; }
+    2% { opacity:1; }
+    38% { opacity:1; }
+    41%, 100% { transform:translateX(262px); opacity:0; }
+  }
+  @keyframes ambBirdBob { 0%, 100% { transform:translateY(0); } 50% { transform:translateY(-1px); } }
+  @keyframes ambWingUp { 0%, 49% { opacity:1; } 50%, 100% { opacity:0; } }
+  @keyframes ambWingDn { 0%, 49% { opacity:0; } 50%, 100% { opacity:1; } }
+  @keyframes ambTwinkle { 0%, 100% { opacity:.12; } 50% { opacity:.95; } }
+  @keyframes ambFirefly {
+    0%, 100% { opacity:.12; transform:translate(0, 0); }
+    30% { opacity:.95; transform:translate(1px, -1px); }
+    55% { opacity:.35; transform:translate(2px, 0); }
+    80% { opacity:.85; transform:translate(1px, 1px); }
+  }
+  @keyframes ambLampGlow { 0%, 100% { opacity:.35; } 50% { opacity:.8; } }
+  @keyframes ambBubble {
+    0% { transform:translate(0, 0); opacity:0; }
+    12% { opacity:.85; }
+    80% { opacity:.6; }
+    100% { transform:translate(2px, -46px); opacity:0; }
+  }
+  @keyframes ambEmber {
+    0% { transform:translate(0, 0); opacity:0; }
+    15% { opacity:.95; }
+    70% { opacity:.55; }
+    100% { transform:translate(-3px, -34px); opacity:0; }
+  }
+  @keyframes ambHeat { 0%, 100% { opacity:.18; transform:translateX(0); } 50% { opacity:.42; transform:translateX(2px); } }
+  @keyframes ambMeteor {
+    0%, 86% { transform:translate(0, 0); opacity:0; }
+    87% { opacity:.95; }
+    92% { opacity:.7; }
+    94%, 100% { transform:translate(-34px, 15px); opacity:0; }
+  }
+  @keyframes ambRay { 0%, 100% { opacity:.25; } 50% { opacity:.6; } }
+  @media (prefers-reduced-motion: reduce) {
+    #bannerAmbient * { animation:none !important; }
+    #bannerAmbient .amb-bird, #bannerAmbient .amb-meteor, #bannerAmbient .amb-bub, #bannerAmbient .amb-ember { display:none; }
   }
 
   .day-controls { height:50px; display:flex; align-items:center; justify-content:space-between; position:relative; z-index:25; }
@@ -8510,6 +8604,405 @@
     .model-ranking .ranking-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:28px; }
     .model-ranking .ranking-list > .model:nth-child(2) { border-top:0; }
   }
+
+
+  /* ==========================================================================
+   * Scheme 6 — 画卷装裱刻度分界桥（左阶位微扣 · 中贯 6px 整数像素刻度经验轨 · 右读数微扣）
+   * (Calibrated Horizon Scroll-Mount Bridge Seam)
+   *
+   * 设计核心：
+   * 1. 与 Scheme 5 截然不同的「画卷装裱分界线」建筑美学：保留 412×108px 通顶像素画卷，
+   *    绝不添加一整行白底工具栏，而是将 y=108px 分界线本身构建为「左锚点 — 中段裸露长刻度轨 — 右锚点」
+   *    的极薄骑缝装裱桥（锚点总高仅 16px，上下各跨分界线 8px；中段约 240px 完全裸露为 4px 刻度分界线）；
+   * 2. 左起 16px 对齐卡片左缘落座微倒角浅瓷阶位扣「Lv.5 超赛爆气兔」，右止 396px（右距 16px 对齐卡片右缘）
+   *    落座百分比微扣「53% ›」，中间横贯整段 6px 严格整数像素周期的青玉精密刻度进度轨，
+   *    放大 400% 依然锐利零亚像素模糊，并与下方 Antigravity / Codex 卡片电池刻度条遥相呼应；
+   * 3. 悬停时右侧读数扣沿分界线向左丝滑展开「318.37M / 600M · 53% ›」，中段 Flex 刻度分界轨弹性自适应，
+   *    零碰撞、零纵向跳动、零遮挡兔兔与小屋。
+   * ========================================================================== */
+  :where(.horizon-bridge) button {
+    appearance: none;
+    border: 0;
+    padding: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  :where(.horizon-bridge) svg {
+    display: block;
+    flex: none;
+  }
+
+  /* 1. 移除旧版天际磨砂框，释放像素中景与 TooToo 品牌区，开启底边 8px 骑缝跨界视窗 */
+  .mountain-banner .identity::before,
+  .mountain-banner::before {
+    content: none !important;
+    display: none !important;
+  }
+  body:not(.minimal-mode):not(.desktop-workspace) .mountain-banner {
+    overflow: visible;
+    clip-path: inset(0 0 -18px 0 round 21px 21px 0 0);
+    z-index: 26;
+  }
+  body:not(.minimal-mode):not(.desktop-workspace) .mountain-banner .landscape {
+    overflow: hidden;
+    border-radius: 21px 21px 0 0;
+  }
+  body:not(.minimal-mode):not(.desktop-workspace) .day-controls {
+    height: 53px;
+    padding-top: 6px;
+  }
+
+  body:not(.minimal-mode) .mountain-banner .identity {
+    position: relative;
+    width: auto;
+    max-width: 210px;
+    margin: 13px 0 0 18px;
+    z-index: 4;
+  }
+  body:not(.minimal-mode) .mountain-banner.banner-day .identity h1,
+  body:not(.minimal-mode) .mountain-banner.banner-day #brandLogo {
+    color: #12262c;
+    text-shadow: none;
+  }
+  body:not(.minimal-mode) .mountain-banner.banner-day .tt-wordmark-hero {
+    filter:
+      drop-shadow(0 1px 0 rgba(255, 255, 255, 0.88))
+      drop-shadow(0 0 5px rgba(255, 255, 255, 0.45))
+      drop-shadow(0 1.5px 2.5px rgba(12, 28, 36, 0.12));
+  }
+  body:not(.minimal-mode) .mountain-banner.banner-night .identity h1,
+  body:not(.minimal-mode) .mountain-banner.banner-night #brandLogo {
+    color: #f4f9fb;
+  }
+  body:not(.minimal-mode) .mountain-banner.banner-night .tt-wordmark-hero {
+    filter:
+      drop-shadow(0 1px 2px rgba(4, 10, 20, 0.65))
+      drop-shadow(0 2px 8px rgba(4, 10, 20, 0.42));
+  }
+
+  /* 2. 全宽 412px 骑缝装裱分界桥容器（中心轴严格锁在 y = 108px，上下各 8px，总高仅 16px） */
+  .mountain-banner .horizon-bridge {
+    --hb-rail-bg: #cddbdf;
+    --hb-rail-top: rgba(14, 42, 50, 0.23);
+    --hb-rail-bot: rgba(255, 255, 255, 0.94);
+    --hb-tick: rgba(248, 251, 251, 0.72);
+    --hb-fill-start: #097a6c;
+    --hb-fill-grad: linear-gradient(90deg, #097a6c 0%, #109785 68%, #1bb59f 100%);
+    --hb-node-bg: linear-gradient(180deg, #ffffff 0%, #f7fafa 100%);
+    --hb-node-border: rgba(16, 58, 64, 0.22);
+    --hb-node-shadow: 0 1px 2px rgba(14, 34, 42, 0.08);
+    --hb-stamp-bg: #dff0ec;
+    --hb-stamp-fg: #076c5e;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -8px;
+    height: 16px;
+    display: flex;
+    align-items: center;
+    z-index: 8;
+    isolation: isolate;
+  }
+  .mountain-banner.banner-night .horizon-bridge {
+    --hb-rail-bg: #c4d4d8;
+    --hb-rail-top: rgba(255, 255, 255, 0.30);
+    --hb-node-border: rgba(16, 62, 70, 0.26);
+    --hb-node-shadow: 0 1px 3px rgba(8, 18, 28, 0.12);
+  }
+  [data-theme="dark"] .mountain-banner .horizon-bridge {
+    --hb-rail-bg: #26343f;
+    --hb-rail-top: rgba(255, 255, 255, 0.17);
+    --hb-rail-bot: rgba(0, 0, 0, 0.48);
+    --hb-tick: rgba(20, 27, 33, 0.65);
+    --hb-fill-start: #31a890;
+    --hb-fill-grad: linear-gradient(90deg, #31a890 0%, #4ac6ae 72%, #72ebd2 100%);
+    --hb-node-bg: linear-gradient(180deg, #222e37 0%, #1a242c 100%);
+    --hb-node-border: rgba(107, 224, 197, 0.28);
+    --hb-node-shadow: 0 2px 5px rgba(0, 0, 0, 0.40);
+    --hb-stamp-bg: rgba(107, 224, 197, 0.16);
+    --hb-stamp-fg: #6be0c5;
+  }
+
+  /* 左右 16px 通边装裱收口轨（向内微探 2px 潜入微扣圆角下方，消除圆角交接处 V 型微缺口） */
+  .mountain-banner .horizon-bridge .hb-edge {
+    height: 4px;
+    z-index: 0;
+    box-shadow:
+      0 -0.5px 0 var(--hb-rail-top),
+      0 0.5px 0 var(--hb-rail-bot);
+  }
+  .mountain-banner .horizon-bridge .hb-edge-l {
+    width: 18px;
+    flex: 0 0 18px;
+    margin-right: -2px;
+    background: var(--hb-fill-start);
+    box-shadow:
+      0 -0.5px 0 var(--hb-rail-top),
+      0 0.5px 0 var(--hb-rail-bot),
+      inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  }
+  .mountain-banner .horizon-bridge .hb-edge-r {
+    width: 18px;
+    flex: 0 0 18px;
+    margin-left: -2px;
+    background: var(--hb-rail-bg);
+    box-shadow:
+      0 -0.5px 0 var(--hb-rail-top),
+      0 0.5px 0 var(--hb-rail-bot),
+      inset 0 1px 0.75px rgba(14, 38, 46, 0.12);
+  }
+
+  /* 3. 左右双端极薄 16px 建筑微倒角装裱扣（严格对齐下方 16px 左右卡片栅格） */
+  .mountain-banner .horizon-bridge .hb-node {
+    position: relative;
+    z-index: 2;
+    height: 16px;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    background: var(--hb-node-bg);
+    box-shadow:
+      inset 0 0 0 1px var(--hb-node-border),
+      inset 0 1px 0 rgba(255, 255, 255, 0.85),
+      var(--hb-node-shadow);
+    flex: 0 0 auto;
+    transition: box-shadow 0.16s ease, background 0.16s ease;
+  }
+  [data-theme="dark"] .mountain-banner .horizon-bridge .hb-node {
+    box-shadow:
+      inset 0 0 0 1px var(--hb-node-border),
+      inset 0 1px 0 rgba(255, 255, 255, 0.07),
+      var(--hb-node-shadow);
+  }
+  .mountain-banner .horizon-bridge:is(:hover, .is-hovered) .hb-node {
+    --hb-node-border: rgba(0, 119, 104, 0.38);
+  }
+  [data-theme="dark"] .mountain-banner .horizon-bridge:is(:hover, .is-hovered) .hb-node {
+    --hb-node-border: rgba(107, 224, 197, 0.46);
+  }
+
+  /* 左端阶位微扣：[ Lv.5 超赛爆气兔 ] */
+  .mountain-banner .horizon-bridge .hb-node-l {
+    margin: 0;
+    padding: 0 6px 0 2px;
+    white-space: nowrap;
+  }
+  .mountain-banner .horizon-bridge #bunnyMood,
+  .mountain-banner.banner-day .horizon-bridge #bunnyMood,
+  .mountain-banner.banner-night .horizon-bridge #bunnyMood {
+    position: relative;
+    height: 100%;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10.5px;
+    line-height: 1;
+    font-weight: 650;
+    color: var(--ink) !important;
+    letter-spacing: -0.15px;
+    white-space: nowrap;
+  }
+  .mountain-banner .horizon-bridge #bunnyMood::after {
+    content: none !important;
+    display: none !important;
+  }
+  .mountain-banner .horizon-bridge #bunnyMood b,
+  .mountain-banner.banner-day .horizon-bridge #bunnyMood b,
+  .mountain-banner.banner-night .horizon-bridge #bunnyMood b {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 12px;
+    padding: 0 4px;
+    border-radius: 2.5px;
+    background: var(--hb-stamp-bg);
+    box-shadow: inset 0 0 0 0.75px rgba(9, 118, 103, 0.24);
+    color: var(--hb-stamp-fg) !important;
+    font-family: var(--font-mono), var(--font-sans);
+    font-size: 9.5px;
+    font-weight: 780;
+    letter-spacing: -0.3px;
+    line-height: 1;
+  }
+  [data-theme="dark"] .mountain-banner .horizon-bridge #bunnyMood b {
+    box-shadow: inset 0 0 0 0.75px rgba(107, 224, 197, 0.30);
+  }
+
+  /* 兼容 Lv.9+ 摘星段位徽标 */
+  .mountain-banner .horizon-bridge #bunnyMood .mood-stars {
+    position: static !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5px;
+    margin-left: 0.5px;
+    font-size: 9.5px;
+    color: #b45309;
+    text-shadow: none;
+  }
+  .mountain-banner .horizon-bridge #bunnyMood .mood-stars svg {
+    width: 10px;
+    height: 10px;
+  }
+  [data-theme="dark"] .mountain-banner .horizon-bridge #bunnyMood .mood-stars {
+    color: #fde047;
+  }
+
+  /* 4. 中段裸露 6px 严格整数像素周期刻度分界轨 + 右端百分比/详细读数微扣 */
+  .mountain-banner .horizon-bridge #xpWrap {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: auto;
+    height: 16px;
+    display: flex;
+    align-items: center;
+    position: relative;
+  }
+  .mountain-banner .horizon-bridge .growth-track,
+  .mountain-banner.banner-day .horizon-bridge .growth-track,
+  .mountain-banner.banner-night .horizon-bridge .growth-track {
+    flex: 1 1 auto;
+    min-width: 36px;
+    height: 4px;
+    margin-inline: -2px;
+    border-radius: 0;
+    position: relative;
+    z-index: 0;
+    overflow: hidden;
+    background: var(--hb-rail-bg) !important;
+    box-shadow:
+      0 -0.5px 0 var(--hb-rail-top),
+      0 0.5px 0 var(--hb-rail-bot),
+      inset 0 1px 0.75px rgba(14, 38, 46, 0.13) !important;
+  }
+  /* 严格整数像素格微刻度（5px 青玉晶格 + 1px 隔筋 = 6px 周期），零亚像素模糊，呼应下方工具卡电池刻度 */
+  .mountain-banner .horizon-bridge .growth-track::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      90deg,
+      transparent 0px,
+      transparent 5px,
+      var(--hb-tick) 5px,
+      var(--hb-tick) 6px
+    );
+  }
+  .mountain-banner .horizon-bridge #xpFill,
+  .mountain-banner.banner-day .horizon-bridge #xpFill,
+  .mountain-banner.banner-night .horizon-bridge #xpFill {
+    display: block;
+    height: 100%;
+    border-radius: 0;
+    background: var(--hb-fill-grad) !important;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.32),
+      1px 0 0 rgba(7, 94, 82, 0.45);
+    transition: width 0.45s ease, filter 0.16s ease;
+  }
+  .mountain-banner .horizon-bridge:is(:hover, .is-hovered) #xpFill {
+    filter: brightness(1.06);
+  }
+
+  /* 右端读数微扣：常态 [ 53% › ]，Hover 沿分界线向左丝滑展开 [ 318.37M / 600M · 53% › ] */
+  .mountain-banner .horizon-bridge .hb-node-r {
+    padding: 0 4.5px 0 6px;
+    gap: 2.5px;
+    white-space: nowrap;
+  }
+  .mountain-banner .horizon-bridge #xpText,
+  .mountain-banner.banner-day .horizon-bridge #xpText,
+  .mountain-banner.banner-night .horizon-bridge #xpText {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 2.5px;
+    margin: 0 !important;
+    max-width: 0;
+    opacity: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    font-family: var(--font-mono), var(--font-sans);
+    font-size: 9.8px;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-soft) !important;
+    background: transparent !important;
+    pointer-events: none;
+    transition:
+      max-width 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.16s ease;
+  }
+  .mountain-banner .horizon-bridge #xpText strong,
+  .mountain-banner.banner-day .horizon-bridge #xpText strong,
+  .mountain-banner.banner-night .horizon-bridge #xpText strong {
+    color: var(--teal) !important;
+    font-weight: 740;
+  }
+  .mountain-banner .horizon-bridge #xpText .star-svg {
+    width: 10px;
+    height: 10px;
+    vertical-align: -1px;
+  }
+  /* 展开态下详细经验与百分比之间的精致分隔点 */
+  .mountain-banner .horizon-bridge #xpText::after {
+    content: "·";
+    margin: 0 2px 0 1px;
+    color: var(--muted);
+    opacity: 0.55;
+  }
+  .mountain-banner .horizon-bridge #growthPercent,
+  .mountain-banner.banner-day .horizon-bridge #growthPercent,
+  .mountain-banner.banner-night .horizon-bridge #growthPercent {
+    margin: 0;
+    font-family: var(--font-mono), var(--font-sans);
+    font-size: 10px;
+    line-height: 1;
+    font-weight: 740;
+    font-variant-numeric: tabular-nums;
+    color: var(--teal) !important;
+    transition:
+      max-width 0.18s ease,
+      opacity 0.14s ease;
+  }
+  .mountain-banner .horizon-bridge .hb-chev {
+    margin-left: -1px;
+    color: var(--muted);
+    opacity: 0.68;
+    transition: transform 0.16s ease, color 0.16s ease, opacity 0.16s ease;
+  }
+
+  /* Hover / Focus / 今日经验加成包展开态 */
+  .mountain-banner .horizon-bridge:is(:hover, .is-hovered) #xpText,
+  .mountain-banner .horizon-bridge #xpWrap:is(:hover, :focus-visible, .has-xp-boost) #xpText {
+    max-width: 225px;
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .mountain-banner .horizon-bridge:is(:hover, .is-hovered) .hb-chev {
+    color: var(--teal);
+    opacity: 1;
+    transform: translateX(1px);
+  }
+
+  /* Lv.9+ 摘星段位 Hover 时：收起左扣重复星标与右扣冗余百分比，确保中段刻度分界轨依然宽裕清晰 */
+  .mountain-banner .horizon-bridge:has(.mood-stars):is(:hover, .is-hovered) #bunnyMood .mood-stars,
+  .mountain-banner .horizon-bridge:has(.mood-stars):has(#xpWrap:is(:hover, :focus-visible, .has-xp-boost)) #bunnyMood .mood-stars {
+    display: none;
+  }
+  .mountain-banner .horizon-bridge:has(.mood-stars):is(:hover, .is-hovered) #xpText::after,
+  .mountain-banner .horizon-bridge:has(.mood-stars):has(#xpWrap:is(:hover, :focus-visible, .has-xp-boost)) #xpText::after,
+  .mountain-banner .horizon-bridge:has(.mood-stars):is(:hover, .is-hovered) #growthPercent,
+  .mountain-banner .horizon-bridge:has(.mood-stars):has(#xpWrap:is(:hover, :focus-visible, .has-xp-boost)) #growthPercent {
+    display: none;
+  }
+
+  /* 5. 简洁模式 & 桌面独立大窗工作台：100% 干净隐藏、零残留零占位 */
+  body.minimal-mode .mountain-banner .horizon-bridge,
+  body.desktop-workspace .mountain-banner .horizon-bridge {
+    display: none !important;
+  }
 </style>
 </head>
 <body data-pop-tab="overview" class="is-booting">
@@ -8691,6 +9184,7 @@
         <path class="night-sky" fill="#ffe395" d="M90 37h1v1h-1ZM118 33h1v1h-1ZM154 28h1v1h-1ZM159 38h1v1h-1ZM214 33h1v1h-1ZM224 28h1v1h-1ZM108 48h1v1h-1ZM205 50h1v1h-1Z"/>
         </g>
         <g id="bannerWeather"></g>
+        <g id="bannerAmbient" aria-hidden="true"></g>
       </svg>
       <button type="button" id="cabinBtn" title="TooToo 小家" aria-label="打开 TooToo 小家"></button>
       <button type="button" class="bunny-wrap" id="bunnyMascot" title="点点兔兔刷新数据" aria-label="刷新数据">
@@ -8714,15 +9208,21 @@
           <span id="tokenCarrotBadge"></span>
         </button>
       </h1>
-      <div class="level">
+    </div>
+    <div class="horizon-bridge" aria-label="兔兔进化等级与今日经验">
+      <span class="hb-edge hb-edge-l" aria-hidden="true"></span>
+      <div class="level hb-node hb-node-l">
         <button type="button" id="bunnyMood" title="查看兔兔进化图鉴"></button>
-        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
-        <small id="growthPercent">—</small>
       </div>
       <button type="button" id="xpWrap" title="查看兔兔进化图鉴">
         <span class="growth-track"><span id="xpFill"></span></span>
-        <span id="xpText"></span>
+        <span class="hb-node hb-node-r">
+          <span id="xpText"></span>
+          <small id="growthPercent">—</small>
+          <svg class="hb-chev" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </span>
       </button>
+      <span class="hb-edge hb-edge-r" aria-hidden="true"></span>
     </div>
   </header>
 
@@ -15040,6 +15540,11 @@ function renderBannerScene(force = false) {
     host.innerHTML = api.render(id);
     if (svg) svg.dataset.house = resolvedId;
     syncBannerGroundBand(host);
+  }
+  const ambHost = document.getElementById("bannerAmbient");
+  if (ambHost && typeof api.renderAmbient === "function" && (houseChanged || ambHost.dataset.house !== resolvedId)) {
+    ambHost.dataset.house = resolvedId;
+    ambHost.innerHTML = api.renderAmbient(resolvedId);
   }
   applyBannerDayNight();
   const wxHost = document.getElementById("bannerWeather");

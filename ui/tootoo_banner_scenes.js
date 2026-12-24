@@ -33813,6 +33813,122 @@
     return out;
   }
 
+
+  // ---- ambient life layer: subtle per-environment motion on the 230x54 grid ----
+  // kind: sky (open outdoor sky, drifting clouds + occasional birds), forest (clouds + night fireflies),
+  // dusk (fantasy sky, clouds + twinkles), lava (embers + heat shimmer), sea (rising bubbles + light rays),
+  // space (twinkling stardust + rare meteor), celestial (stardust + sparkles)
+  const AMBIENT_KIND = {
+    street: "sky", wall_corner: "sky", pot: "sky", hay_pile: "sky", moss_rocks: "forest", giant_mushroom: "forest",
+    bamboo_basket: "forest", cardboard: "sky", wood_crate: "sky", canvas_tent: "sky", vintage_van: "sky",
+    bamboo_pavilion: "forest", treehole: "forest", moganshan_cabin: "forest", sunflower_glasshouse: "sky", windmill_mill: "sky",
+    regent_intl: "sky", heanju: "sky", xixi_beiyuan: "sky", xixi: "sky", wulin_yihao: "sky", yunqi_rose: "sky", jiangnanli: "sky",
+    obsidian_fortress: "lava", atlantis: "sea", sky_castle: "sky", aurora_ice_palace: "dusk", hanging_gardens: "sky",
+    lunar_base: "space", rocket: "space", mars_dome: "space", saturn_ring_station: "space", dyson_sphere: "space",
+    quantum_mirror: "space", wormhole: "space", time_clocktower: "dusk", galactic_core: "space", singularity_court: "space",
+    secret_palace: "celestial",
+  };
+  // optional tiny lamp halos [x, y] (lamp heads) that breathe at night, and firefly anchors
+  const AMBIENT_LAMPS = {
+    street: [[129, 9]], wall_corner: [[132, 15]], cardboard: [[150, 22]], vintage_van: [[128, 20]],
+  };
+  const AMBIENT_FIREFLIES = {
+    moss_rocks: [[96, 36], [150, 38], [206, 33], [118, 41]],
+    giant_mushroom: [[92, 37], [146, 39], [206, 36]],
+    bamboo_basket: [[90, 32], [150, 36], [206, 30]],
+    bamboo_pavilion: [[94, 34], [150, 37], [206, 33]],
+    treehole: [[92, 36], [150, 39], [208, 35]],
+    moganshan_cabin: [[92, 36], [140, 39], [206, 34]],
+  };
+  function ambRect(x, y, w, h, fill, op) {
+    return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + fill + '"' + (op != null ? ' opacity="' + op + '"' : '') + '/>';
+  }
+  function ambCloud(x, y, scale, fill, shade, cls, op) {
+    const k = scale;
+    let o = '<g class="' + cls + '" opacity="' + op + '">';
+    o += ambRect(x + 2 * k, y, 6 * k, k, fill);
+    o += ambRect(x + k, y + k, 10 * k, k, fill);
+    o += ambRect(x, y + 2 * k, 13 * k, k, fill);
+    o += ambRect(x + k, y + 3 * k, 11 * k, k, shade);
+    return o + '</g>';
+  }
+  // pixel bird: two frames (wings up / wings down), drawn around (0,0), flies left -> right
+  function ambBird(x, y, color, delay, bobDelay) {
+    let o = '<g class="amb-bird" transform="translate(' + x + ' ' + y + ')"><g class="amb-bird-fly" style="animation-delay:' + delay + 's">';
+    o += '<g class="amb-bird-bob" style="animation-delay:' + bobDelay + 's">';
+    o += '<g class="amb-wing-up" style="animation-delay:' + bobDelay + 's">' + ambRect(0, 0, 1, 1, color) + ambRect(4, 0, 1, 1, color) + ambRect(1, 1, 3, 1, color) + '</g>';
+    o += '<g class="amb-wing-dn" style="animation-delay:' + bobDelay + 's">' + ambRect(1, 1, 3, 1, color) + ambRect(0, 2, 1, 1, color) + ambRect(4, 2, 1, 1, color) + '</g>';
+    o += '</g></g></g>';
+    return o;
+  }
+  function ambTwinkles(pts, color, base) {
+    let o = '';
+    pts.forEach(([x, y, big], i) => {
+      const d = -((i * 1.37 + base) % 4.2).toFixed(2);
+      let s = ambRect(x, y, 1, 1, color);
+      if (big) s += ambRect(x - 1, y, 1, 1, color, .7) + ambRect(x + 1, y, 1, 1, color, .7) + ambRect(x, y - 1, 1, 1, color, .7) + ambRect(x, y + 1, 1, 1, color, .7);
+      o += '<g class="amb-tw" style="animation-delay:' + d + 's">' + s + '</g>';
+    });
+    return o;
+  }
+  const ambCache = new Map();
+  function ambientOverlay(id, night) {
+    const r = resolve(id);
+    const key = r + (night ? "|n" : "|d");
+    if (ambCache.has(key)) return ambCache.get(key);
+    const kind = AMBIENT_KIND[r] || "sky";
+    let o = '';
+    if (kind === "sky" || kind === "forest") {
+      if (!night) {
+        o += ambCloud(150, 3, 1, "#ffffff", "#e3f1f6", "amb-cloud-a", .55);
+        o += ambCloud(196, 13, 1, "#ffffff", "#e3f1f6", "amb-cloud-b", .42);
+        o += ambBird(-24, 7, "#4d6472", -3, 0);
+        o += ambBird(-34, 11, "#5b7280", -4.6, -.2);
+      } else {
+        o += ambTwinkles([[92, 5], [118, 9, true], [146, 3], [171, 8], [203, 4], [222, 10], [134, 14]], "#fff6c8", 0);
+        for (const [x, y] of (AMBIENT_LAMPS[r] || [])) {
+          o += '<g class="amb-lamp">' + ambRect(x - 2, y - 1, 5, 3, "#ffd98a", .35) + ambRect(x - 1, y - 2, 3, 5, "#ffd98a", .35) + '</g>';
+        }
+        if (kind === "forest") {
+          (AMBIENT_FIREFLIES[r] || []).forEach(([x, y], i) => {
+            o += '<g class="amb-fly" style="animation-delay:' + (-i * 1.9).toFixed(1) + 's">' + ambRect(x - 1, y, 3, 1, "#d8ff8a", .35) + ambRect(x, y - 1, 1, 3, "#d8ff8a", .35) + ambRect(x, y, 1, 1, "#f6ffd0") + '</g>';
+          });
+        }
+      }
+    } else if (kind === "dusk") {
+      if (!night) o += ambCloud(176, 4, 1, "#ffffff", "#e8eef8", "amb-cloud-a", .4);
+      o += ambTwinkles([[96, 6], [124, 3, true], [158, 9], [190, 4], [214, 11], [142, 12]], night ? "#fff6c8" : "#ffffff", .6);
+    } else if (kind === "lava") {
+      [[104, 44], [128, 46], [160, 43], [186, 46], [212, 44], [142, 47]].forEach(([x, y], i) => {
+        o += '<g class="amb-ember" style="animation-delay:' + (-i * 1.1).toFixed(1) + 's">' + ambRect(x, y, 1, 1, i % 2 ? "#ffc04a" : "#ff8a3a") + '</g>';
+      });
+      o += '<g class="amb-heat">' + ambRect(118, 30, 10, 1, "#ffb070", .5) + ambRect(170, 27, 12, 1, "#ffb070", .5) + '</g>';
+    } else if (kind === "sea") {
+      [[100, 50, 2], [126, 52, 1], [150, 49, 2], [176, 52, 1], [204, 50, 2], [216, 47, 1], [112, 53, 1]].forEach(([x, y, sz], i) => {
+        const c = night ? "#bfeeff" : "#e8fbff";
+        let b = sz === 2
+          ? ambRect(x + 1, y, 1, 1, c) + ambRect(x, y + 1, 1, 1, c) + ambRect(x + 2, y + 1, 1, 1, c) + ambRect(x + 1, y + 2, 1, 1, c)
+          : ambRect(x, y, 1, 1, c);
+        o += '<g class="amb-bub" style="animation-delay:' + (-i * 1.3).toFixed(1) + 's;animation-duration:' + (8 + (i % 3)) + 's">' + b + '</g>';
+      });
+      o += '<g class="amb-ray">' + '<path fill="#e6fbff" opacity=".5" d="M150 0h4l-12 30h-4ZM176 0h3l-10 26h-3Z"/></g>';
+    } else if (kind === "space" && r === "rocket" && !night) {
+      // 火箭发射场白天是地球蓝天：只让云轻轻漂移，不闪星、不划流星
+      o += ambCloud(120, 4, 1, "#ffffff", "#dcecf8", "amb-cloud-a", .5);
+      o += ambCloud(196, 12, 1, "#ffffff", "#dcecf8", "amb-cloud-b", .38);
+    } else if (kind === "space" || kind === "celestial") {
+      const c = night ? "#fff4c8" : "#ffffff";
+      o += ambTwinkles([[90, 5], [112, 10], [136, 3, true], [160, 8], [184, 4], [206, 11], [224, 6], [146, 14], [198, 15]], c, .3);
+      if (kind === "space" && night) {
+        o += '<g transform="translate(214 4)"><g class="amb-meteor">' + ambRect(0, 0, 2, 1, "#ffffff") + ambRect(2, -1, 3, 1, "#dbe9ff", .8) + ambRect(5, -2, 3, 1, "#bcd4ff", .5) + ambRect(8, -3, 3, 1, "#a8c6ff", .25) + '</g></g>';
+      } else {
+        o += ambTwinkles([[104, 16], [176, 12, true], [214, 3]], "#fff0b0", 2.1);
+      }
+    }
+    ambCache.set(key, o);
+    return o;
+  }
+
   function resolve(id) { return Object.prototype.hasOwnProperty.call(HOUSES, id) ? id : "street"; }
 
   const api = {
@@ -33830,6 +33946,11 @@
     },
     WEATHER_CONDITIONS,
     supportsWeather,
+    ambientKind: (id) => AMBIENT_KIND[resolve(id)] || "sky",
+    renderAmbient(id) {
+      const r = resolve(id);
+      return '<g class="day-scene" data-ambient="' + r + '">' + ambientOverlay(r, false) + '</g><g class="night-scene" data-ambient="' + r + '">' + ambientOverlay(r, true) + '</g>';
+    },
     normalizeWeather: normalizeCondition,
     weatherOverlay(condition, night, id) { return weatherOverlay(condition, !!night, id); },
     renderWeather(condition, id) {
