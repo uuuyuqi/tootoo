@@ -1,0 +1,145 @@
+# Verified TooToo v0.3.0 publish pipeline
+name: Publish TooToo v0.3.0
+on:
+  push:
+    branches: ['release-prep/v0.3.0-fixed']
+    paths: ['.github/workflows/publish-v0.3.0.yml']
+permissions: {}
+concurrency: tootoo-publish-v0.3.0
+env:
+  BASE: '2f1416ba05d413d6acb31bf7613bb0a036e49d7f'
+  SOURCE: '5f478738d2b1a3408eed92c6f3a8713b27e2cf85'
+  ZIP: 'TooToo-v0.3.0-macos-universal.zip'
+jobs:
+  build:
+    if: github.repository == 'uuuyuqi/tootoo' && github.ref == 'refs/heads/release-prep/v0.3.0-fixed'
+    runs-on: macos-15
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: '${{ env.SOURCE }}'
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.14'
+      - name: Verify version and run Python tests
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          test "$(cat VERSION)" = 0.3.0
+          python3 -W error::SyntaxWarning -m unittest discover -s tests
+      - name: Run UI tests
+        run: node --test tests/*.test.cjs
+      - name: Verify quota timer and pin in WebKit
+        run: |
+          set -euo pipefail
+          test_home="$RUNNER_TEMP/tootoo-playwright"
+          mkdir -p "$test_home"
+          npm --prefix "$test_home" install --no-audit --no-fund --ignore-scripts playwright@1.51.1
+          "$test_home/node_modules/.bin/playwright" install webkit
+          NODE_PATH="$test_home/node_modules" node tests/quota_pin_webkit.cjs
+          NODE_PATH="$test_home/node_modules" node tests/studio_layout_webkit.cjs
+      - name: Compile and verify Debug build without installing
+        run: |
+          set -euo pipefail
+          NO_INSTALL=1 TOOTOO_DEBUG=1 UNIVERSAL=0 bash macos/build_app.sh
+          codesign --verify --deep --strict dist/TooToo-Debug.app
+          grep -q 'TOOTOO_DEV_DEBUG_START' dist/TooToo-Debug.app/Contents/Resources/ui/index.html
+      - name: Build and verify Universal release
+        run: |
+          set -euo pipefail
+          NO_INSTALL=1 TOOTOO_DEBUG=0 UNIVERSAL=1 PACKAGE_ZIP=1 bash macos/build_app.sh
+          app_dist="dist/TooToo.app"
+          echo "==> verifying dist bundle before packaging"
+          lipo "$app_dist/Contents/MacOS/TooToo" -verify_arch arm64 x86_64
+          codesign --verify --deep --strict --all-architectures -R '=identifier "com.tootoo.telemetry"' "$app_dist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$app_dist/Contents/Info.plist")" = 95
+          python3 - "dist/$ZIP" "$app_dist" <<'PY'
+          import sys, zipfile
+          from pathlib import Path
+          from macos.update_install import zip_entries, verify_candidate
+          with zipfile.ZipFile(sys.argv[1]) as archive:
+              assert len(list(zip_entries(archive))) == len(archive.namelist())
+          verify_candidate(Path(sys.argv[2]).resolve(strict=True), '0.3.0')
+          PY
+          (cd dist && shasum -a 256 -c "$ZIP.sha256")
+          stage="$(mktemp -d)"
+          trap 'rm -rf "$stage"' EXIT
+          ditto -x -k --norsrc "dist/$ZIP" "$stage"
+          app="$stage/TooToo.app"
+          TOOTOO_QUOTA_UI="$app/Contents/Resources/ui/index.html" NODE_PATH="$RUNNER_TEMP/tootoo-playwright/node_modules" node tests/quota_pin_webkit.cjs
+          grep -q 'usage-detail-open' "$app_dist/Contents/Resources/ui/index.html"
+          grep -q 'data-usage-ring' "$app_dist/Contents/Resources/ui/index.html"
+          grep -q 'USAGE_DETAIL_START' "$app_dist/Contents/Resources/ui/index.html"
+          grep -q 'ud-bar.unrecorded' "$app_dist/Contents/Resources/ui/index.html"
+          if grep -q 'ud-bar empty' "$app_dist/Contents/Resources/ui/index.html"; then exit 1; fi
+          grep -q 'animation: fxMeteorFly var(--dur, 0.85s) cubic-bezier(0.2, 0.6, 0.4, 1) both' "$app_dist/Contents/Resources/ui/index.html"
+          grep -q 'transform: translate(0, 0) rotate(32deg) scaleX(0.3)' "$app_dist/Contents/Resources/ui/index.html"
+          grep -q 'A3.900 2.150 66' "$app_dist/Contents/Resources/ui/index.html"
+          grep -q '按提问和回复条数统计' "$app_dist/Contents/Resources/ui/index.html"
+          grep -q '本地缓存，不随日期范围变化' "$app_dist/Contents/Resources/ui/index.html"
+          grep -q '每会话提问' "$app_dist/Contents/Resources/ui/index.html"
+          grep -q 'dark-brand:#e0dedc' "$app_dist/Contents/Resources/ui/index.html"
+          grep -q '.agent-usage-watermark {' "$app_dist/Contents/Resources/ui/index.html"
+          grep -q -- '--tool-watermark-size: 256px' "$app_dist/Contents/Resources/ui/index.html"
+          grep -q 'function agentUsageWatermark(tool)' "$app_dist/Contents/Resources/ui/index.html"
+          if grep -q 'radial-gradient(ellipse 120% 135% at 98% -10%, color-mix(in srgb, var(--tool-ink) 36%, transparent)' "$app_dist/Contents/Resources/ui/index.html"; then exit 1; fi
+          grep -q 'color-mix(in srgb, #fff 82%, var(--tool-ink))' "$app_dist/Contents/Resources/ui/index.html"
+          grep -q 'color-mix(in srgb, #1c1c22 28%, #f3f1ec)' "$app_dist/Contents/Resources/ui/index.html"
+          grep -q -- '--opencode-accent: #1F1F1F' "$app_dist/Contents/Resources/ui/index.html"
+          grep -q -- '--cline-accent: #1C1C24' "$app_dist/Contents/Resources/ui/index.html"
+          grep -q -- '--devin-accent: #0D0D09' "$app_dist/Contents/Resources/ui/index.html"
+          grep -q 'qwencode: "#082DFF"' "$app_dist/Contents/Resources/ui/index.html"
+          grep -q 'gemini: "#217BFE"' "$app_dist/Contents/Resources/ui/index.html"
+          grep -q 'kimicode: "#1783FF"' "$app_dist/Contents/Resources/ui/index.html"
+          grep -q 'hermes: "#0000F2"' "$app_dist/Contents/Resources/ui/index.html"
+          grep -q 'mimocode: "#FB8348"' "$app_dist/Contents/Resources/ui/index.html"
+          grep -q 'pi: "#4D9ABF"' "$app_dist/Contents/Resources/ui/index.html"
+          grep -q 'function spawnStageParticles(tokens, cxPct = 50, cyPct = 55, opts = {})' "$app_dist/Contents/Resources/ui/index.html"
+          grep -q 'shouldShowTerraceOutdoorArrival' "$app_dist/Contents/Resources/ui/index.html"
+          grep -q 'getHomeTerraceDoorways' "$app_dist/Contents/Resources/ui/index.html"
+          grep -q 'stageParticleSvgMarkup' "$app_dist/Contents/Resources/ui/index.html"
+          grep -q 'horizon-bridge' "$app_dist/Contents/Resources/ui/index.html"
+          grep -qF 'tokenCarrotBtn { display:none !important; }' "$app_dist/Contents/Resources/ui/index.html"
+          grep -q 'renderAmbient' "$app_dist/Contents/Resources/ui/tootoo_banner_scenes.js"
+          if ls "$app_dist/Contents/Resources/ui/" | grep -Eq 'interiors_bundle|weather_pixel'; then exit 1; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: verified-v0.3.0
+          path: dist/TooToo-v0.3.0-macos-universal.zip*
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: verified-v0.3.0
+      - name: Publish verified release and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          sha256sum --strict -c "$ZIP.sha256"
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)" = "$BASE"
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = v0.2.92
+          gh release create v0.3.0 "$ZIP" "$ZIP.sha256" --draft --target "$SOURCE" --title 'TooToo v0.3.0' --notes '按 Codex「山间一日」方案重做界面：顶部像素昼夜风景头图换成各房屋对应的通栏像素场景，TooToo 文字标题换成带兔耳 o 与胡萝卜 T 的定制字标；控件行改为今日 / 本周 / 本月 / 全部 分段控件、全部工具下拉与展开 / 更多；总览改为一张一体化主卡；页签改为总览 · 项目 · 节律 · 实时调用。等级与经验条改成顶部像素头图与下方内容之间的三段式像素刻度分界线（方案 6），悬停展开经验明细，Lv.9 起显示摘星，简洁模式下完全隐藏。去掉 TooToo 字标右侧多余的像素胡萝卜按钮，兑换萝卜币仍可从「···」菜单的算力扭蛋进入。顶部像素头图加入轻量环境动效。'
+          checked="$(mktemp -d)"
+          gh release download v0.3.0 --pattern "$ZIP" --pattern "$ZIP.sha256" --dir "$checked"
+          cmp "$ZIP" "$checked/$ZIP"
+          cmp "$ZIP.sha256" "$checked/$ZIP.sha256"
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)" = "$BASE"
+          gh api -X PATCH "repos/$GH_REPO/git/refs/heads/main" -f sha="$SOURCE" -F force=false --jq .object.sha | grep -Fx "$SOURCE"
+          gh release edit v0.3.0 --draft=false --latest
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/v0.3.0" --jq .object.sha)" = "$SOURCE"
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = v0.3.0
+          cat "$ZIP.sha256"
