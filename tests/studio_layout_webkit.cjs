@@ -20,7 +20,7 @@ const {webkit} = require('playwright');
     esc: value => String(value).replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;'),
   });
   const fnSource = (start,end) => html.slice(html.indexOf(start), html.indexOf(end));
-  vm.runInContext(fnSource('function quotaBatteryTone(', 'function renderGrokCliQuota('), renderer);
+  vm.runInContext(fnSource('function quotaCountdown(', 'function renderGrokCliQuota('), renderer);
   vm.runInContext(fnSource('function renderToolChips(', 'function pickCodexQuotaBucket('), renderer);
   renderer.renderToolChips({available_tools: [{tool:'codex', label:'Codex', short:'Codex', accent:'#6555d9', tokens:100, requests:1}]});
   const chips = chipBar.innerHTML;

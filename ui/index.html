@@ -6581,6 +6581,9 @@
   .quota-detail-open:focus-visible,.quota-detail-back:focus-visible,.quota-detail-pin:focus-visible { outline:2px solid var(--teal); outline-offset:2px; }
   body.popover-mode[data-pop-tab="overview"]:has(#agentListPop > .quota-inspector)
     :is(#telemetryDeck, #popTabs, .pop-footer) { display:none !important; }
+  /* 新版总览把各工具明细与模型排行包在同一个 overview 面板里；打开额度明细时同样收起下方模型排行，只留明细本身 */
+  body.popover-mode[data-pop-tab="overview"]:has(#agentListPop > .quota-inspector) #modelRanking { display:none !important; }
+  body.popover-mode[data-pop-tab="overview"]:has(#agentListPop > .quota-inspector) #agentCardPop > .card-head { display:none !important; }
   .quota-detail-nav { display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--border);
     padding:7px 1px 9px; margin-bottom:13px; color:var(--ink-soft); font-size:11px; }
   .quota-detail-back { background:transparent; padding:3px 5px; font-size:11px; }

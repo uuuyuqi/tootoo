@@ -6,13 +6,13 @@ const {webkit, chromium} = require('playwright');
 (async () => {
   const html = readFileSync(process.env.TOOTOO_QUOTA_UI || 'ui/index.html', 'utf8');
   const css = [...html.matchAll(/<style>([\s\S]*?)<\/style>/g)].map(m => m[1]).join('\n');
-  const code = html.slice(html.indexOf('function quotaBatteryTone('), html.indexOf('function renderGrokCliQuota('));
+  const code = html.slice(html.indexOf('function quotaCountdown('), html.indexOf('function renderGrokCliQuota('));
   const browser = await (process.env.TOOTOO_TEST_CHROMIUM ? chromium : webkit).launch();
   try {
     const page = await browser.newPage({viewport:{width:452,height:550}});
     await page.route('http://tootoo.test/',route=>route.fulfill({body:'<html></html>',contentType:'text/html'}));
     await page.goto('http://tootoo.test/');
-    await page.setContent('<meta charset="utf-8"><style>'+css+'</style><main style="height:480px;overflow:auto" id="scroll"><div style="height:250px"></div><div id="filter" data-date="week" data-tool="all"></div><div id="telemetryDeck">Global numbers</div><nav id="popTabs">Tabs</nav><section id="agentCardPop"><div class="card-head">All tools</div><div class="agent-list" id="agentListPop"></div></section><div id="globalChart" data-pop-panel="overview">Global chart</div><div style="height:250px"></div></main>');
+    await page.setContent('<meta charset="utf-8"><style>'+css+'</style><main style="height:480px;overflow:auto" id="scroll"><div style="height:250px"></div><div id="filter" data-date="week" data-tool="all"></div><div id="telemetryDeck">Global numbers</div><nav id="popTabs">Tabs</nav><section id="agentCardPop"><div class="card-head">All tools</div><div class="agent-list" id="agentListPop"></div></section><section class="model-ranking" id="modelRanking">Model ranking</section><div style="height:250px"></div></main>');
     await page.evaluate(code=>{
       document.body.classList.add('popover-mode');
       document.body.dataset.popTab='overview';
@@ -42,7 +42,7 @@ const {webkit, chromium} = require('playwright');
       const before=await cards.nth(1).boundingBox();
       assert.equal(await trigger.count(),1);
       assert.equal(await page.locator('#telemetryDeck').isVisible(),true);
-      assert.equal(await page.locator('#globalChart').isVisible(),true);
+      assert.equal(await page.locator('#modelRanking').isVisible(),true);
       assert.equal(await cards.nth(1).locator('.quota-batt-shell > i').count(),12);
       assert.equal(await cards.nth(1).locator('button').count(),0);
       const scroll=await page.locator('#scroll').evaluate(e=>e.scrollTop);
@@ -50,7 +50,7 @@ const {webkit, chromium} = require('playwright');
       assert.equal(await cards.first().isVisible(),false);
       assert.equal(await list.locator(':scope > .quota-inspector').count(),1);
       assert.equal(await list.locator('.quota-detail-row').count(),4);
-      for (const sel of ['#telemetryDeck','#popTabs','#globalChart','#agentCardPop > .card-head']) {
+      for (const sel of ['#telemetryDeck','#popTabs','#modelRanking','#agentCardPop > .card-head']) {
         assert.equal(await page.locator(sel).isVisible(),false,sel+' must not surround the tool detail');
       }
       const rows=await list.locator('.quota-detail-row').evaluateAll(rows=>rows.map(e=>{const r=e.getBoundingClientRect();return [r.left,r.top];}));
@@ -85,7 +85,7 @@ const {webkit, chromium} = require('playwright');
       assert.equal(await list.locator('[aria-pressed="true"][data-quota-pin="'+choice+'"]').count(),1);
       await page.keyboard.press('Escape');
       assert.equal(await trigger.isVisible(),true);
-      assert.equal(await page.locator('#globalChart').isVisible(),true);
+      assert.equal(await page.locator('#modelRanking').isVisible(),true);
       assert.equal(await list.locator('.quota-detail-open:focus').count(),1);
       assert.equal(await list.locator('.quota-inspector').count(),0);
       assert.equal(await page.locator('#scroll').evaluate(e=>e.scrollTop),scroll);
