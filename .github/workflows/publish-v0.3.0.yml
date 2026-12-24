@@ -8,7 +8,7 @@ permissions: {}
 concurrency: tootoo-publish-v0.3.0
 env:
   BASE: '2f1416ba05d413d6acb31bf7613bb0a036e49d7f'
-  SOURCE: '5f478738d2b1a3408eed92c6f3a8713b27e2cf85'
+  SOURCE: '7c96ba564ddd8728afa2fb0f4bac6b46f6032bce'
   ZIP: 'TooToo-v0.3.0-macos-universal.zip'
 jobs:
   build:
